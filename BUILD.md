@@ -8,7 +8,7 @@ To the fullest extent allowed by applicable law, the authors and contributors di
 
 ## Start with the Windows wizard
 
-[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.2.0/Fenix86-Builder.exe). The EXE contains the wizard, USB writer, VBE build adapter, artwork, licenses and guide. It does not contain a source snapshot. On first run it asks to download a private Python 3.13.17 environment with Tcl/Tk from [Python.org](https://www.python.org/ftp/python/3.13.17/amd64/) and Pillow, pefile and pycdlib from [PyPI](https://pypi.org/). It verifies SHA-256 before extraction and leaves the system Python and PATH unchanged. See [the pinned files](Builder.cs). Both builders reuse `%LOCALAPPDATA%\LocalBuildTools\py31317-v1`. To remove the private environment, close both wizards and remove that folder.
+[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.2.1/Fenix86-Builder.exe). The EXE contains the wizard, USB writer, VBE build adapter, artwork, licenses and guide. It does not contain a source snapshot. On first run it asks to download a private Python 3.13.17 environment with Tcl/Tk from [Python.org](https://www.python.org/ftp/python/3.13.17/amd64/) and Pillow, pefile and pycdlib from [PyPI](https://pypi.org/). It verifies SHA-256 before extraction and leaves the system Python and PATH unchanged. See [the pinned files](Builder.cs). Both builders reuse `%LOCALAPPDATA%\LocalBuildTools\py31317-v1`. To remove the private environment, close both wizards and remove that folder.
 
 Use Windows x64 with .NET Framework 4.8, Git for Windows including Git Bash, curl, a recent Windows tar with Zstandard support, PowerShell 7 and the Windows SDK with MSVC linker support. The EXE is unsigned. Check its SHA-256 against the release notes. Do not disable system security checks.
 
@@ -64,7 +64,7 @@ GPU firmware comes from the kernel.org linux-firmware archive and Nouveau source
 
 ## Debian x86-64
 
-Install the release with `sudo apt install ./fenix86-builder_1.2.0_amd64.deb` and launch the builder from the applications menu as an ordinary user. Debian 12 with LLVM 19 is the tested environment. Local packaging uses `python3 make_deb.py`. Open **Licenses** for the project, firmware, component and tool terms. Read [Licenses](BUILDER-LICENSES.md) before downloading dependencies.
+Install the release with `sudo apt install ./fenix86-builder_1.2.1_amd64.deb` and launch the builder from the applications menu as an ordinary user. Debian 12 with LLVM 19 is the tested environment. Local packaging uses `python3 make_deb.py`. Open **Licenses** for the project, firmware, component and tool terms. Read [Licenses](BUILDER-LICENSES.md) before downloading dependencies.
 
 Choose **Latest** for a verified checkout of main. **Offline** requires a previous download and the dependency cache used for a complete build. Use a new output directory on a filesystem that permits running build tools. Keep the tool paths short, without spaces. The desktop asks for authorization only when writing a USB drive.
 
