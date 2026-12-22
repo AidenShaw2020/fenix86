@@ -1,4 +1,4 @@
-"""Resolve main once, pin it for review, then verify the source archive."""
+"""Resolve a selected revision once, pin it for review, then verify the source archive."""
 from pathlib import Path
 import hashlib
 import json
@@ -29,7 +29,7 @@ def git(cwd,*args,timeout=180):
                             creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),timeout=timeout)
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors='replace').strip()[:300] or 'Git failed')
-    return result.stdout.decode().strip()
+    return result.stdout.decode(errors='replace').strip()
 
 def commit(value):
     if not isinstance(value,str) or not re.fullmatch('[0-9a-f]{40}',value):
@@ -75,7 +75,7 @@ def obtain(sha,offline,destination,log):
     if cached()!=sha:
         if offline:
             raise ValueError('Offline copy is missing or changed. Run Latest first.')
-        log('Downloading '+NAME+' main at '+sha)
+        log('Downloading '+NAME+' at '+sha)
         STORE.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(dir=STORE) as temp:
             path=Path(temp)
@@ -88,9 +88,117 @@ def obtain(sha,offline,destination,log):
             git(path,'archive','--format=zip','--output='+str(package),sha)
             validate(package,sha)
             record=path/'verified.json'
-            record.write_text(json.dumps(dict(commit=sha,sha256=digest(package))),'utf8')
+            record.write_text(json.dumps(dict(commit=sha,sha256=digest(package),title=subject(git(path,'show','-s','--format=%s',sha)))),'utf8')
             package.replace(archive)
             record.replace(POINTER)
     log('Using verified sources at '+sha)
     with zipfile.ZipFile(archive) as z:
         z.extractall(destination)
+
+# First revisions with the common Windows and Debian build recipe.
+FIRST = {'fenix86':'e2aa8e11a5a8df523c80aa4d20fa499cb7d3a344',
+         'wysedos':'0dc656f8d70c7e710b971e3bb30e26a56de1846d'}
+
+def subject(text):
+    return ' '.join(text.split())[:300] if isinstance(text,str) else ''
+
+def history():
+    # A shallow, metadata-only fetch keeps this list on the same origin as
+    # the verified archive. No checkout or execution of historical sources.
+    with tempfile.TemporaryDirectory() as tmp:
+        git(tmp,'init','--bare','--quiet')
+        git(tmp,'fetch','--no-tags','--depth=101','--filter=tree:0',REMOTE,'refs/heads/main',timeout=25)
+        data=git(tmp,'log','--first-parent','-101','--format=%H%x09%cs%x09%s','FETCH_HEAD')
+    rows=[]
+    for line in data.split('\n'):
+        sha,date,title=(line+'\t').split('\t',2)
+        rows.append((commit(sha),date,subject(title) or '(untitled)'))
+        if sha==FIRST[NAME]:break
+    return rows
+
+class RevisionChoice:
+    def __init__(self):
+        self.rows=[]
+        self.saved=self.previous=None
+        self.titles={}
+        self.loading=False
+        self.error=''
+        self.mode='Latest'
+
+    def load(self,events):
+        import threading
+        if self.loading:return
+        self.loading=True
+        def lookup():
+            saved=cached()
+            try:
+                meta=json.loads(POINTER.read_text('utf8')) if saved else {}
+                title=subject(meta.get('title')) if meta.get('commit')==saved else ''
+            except (OSError,ValueError,AttributeError):
+                title=''
+            try:
+                events.put(('refs',history(),saved,title,''))
+            except Exception:
+                events.put(('refs',[],saved,title,'Cannot load GitHub history. Check Git and the connection.'))
+        threading.Thread(target=lookup,daemon=True).start()
+
+    def update(self,event):
+        _,self.rows,self.saved,title,self.error=event
+        self.loading=False
+        self.titles={self.saved:title} if self.saved and title else {}
+        self.titles.update({sha:name for sha,_,name in self.rows})
+        if self.previous not in [r[0] for r in self.rows[1:]]:
+            self.previous=None
+        if self.mode=='Latest' and not self.rows and self.saved:self.mode='Offline'
+
+    def sha(self):
+        if self.loading:return None
+        if self.mode=='Offline':return self.saved
+        if self.mode=='Previous':return self.previous
+        return self.rows[0][0] if self.rows else None
+
+    def title(self):
+        return self.titles.get(self.sha(),'Title unavailable for this cached copy')
+
+    def display(self,parent,button,refresh,recheck,colors,font):
+        import tkinter as tk
+        from tkinter import ttk
+        bg,card,fg,accent,dim=colors
+        self.var=tk.StringVar(parent,value=self.mode)
+        def select():
+            self.mode=self.var.get()
+            refresh()
+        def radio(text,mode,enabled):
+            tk.Radiobutton(parent,text=text,variable=self.var,value=mode,
+                command=select,selectcolor=card,bg=bg,fg=accent if self.mode==mode else fg,
+                activebackground=bg,activeforeground=accent,disabledforeground=dim,
+                state='normal' if enabled and not self.loading else 'disabled',
+                font=(font,11,'bold'),bd=0,highlightthickness=0).pack(anchor='w',pady=2)
+        radio('Latest   /   main','Latest',self.rows)
+        radio('Previous   /   select a commit','Previous',len(self.rows)>1)
+        options=self.rows[1:]
+        values=[date+'   '+sha[:10]+'   '+name for sha,date,name in options]
+        combo=ttk.Combobox(parent,state='readonly' if values and not self.loading else 'disabled',
+                           values=values,height=9,font=(font,10))
+        combo.pack(fill='x',padx=(22,0),pady=(1,5))
+        combo.set('Checking versions…' if self.loading else 'Choose an earlier version' if values else 'No earlier versions available')
+        for i,row in enumerate(options):
+            if row[0]==self.previous:combo.current(i)
+        def picked(event):
+            i=combo.current()
+            if 0<=i<len(options):
+                self.previous=options[i][0]
+                self.var.set('Previous')
+                select()
+        combo.bind('<<ComboboxSelected>>',picked)
+        radio('Offline   /   last verified download','Offline',self.saved)
+        sha=self.sha()
+        label=(sha[:12]+'   '+self.title()) if sha else ('Checking versions…' if self.loading else 'Choose an available version.')
+        tk.Label(parent,text=label,wraplength=505,anchor='w',justify='left',bg=bg,fg=accent,
+                 font=(font,10)).pack(fill='x',pady=4)
+        if self.error:
+            tk.Label(parent,text=self.error,bg=bg,fg=dim,font=(font,9)).pack(anchor='w')
+        if not self.loading:
+            tk.Button(parent,text='Refresh versions',command=recheck,relief='flat',bd=0,padx=10,pady=3,
+                      bg=card,fg=fg,activebackground=accent,activeforeground=bg).pack(anchor='w')
+        button.configure(state='normal' if sha else 'disabled')

@@ -8,6 +8,8 @@ import zipfile
 
 LLVM = 'clang+llvm-23.1.4-x86_64-pc-windows-msvc'
 PACKAGES = {
+    'pwsh': ('PowerShell 7', 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip',
+             '8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48', '.'),
     'llvm': ('LLVM 23.1.4', 'https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.4/'+LLVM.replace('+','%2B')+'.tar.xz',
              '854bffcfc84528e0ee92490ff5c178920abd358a79c3e98f053e41e3e8e4c6d2', LLVM+'/bin'),
     'watcom': ('Open Watcom v2', 'https://github.com/open-watcom/open-watcom-v2/releases/download/2026-08-01-Build/open-watcom-2_0-c-win-x64.exe',
@@ -16,6 +18,7 @@ PACKAGES = {
                 'b3cec87298555a7c6694bd4d421d586d08a1cb47bc5bc76e79602cbf4421d3c9', 'ucrt64/include')
 }
 NEEDED = {
+    'pwsh': ['pwsh.exe','pwsh.dll','System.Management.Automation.dll'],
     'llvm': ['clang.exe','lld-link.exe','llvm-nm.exe','llvm-objcopy.exe'],
     'watcom': ['binnt64/wcc386.exe','binnt64/wlink.exe','h/stdio.h'],
     'headers': ['windows.h','ddk/ntddk.h','_mingw.h'],
@@ -49,7 +52,7 @@ def prepare(cache, key, log=print):
         log('Verified SHA-256. Extracting '+label)
         root = Path(tmp)/'files'
         root.mkdir()
-        if key=='watcom':
+        if key in ('watcom','pwsh'):
             with zipfile.ZipFile(package) as z:
                 z.extractall(root)
         else:

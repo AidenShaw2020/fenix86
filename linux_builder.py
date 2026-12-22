@@ -25,7 +25,8 @@ class Wizard:
         root.protocol('WM_DELETE_WINDOW',self.close)
         self.running=False
         self.events=queue.Queue()
-        self.offline=tk.BooleanVar()
+        self.choice=versions.RevisionChoice()
+        self.started_lookup=False
         self.media=tk.BooleanVar(value=True)
         self.accept=tk.BooleanVar()
         self.out=tk.StringVar(value=str(Path.home()/(NAME+'-build')))
@@ -49,7 +50,7 @@ class Wizard:
         nav.pack(fill='x',side='bottom')
         self.back=self.button(nav,'Back',lambda:self.show(self.step-1),False)
         self.back.pack(side='left')
-        self.button(nav,'Licenses',lambda:notices.show(root,bg,fg,accent,font),False).pack(side='left',padx=10)
+        self.licenses=self.button(nav,'Licenses',lambda:notices.show(root,bg,fg,accent,font),False)
         self.next=self.button(nav,'Next   →',self.advance)
         self.next.pack(side='right')
         self.show(-1)
@@ -68,6 +69,8 @@ class Wizard:
 
     def show(self,i):
         self.step=i
+        if i==-1:self.licenses.pack(side='left',after=self.back,padx=10)
+        else:self.licenses.pack_forget()
         self.back.configure(command=lambda:self.show(self.step-1))
         for w in self.content.winfo_children():w.destroy()
         for j,w in enumerate(self.steps):w.configure(fg=accent if j==i+1 else dim,bg=card if j==i+1 else bg)
@@ -87,18 +90,10 @@ class Wizard:
                 command=lambda:self.next.configure(state='normal' if self.accept.get() else 'disabled')).pack(anchor='w')
             self.next.configure(state='disabled')
         elif i==0:
-            self.label(p,'Choose the project version and what to build on this computer.',11,dim)
-            info=tk.Frame(p,bg=card,padx=20,pady=15)
-            info.pack(fill='x',pady=22)
-            self.label(info,'OUTPUT',9,accent,True)
-            self.label(info,target,14,fg,True,5)
-            self.label(info,'LLVM 19    •    Python 3    •    Git',10,dim)
-            self.label(p,'Source and dependencies',12,fg,True)
-            for value,text in [(False,'Latest   -   get the current main branch and missing files'),(True,'Offline   -   use the last verified copy and cached files')]:
-                tk.Radiobutton(p,text=text,variable=self.offline,value=value,bg=panel,fg=fg,selectcolor=bg,highlightthickness=0,bd=0,
-                    activebackground=panel,activeforeground=accent,font=(font,11),pady=5).pack(anchor='w')
+            self.choice.display(p,self.next,lambda:self.show(0),self.refresh,
+                                (panel,card,fg,accent,dim),font)
             tk.Checkbutton(p,text='Build Windows drivers and USB media',variable=self.media,bg=panel,fg=fg,highlightthickness=0,selectcolor=bg,activebackground=panel,activeforeground=accent,font=(font,11)).pack(anchor='w',pady=6)
-            self.label(p,'Clear this option for firmware only. Full builds use Open Watcom, PowerShell, JWasm and MinGW headers.',10,dim,False,6)
+            self.label(p,'Clear for firmware only.',10,dim)
         elif i==1:
             for name,var in [('New or empty output folder',self.out),('Download cache',self.cache)]:
                 self.label(p,name,11,fg,True,12)
@@ -113,7 +108,8 @@ class Wizard:
         elif i==2:
             self.label(p,target,12,fg,True)
             self.label(p,self.out.get(),10,dim)
-            self.label(p,'Offline  /  verified local copy' if self.offline.get() else 'Latest  /  current main and missing dependencies',10,accent)
+            self.label(p,self.choice.mode+'   /   '+self.choice.title(),10,accent)
+            self.label(p,self.choice.sha(),10,dim)
             if self.media.get():
                 self.label(p,'Windows drivers + installer' + (' + Live USB' if fire else ''),11,fg,True)
                 self.label(p,'Writing to a USB drive is optional. It erases the selected drive and requires separate confirmation.',11,dim,False,15)
@@ -127,6 +123,11 @@ class Wizard:
     def advance(self):
         if self.running or not self.accept.get():return
         if self.step==3:return self.close()
+        if self.step==-1:
+            if not self.started_lookup:
+                self.started_lookup=True
+                self.choice.load(self.events)
+        if self.step==0 and not self.choice.sha():return
         if self.step==1:
             out,cache=[Path(x.get()).expanduser().resolve() for x in (self.out,self.cache)]
             if not all(x.get().strip() for x in (self.out,self.cache)) or out==cache or out in cache.parents or cache in out.parents or (out.exists() and (not out.is_dir() or any(out.iterdir()))):
@@ -136,15 +137,18 @@ class Wizard:
         if not self.accept.get():return
         cmd=[sys.executable,'-B',str(ROOT/'build_local.py'),self.out.get(),'--cache',self.cache.get(),'--llvm','/usr/lib/llvm-19/bin','--accept-local-risks']
         if not self.media.get():cmd.append('--firmware-only')
-        if self.offline.get():cmd.append('--offline')
+        if self.choice.mode=='Offline':cmd.append('--offline')
         self.running=True
         self.show(3)
-        threading.Thread(target=self.worker,args=(cmd,),daemon=True).start()
+        threading.Thread(target=self.worker,args=(cmd,self.choice.sha()),daemon=True).start()
 
-    def worker(self,cmd):
+    def refresh(self):
+        self.choice.load(self.events)
+        self.show(0)
+
+    def worker(self,cmd,sha):
         try:
             offline='--offline' in cmd
-            sha=versions.cached() if offline else versions.latest()
             if not sha:raise ValueError('No verified project is cached. Use Latest first.')
             with tempfile.TemporaryDirectory() as work:
                 source=Path(work)/'project'
@@ -158,6 +162,10 @@ class Wizard:
     def poll(self):
         while not self.events.empty():
             line=self.events.get()
+            if isinstance(line,tuple):
+                self.choice.update(line)
+                if self.step==0:self.show(0)
+                continue
             if isinstance(line,int):
                 self.running=False
                 self.title.configure(text='Build failed' if line else 'Firmware ready')

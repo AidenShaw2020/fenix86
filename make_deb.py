@@ -6,7 +6,7 @@ from build_local import ROOT, NAME, NOTICE
 def main():
     pkg=NAME+'-builder'
     title='Fenix86' if NAME=='fenix86' else 'wyseDOS'
-    version='1.2.1'
+    version='1.3.0'
     dst=Path.cwd()/(pkg+'_'+version+'_amd64.deb')
     files={'linux_builder.py','usb_linux.py','usb_page.py','notices.py','build_versions.py','BUILD.md',
            'native/assets/fenix86-splash.png' if NAME=='fenix86' else 'docs/img/logo.png'}

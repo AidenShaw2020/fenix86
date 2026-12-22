@@ -30,6 +30,8 @@ def detect():
                           Path(shutil.which('clang.exe') or '.').parent),
                 watcom=find('watcom',os.getenv('WATCOM'),'C:/WATCOM','C:/WATCOM2'),
                 headers=find('headers','C:/msys64/ucrt64/include'),
+                pwsh=find('pwsh',Path(os.environ.get('ProgramFiles','C:/Program Files'))/'PowerShell/7',
+                          Path(shutil.which('pwsh.exe')).parent if shutil.which('pwsh.exe') else None),
                 ddk='')
 
 def prepare_vbe_source(source):
@@ -73,10 +75,7 @@ class Wizard:
         app.geometry('860x660')
         app.protocol('WM_DELETE_WINDOW',self.close)
         self.step = -1
-        self.checking = True
-        self.latest = self.saved = None
-        self.problem = ''
-        self.channel = tk.StringVar(value='Latest')
+        self.choice=versions.RevisionChoice()
         self.busy = False
         self.events = queue.Queue()
         self.accept = tk.BooleanVar()
@@ -114,7 +113,7 @@ class Wizard:
         footer.pack(side='bottom',fill='x',padx=26,pady=(4,22))
         self.back = self.button(footer,'Back',lambda:self.show(self.step-1))
         self.back.pack(side='left')
-        self.button(footer,'Licenses',lambda:notices.show(app,BG,TEXT,ACCENT,FONT)).pack(side='left',padx=12)
+        self.licenses=self.button(footer,'Licenses',lambda:notices.show(app,BG,TEXT,ACCENT,FONT))
         self.next = self.button(footer,'Next   →',self.advance,True)
         self.next.pack(side='right')
         self.label(panel,'',10,False,ACCENT,textvariable=self.info,wraplength=550).pack(
@@ -144,7 +143,7 @@ class Wizard:
             anchor='w',wraplength=520,justify='left').pack(fill='x',pady=4)
 
     def field(self,k,title):
-        self.label(self.body,title,10,True).pack(anchor='w',pady=(5,1))
+        self.label(self.body,title,10,True).pack(anchor='w',pady=(2,0))
         row = tk.Frame(self.body,bg=PANEL)
         row.pack(fill='x')
         def browse():
@@ -154,50 +153,26 @@ class Wizard:
         self.button(row,'Browse',browse).pack(side='right',padx=(8,0))
         e = tk.Entry(row,textvariable=self.values[k],bg=BG,fg=TEXT,insertbackground=TEXT,
                      relief='flat',font=(FONT,10))
-        e.pack(fill='x',expand=True,ipady=7)
+        e.pack(fill='x',expand=True,ipady=4)
 
     def lookup(self):
-        def task():
-            saved=versions.cached()
-            try:
-                self.events.put(('refs',versions.latest(),saved,''))
-            except Exception as exc:
-                self.events.put(('refs',None,saved,str(exc)))
-        threading.Thread(target=task,daemon=True).start()
+        self.choice.load(self.events)
 
     def source_page(self):
-        self.line('Choose the source version for this build. Downloads start after review.')
-        for name,description,sha in [
-            ('Latest','Current main branch on GitHub',self.latest),
-            ('Offline','Last verified copy on this PC',self.saved)]:
-            active=self.channel.get()==name
-            box=tk.Frame(self.body,bg=CARD if active else BG,padx=14,pady=10)
-            box.pack(fill='x',pady=6)
-            tk.Radiobutton(box,text=name,variable=self.channel,value=name,
-                state='normal' if sha else 'disabled',selectcolor=BG,bg=box['bg'],
-                fg=ACCENT if active else TEXT,disabledforeground=MUTED,activebackground=box['bg'],
-                activeforeground=ACCENT,command=lambda:self.show(-1),font=(FONT,12,'bold')).pack(anchor='w')
-            status=sha[:12] if sha else ('Checking...' if self.checking else 'Unavailable')
-            self.label(box,description+'   /   '+status,10,False,MUTED).pack(anchor='w',padx=24)
-        self.line('Offline needs the tools and dependencies from a previous build. It never switches to Latest automatically.')
-        if not self.checking:
-            self.button(self.body,'Check again',self.recheck).pack(anchor='w')
-        if self.problem:
-            self.info.set('Cannot check GitHub. Verify Git for Windows and the connection.')
-        if self.checking or not self.revision():
-            self.next.configure(state='disabled',bg=CARD)
+        self.choice.display(self.body,self.next,lambda:self.show(-1),self.recheck,
+                            (self.body['bg'],CARD,TEXT,ACCENT,MUTED),FONT)
 
     def recheck(self):
-        self.checking=True
-        self.problem=''
-        self.show(-1)
         self.lookup()
+        self.show(-1)
 
     def revision(self):
-        return self.saved if self.channel.get()=='Offline' else self.latest
+        return self.choice.sha()
 
     def show(self,i):
         self.step=i
+        if i==-2:self.licenses.pack(side='left',after=self.back,padx=10)
+        else:self.licenses.pack_forget()
         self.info.set('')
         for w in self.body.winfo_children():
             w.destroy()
@@ -251,23 +226,24 @@ class Wizard:
                 else:
                     v=self.values[k].get()
                     status=('Detected' if valid(k,v) else 'Check path') if v else (
-                        'Cached' if valid(k,tools(cache,k)) else 'Download' if self.channel.get()!='Offline' and self.auto.get() else 'Missing')
+                        'Cached' if valid(k,tools(cache,k)) else 'Download' if self.choice.mode!='Offline' and self.auto.get() else 'Missing')
                     row=tk.Frame(self.body,bg=CARD)
                     row.pack(fill='x',pady=5)
                     self.label(row,PACKAGES[k][0],10,True).pack(side='left',padx=10,pady=8)
                     self.label(row,status,10,True,ACCENT).pack(side='right',padx=10)
             self.check('Choose tool folders manually',self.advanced,lambda:self.show(2))
-            if self.channel.get()!='Offline':
-                self.check('Download missing tools from LLVM, Open Watcom and MSYS2 as needed.' if self.full.get()
+            if self.choice.mode!='Offline':
+                self.check('Download missing tools, including portable PowerShell 7.' if self.full.get()
                            else 'Download LLVM if missing.',self.auto,lambda:self.show(2))
-            if self.channel.get()=='Offline':
+            if self.choice.mode=='Offline':
                 self.line('Only installed or cached tools are available offline.')
             else:self.line('Leave optional paths blank for automatic setup.' if self.advanced.get() else 'Downloads start after you review and confirm the build.')
         elif i==3:
-            self.line(self.channel.get()+'   /   '+self.revision(),ACCENT)
+            self.line(self.choice.mode+'   /   '+self.choice.title(),ACCENT)
+            self.line(self.revision(),MUTED)
             self.line(('Complete package' if self.full.get() else 'Firmware only')+'   /   '+self.values['out'].get(),TEXT)
             self.line('Tool downloads: '+(', '.join(PACKAGES[k][0] for k in self.downloads()) or 'None')+
-                      ('. Cached dependencies only.' if self.channel.get()=='Offline' else '. Project dependencies will also be prepared locally.'))
+                      ('. Cached dependencies only.' if self.choice.mode=='Offline' else '. Project dependencies will also be prepared locally.'))
             if self.full.get() and not self.values['ddk'].get():
                 self.line('VBE tools: JWasm 2.21 and vmdisp9x DIBENG imports (verified cache or download).')
             self.line('Writing an image to USB is optional. It erases the selected drive and requires separate confirmation.')
@@ -285,7 +261,7 @@ class Wizard:
         self.next.configure(state='normal' if self.accept.get() else 'disabled',bg=ACCENT if self.accept.get() else CARD)
 
     def keys(self):
-        return ['llvm','watcom','headers','ddk'] if self.full.get() else ['llvm']
+        return ['llvm','watcom','headers','pwsh','ddk'] if self.full.get() else ['llvm']
 
     def downloads(self):
         cache=Path(self.values['cache'].get()).resolve()
@@ -307,14 +283,14 @@ class Wizard:
             for k in self.keys():
                 v=self.values[k].get()
                 if k=='ddk' and not v:continue
-                if not v and k in PACKAGES and ((self.channel.get()!='Offline' and self.auto.get()) or k not in self.downloads()):
+                if not v and k in PACKAGES and ((self.choice.mode!='Offline' and self.auto.get()) or k not in self.downloads()):
                     continue
                 if not valid(k,v):
-                    if self.channel.get()=='Offline' and k in PACKAGES:
+                    if self.choice.mode=='Offline' and k in PACKAGES:
                         return 'Offline requires '+PACKAGES[k][0]+'. Check its path or use Latest.'
                     return ('Select your Windows 98 DDK root or go back and choose Firmware only.'
                            if k=='ddk' else 'Check the '+PACKAGES[k][0]+' path or clear it for automatic setup.')
-            for name in ['git','curl.exe']+(['pwsh.exe'] if self.full.get() else []):
+            for name in ['git','curl.exe']:
                 if not shutil.which(name):
                     return 'Install '+name+' as described in the build guide.'
             for package in ['PIL']+(['pycdlib','pefile'] if self.full.get() else []):
@@ -329,6 +305,7 @@ class Wizard:
                 self.started_lookup=True
                 self.lookup()
             return self.show(-1)
+        if self.step==-1 and not self.revision():return
         if self.step==4:
             os.startfile(self.values['out'].get())
             return
@@ -345,7 +322,7 @@ class Wizard:
             data={k:self.values[k].get() for k in ['out','cache']+self.keys()}
             self.busy=True
             self.show(4)
-            threading.Thread(target=self.worker,args=(data,self.full.get(),self.auto.get(),self.channel.get()=='Offline',self.revision()),daemon=True).start()
+            threading.Thread(target=self.worker,args=(data,self.full.get(),self.auto.get(),self.choice.mode=='Offline',self.revision()),daemon=True).start()
 
     def worker(self,data,full,auto,offline,sha):
         try:
@@ -369,13 +346,20 @@ class Wizard:
                 if prepare_vbe_source(source):self.events.put('Applying the bundled VBE build adapter to the temporary copy.\n')
                 cmd.append('--open-vbe')
                 if not auto and not offline:cmd.append('--cached-vbe-tools')
+            env=os.environ.copy()
             for k,v in data.items():
                 if not v:
                     if (offline or not auto) and not valid(k,tools(cache,k)):
                         raise ValueError('Automatic download disabled')
                     v=tools(cache,k) if offline or not auto else prepare(cache,k,lambda msg:self.events.put(msg+'\n'))
+                if k=='pwsh':
+                    if not valid(k,v):raise ValueError('Incomplete PowerShell folder')
+                    env['PATH']=str(Path(v).resolve())+os.pathsep+env.get('PATH','')
+                    env['POWERSHELL_TELEMETRY_OPTOUT']='1'
+                    env['POWERSHELL_UPDATECHECK']='Off'
+                    continue
                 cmd.extend(['--'+k,str(v)])
-            with subprocess.Popen(cmd,cwd=source,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+            with subprocess.Popen(cmd,cwd=source,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                   text=True,errors='replace',creationflags=subprocess.CREATE_NO_WINDOW) as proc:
                 for line in proc.stdout:self.events.put(line)
                 self.events.put(proc.wait())
@@ -388,10 +372,7 @@ class Wizard:
             try:value=self.events.get_nowait()
             except queue.Empty:break
             if isinstance(value,tuple):
-                _,self.latest,self.saved,self.problem=value
-                self.checking=False
-                if not self.latest and self.saved:self.channel.set('Offline')
-                if not self.saved and self.latest:self.channel.set('Latest')
+                self.choice.update(value)
                 if self.step==-1:self.show(-1)
             elif isinstance(value,int):
                 self.busy=False
