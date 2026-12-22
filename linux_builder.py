@@ -95,7 +95,7 @@ class Wizard:
             tk.Checkbutton(p,text='Build Windows drivers and USB media',variable=self.media,bg=panel,fg=fg,highlightthickness=0,selectcolor=bg,activebackground=panel,activeforeground=accent,font=(font,11)).pack(anchor='w',pady=6)
             self.label(p,'Clear for firmware only.',10,dim)
         elif i==1:
-            for name,var in [('New or empty output folder',self.out),('Download cache',self.cache)]:
+            for name,var in [('Output folder (new or previous build)',self.out),('Download cache',self.cache)]:
                 self.label(p,name,11,fg,True,12)
                 row=tk.Frame(p,bg=panel)
                 row.pack(fill='x',pady=(0,12))
@@ -117,7 +117,12 @@ class Wizard:
             self.label(p,target,11,accent,True)
             self.label(p,self.out.get(),10,dim)
             self.log=ScrolledText(p,font=('DejaVu Sans Mono',9),height=16,wrap='word',bg=bg,fg=fg,bd=0,padx=12,pady=12,state='disabled')
-            self.log.pack(fill='both',expand=True,pady=18)
+            import usb_page
+            self.bar=usb_page.Meter(p,bg,accent)
+            self.bar.pack(side='bottom',fill='x',pady=(0,10))
+            self.bar.start()
+            usb_page.style_log(self.log,card,accent,fg)
+            self.log.pack(fill='both',expand=True,pady=14)
             self.next.configure(state='disabled')
 
     def advance(self):
@@ -130,11 +135,16 @@ class Wizard:
         if self.step==0 and not self.choice.sha():return
         if self.step==1:
             out,cache=[Path(x.get()).expanduser().resolve() for x in (self.out,self.cache)]
-            if not all(x.get().strip() for x in (self.out,self.cache)) or out==cache or out in cache.parents or cache in out.parents or (out.exists() and (not out.is_dir() or any(out.iterdir()))):
-                return messagebox.showerror(brand,'Choose an empty output folder and a separate cache.')
+            if not all(x.get().strip() for x in (self.out,self.cache)) or out==cache or out in cache.parents or cache in out.parents:
+                return messagebox.showerror(brand,'Choose separate output and cache folders.')
+            try:versions.previous_output(self.out.get())
+            except (OSError,ValueError) as exc:return messagebox.showerror(brand,str(exc))
             self.out.set(str(out));self.cache.set(str(cache))
         if self.step<2:return self.show(self.step+1)
         if not self.accept.get():return
+        try:ok,self.plan=versions.confirm_output(self.out.get(),self.root)
+        except (OSError,ValueError) as exc:return messagebox.showerror(brand,str(exc))
+        if not ok:return
         cmd=[sys.executable,'-B',str(ROOT/'build_local.py'),self.out.get(),'--cache',self.cache.get(),'--llvm','/usr/lib/llvm-19/bin','--accept-local-risks']
         if not self.media.get():cmd.append('--firmware-only')
         if self.choice.mode=='Offline':cmd.append('--offline')
@@ -154,9 +164,11 @@ class Wizard:
                 source=Path(work)/'project'
                 versions.obtain(sha,offline,source,lambda line:self.events.put(line+'\n'))
                 cmd[2]=str(source/'build_local.py')
-                with subprocess.Popen(cmd,cwd=source,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as p:
-                    for line in p.stdout:self.events.put(line)
-                    self.events.put(p.wait())
+                def run(args):
+                    with subprocess.Popen(args,cwd=source,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as p:
+                        for line in p.stdout:self.events.put(line)
+                        return p.wait()
+                self.events.put(versions.build_output(cmd,3,self.plan,run,self.events.put))
         except Exception as exc:self.events.put(str(exc));self.events.put(1)
 
     def poll(self):
@@ -168,6 +180,7 @@ class Wizard:
                 continue
             if isinstance(line,int):
                 self.running=False
+                self.bar.set(0 if line else 100)
                 self.title.configure(text='Build failed' if line else 'Firmware ready')
                 self.next.configure(state='normal')
                 if line:self.back.configure(state='normal',command=lambda:self.show(0))

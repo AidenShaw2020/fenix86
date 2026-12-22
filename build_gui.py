@@ -211,7 +211,7 @@ class Wizard:
                            10,False,MUTED).pack(anchor='w',padx=26)
             self.line('Allow at least 12 GB of free space plus room for downloaded tools. See the build guide for host prerequisites.')
         elif i==1:
-            self.line('Choose a new or empty folder on a local drive. Keep both paths short and outside the source tree.')
+            self.line('Use a new folder or replace a previous build. Keep the download cache separate.')
             self.field('out','Build output')
             self.field('cache','Downloads and portable tools')
             self.line('The cache is reused on later builds. You can put it on another drive.')
@@ -250,11 +250,12 @@ class Wizard:
         else:
             self.next.configure(state='disabled',text='Building...')
             self.back.configure(state='disabled')
-            self.bar=ttk.Progressbar(self.body,mode='indeterminate')
-            self.bar.pack(fill='x',pady=(0,14))
+            self.bar=usb_page.Meter(self.body,BG,ACCENT)
+            self.bar.pack(side='bottom',fill='x',pady=(12,0))
             self.bar.start()
             self.log=ScrolledText(self.body,wrap='word',font=('Consolas',9),bg=BG,fg=TEXT,bd=0,
                                   padx=12,pady=10,state='disabled')
+            usb_page.style_log(self.log,CARD,ACCENT,TEXT)
             self.log.pack(fill='both',expand=True)
 
     def enable(self):
@@ -275,8 +276,7 @@ class Wizard:
             out,cache=[Path(self.values[k].get()).resolve() for k in ('out','cache')]
             if any(a==b or a in b.parents or b in a.parents for a,b in [(out,cache),(ROOT,out),(ROOT,cache)]):
                 return 'Use separate folders outside the project.'
-            if out.exists() and (not out.is_dir() or any(out.iterdir())):
-                return 'The output folder must be new or empty.'
+            versions.previous_output(self.values['out'].get())
             if cache.exists() and not cache.is_dir():
                 return 'The cache must be a folder.'
         if self.step==2:
@@ -311,7 +311,10 @@ class Wizard:
             return
         try:
             error=self.validate()
-        except OSError as exc:
+            if self.step==3 and not error:
+                ok,self.plan=versions.confirm_output(self.values['out'].get(),self.app)
+                if not ok:return
+        except (ValueError,OSError) as exc:
             error=str(exc)
         if error:
             self.info.set(error)
@@ -359,10 +362,12 @@ class Wizard:
                     env['POWERSHELL_UPDATECHECK']='Off'
                     continue
                 cmd.extend(['--'+k,str(v)])
-            with subprocess.Popen(cmd,cwd=source,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                                  text=True,errors='replace',creationflags=subprocess.CREATE_NO_WINDOW) as proc:
-                for line in proc.stdout:self.events.put(line)
-                self.events.put(proc.wait())
+            def run(args):
+                with subprocess.Popen(args,cwd=source,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                                      text=True,errors='replace',creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+                    for line in proc.stdout:self.events.put(line)
+                    return proc.wait()
+            self.events.put(versions.build_output(cmd,3,self.plan,run,self.events.put))
         except Exception as exc:
             self.events.put(str(exc)+'\n')
             self.events.put(1)
@@ -376,7 +381,7 @@ class Wizard:
                 if self.step==-1:self.show(-1)
             elif isinstance(value,int):
                 self.busy=False
-                self.bar.stop()
+                self.bar.set(0 if value else 100)
                 self.title.configure(text='Build failed' if value else 'Build complete')
                 self.next.configure(text='Open output',state='disabled' if value else 'normal')
                 if value:self.back.configure(state='normal',command=lambda:self.retry())
@@ -385,7 +390,7 @@ class Wizard:
                         images=image_choices(self.values['out'].get())
                         if images:usb_page.attach(self,images,True,PANEL,TEXT,ACCENT,FONT)
                     except OSError as exc:messagebox.showerror(BRAND,str(exc))
-                self.info.set('Check the log and retry in a fresh folder.' if value else self.values['out'].get())
+                self.info.set('Check the log and retry in a fresh folder.' if value else '')
             else:
                 self.log.configure(state='normal')
                 self.log.insert('end',value)

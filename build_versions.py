@@ -8,6 +8,75 @@ import subprocess
 import tempfile
 import zipfile
 
+def previous_output(path):
+    """Recognize wizard output, including pre-marker builds. Never replace a checkout."""
+    raw=Path(path).expanduser().absolute()
+    out=raw.resolve()
+    if raw!=out or out.parent==out or out==Path.home().resolve() or out.is_mount():
+        raise ValueError('Choose a local build folder, not a link, home or drive root.')
+    for protected in (ROOT, STORE, Path.cwd().resolve()):
+        if protected == out or out in protected.parents:
+            raise ValueError('Choose an output outside the project and builder cache.')
+    if not out.exists():return None
+    if not out.is_dir():raise ValueError('The output must be a folder.')
+    if not any(out.iterdir()):return None
+    image='work/fenix86-installer-universal.img' if NAME=='fenix86' else 'tools/installer/out/wysedos-installer.img'
+    marker=out/'.builder-output'
+    known=(marker.is_file() and marker.stat().st_size<64 and marker.read_bytes()==NAME.encode('ascii'))
+    if ((out/'.git').exists() or (out/'build_local.py').exists() or
+        not (out/'BUILD-NOTICE.md').is_file() or not (out/'build_gui.py').is_file() or
+        not (known or (out/image).is_file())):
+        raise ValueError('Choose an empty folder or an earlier '+NAME+' build folder.')
+    st=out.stat()
+    return out,st.st_dev,st.st_ino,st.st_mtime_ns
+
+def confirm_output(path,parent):
+    from tkinter import messagebox
+    previous=previous_output(path)
+    if previous is None:return True,None
+    out=previous[0]
+    backup=out.with_name(out.name+'.previous')
+    i=1
+    while os.path.lexists(backup):
+        i+=1
+        backup=out.with_name(out.name+'.previous-'+str(i))
+    ok=messagebox.askyesno('Replace previous build?',
+        f'Build again in this folder?\n\n{out}\n\nAfter a successful build, the previous folder will be kept as:\n\n{backup}\n\nThe download cache will be reused.',
+        parent=parent,icon='question',default='no')
+    return ok,(previous,backup)
+
+def build_output(cmd,index,plan,run,log):
+    out=Path(cmd[index]).resolve()
+    def build(target):
+        args=list(cmd)
+        args[index]=str(target)
+        rc=run(args)
+        if not rc:
+            (target/'.builder-output').write_bytes(NAME.encode('ascii'))
+        return rc
+    if not plan:
+        if previous_output(out):raise ValueError('Output changed. Confirm the previous build first.')
+        return build(out)
+    previous,backup=plan
+    if previous_output(out)!=previous:raise ValueError('Output changed. Select it again.')
+    with tempfile.TemporaryDirectory(prefix='.b-',dir=out.parent) as tmp:
+        stage=Path(tmp)/'new'
+        log('Preparing replacement. The previous build is still in place.\n')
+        rc=build(stage)
+        if rc:return rc
+        if previous_output(out)!=previous or os.path.lexists(backup):
+            raise ValueError('Output or backup changed. Previous build retained.')
+        out.rename(backup)
+        try:
+            if os.path.lexists(out):raise FileExistsError(out)
+            stage.rename(out)
+        except OSError:
+            if not os.path.lexists(out):backup.rename(out)
+            else:log('Previous build saved in '+str(backup)+'\n')
+            raise
+        log('Previous build saved in '+str(backup)+'\nBuild ready in '+str(out)+'\n')
+        return 0
+
 ROOT = Path(__file__).resolve().parent
 if (ROOT/'wizard.json').is_file():
     config = json.loads((ROOT/'wizard.json').read_text('utf-8'))

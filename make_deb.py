@@ -6,7 +6,8 @@ from build_local import ROOT, NAME, NOTICE
 def main():
     pkg=NAME+'-builder'
     title='Fenix86' if NAME=='fenix86' else 'wyseDOS'
-    version='1.3.0'
+    notices.check_version(NAME)
+    version=notices.BUILDER_VERSION
     dst=Path.cwd()/(pkg+'_'+version+'_amd64.deb')
     files={'linux_builder.py','usb_linux.py','usb_page.py','notices.py','build_versions.py','BUILD.md',
            'native/assets/fenix86-splash.png' if NAME=='fenix86' else 'docs/img/logo.png'}
@@ -34,7 +35,7 @@ Version: {version}
 Architecture: amd64
 Maintainer: AidenShaw2020 <62829872+AidenShaw2020@users.noreply.github.com>
 Recommends: udisks2
-Depends: python3 (>= 3.11), python3-pycdlib, python3-pefile, make, zstd, libicu72 | libicu76 | libicu78, libssl3 | libssl3t64, libgcc-12-dev | libgcc-14-dev | libgcc-15-dev, python3-tk, python3-pil, python3-pil.imagetk, python3-gi, util-linux, libc6-dev, fonts-dejavu-core, ca-certificates, git, curl, gzip, clang-19, llvm-19, lld-19
+Depends: xdg-utils, python3 (>= 3.11), python3-pycdlib, python3-pefile, make, zstd, libicu72 | libicu76 | libicu78, libssl3 | libssl3t64, libgcc-12-dev | libgcc-14-dev | libgcc-15-dev, python3-tk, python3-pil, python3-pil.imagetk, python3-gi, util-linux, libc6-dev, fonts-dejavu-core, ca-certificates, git, curl, gzip, clang-19, llvm-19, lld-19
 Description: {title} local build wizard
  Build firmware, guest drivers and USB images from verified downloads locally.
 """)

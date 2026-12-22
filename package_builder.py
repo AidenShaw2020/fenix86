@@ -13,6 +13,7 @@ import notices
 def main():
     if len(sys.argv)!=2 or os.environ.get('GITHUB_ACTIONS'):
         raise SystemExit('Run locally: py -3 package_builder.py OUTPUT_DIRECTORY')
+    notices.check_version(NAME)
     dest=Path(sys.argv[1]).resolve()
     if dest==ROOT or ROOT in dest.parents:
         raise ValueError('Choose an output directory outside this checkout')

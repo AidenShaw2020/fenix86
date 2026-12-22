@@ -38,6 +38,7 @@ def copy_verified(src,dst,size,report):
         sha.update(block)
         left-=len(block)
         report('Writing',size-left,size)
+    report('Flushing',0,size)
     dst.flush()
     os.fsync(dst.fileno())
     os.posix_fadvise(dst.fileno(),0,size,os.POSIX_FADV_DONTNEED)
@@ -61,11 +62,14 @@ def write(image,disk,size,report):
         bus=Gio.bus_get_sync(Gio.BusType.SYSTEM,None)
         dest='/org/freedesktop/UDisks2/block_devices/'+Path(disk['path']).name
         flags=GLib.Variant('i',os.O_EXCL|os.O_SYNC|os.O_CLOEXEC)
+        report('Authorization',0,size)
         reply,fds=bus.call_with_unix_fd_list_sync('org.freedesktop.UDisks2',dest,
             'org.freedesktop.UDisks2.Block','OpenDevice',GLib.Variant('(sa{sv})',('rw',{'flags':flags})),
             GLib.VariantType.new('(h)'),Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION,120000,None,None)
         with os.fdopen(fds.get(reply.unpack()[0]),'r+b',buffering=0) as dst:
+            report('Preparing',0,size)
             info=os.fstat(dst.fileno())
             if not stat.S_ISBLK(info.st_mode) or info.st_rdev!=os.stat(disk['path']).st_rdev or disk not in targets(size):
                 raise RuntimeError('USB device changed')
             copy_verified(src,dst,size,report)
+            report('Finishing',0,size)

@@ -1,6 +1,7 @@
 // Optional, explicitly requested USB writer. The builder itself stays unprivileged.
 using System;
 using System.IO;
+using System.IO.MemoryMappedFiles;
 using System.Linq;
 using System.ComponentModel;
 using System.Collections.Generic;
@@ -70,13 +71,19 @@ class UsbWriter {
             yield return d;
         }
     }
-    static byte[] Hash(Stream s,long count,Action<int> show) {
+    // A session-local, one-way counter. Never open a progress file as administrator.
+    static MemoryMappedViewAccessor progress;
+    static void Report(int phase,long bytes) {
+        if(progress!=null)progress.Write(0,((long)phase<<56)|bytes);
+    }
+    static byte[] Hash(Stream s,long count,Action<int> show,int phase) {
         using(var sha=SHA256.Create()){
             byte[] buf=new byte[1024*1024];s.Position=0;long left=count;
             while(left>0){
                 int n=s.Read(buf,0,(int)Math.Min(buf.Length,left));
                 if(n==0)throw new EndOfStreamException();
                 sha.TransformBlock(buf,0,n,buf,0);left-=n;
+                Report(phase,count-left);
                 show(50+(int)(50*(count-left)/count));
             }
             sha.TransformFinalBlock(buf,0,0);
@@ -86,19 +93,24 @@ class UsbWriter {
     public static void CopyVerified(FileStream input,FileStream target,Action<int> show){
         long size=input.Length;
         if(size<512||size%512!=0)throw new InvalidDataException("Invalid sector alignment.");
-        var digest=Hash(input,size,x=>{});
+        Report(5,0);
+        var digest=Hash(input,size,x=>{},5);
+        Report(6,0);
         input.Position=target.Position=0;
 
         byte[] b=new byte[1024*1024];
         while(input.Position<size){
             int n=input.Read(b,0,(int)Math.Min(size-input.Position,b.Length));
             if(n<=0)throw new EndOfStreamException();
-            target.Write(b,0,n);show((int)(50*input.Position/size));
+            target.Write(b,0,n);Report(6,input.Position);show((int)(50*input.Position/size));
         }
+        Report(7,0);
         target.Flush(true);
-        if(!digest.SequenceEqual(Hash(target,size,show)))throw new IOException("Readback checksum mismatch.");
+        Report(8,0);
+        if(!digest.SequenceEqual(Hash(target,size,show,8)))throw new IOException("Readback checksum mismatch.");
     }
     static void Write(string image,Disk selection,long size,Action<int> show){
+        Report(4,0);
         using(var src=new FileStream(image,FileMode.Open,FileAccess.Read,FileShare.Read)){
             if(src.Length!=size || src.Seek(510,SeekOrigin.Begin)!=510 || src.ReadByte()!=85 || src.ReadByte()!=170)throw new IOException("Image size changed.");
             if(new DriveInfo(Path.GetPathRoot(image)).DriveType!=DriveType.Fixed)throw new IOException("Build on a local fixed drive first.");
@@ -129,15 +141,20 @@ class UsbWriter {
                 foreach(var d in Targets(min))Console.WriteLine(Token(d)+" "+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(d.Label)));
                 return 0;
             }
-            if(args.Length!=3 || !System.Text.RegularExpressions.Regex.IsMatch(args[2],"^[0-9A-F]{64}$"))return 2;
+            if(args.Length!=4 || (args[0]!="--write" && args[0]!="--elevated") ||
+               !System.Text.RegularExpressions.Regex.IsMatch(args[3],@"\A[0-9a-f]{32}\z") || !System.Text.RegularExpressions.Regex.IsMatch(args[2],"^[0-9A-F]{64}$"))return 2;
+            using(var channel=MemoryMappedFile.OpenExisting(@"Local\UsbProgress-"+args[3],MemoryMappedFileRights.ReadWrite))
+            using(progress=channel.CreateViewAccessor(0,8,MemoryMappedFileAccess.ReadWrite)){
+            Report(1,0);
             var image=new FileInfo(args[1]);
             if(image.Extension.ToLowerInvariant()!=".img"||image.Length<512||image.Length%512!=0)
                 throw new InvalidDataException("Invalid image.");
             var disk=Targets(image.Length).SingleOrDefault(d=>Token(d)==args[2]);
             if(disk==null)throw new IOException("USB disk changed. Refresh the list.");
             if(args[0]=="--write"){
+                Report(2,0);
                 var start=new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath,
-                    "--elevated \""+image.FullName+"\" "+args[2]){UseShellExecute=true,Verb="runas"};
+                    "--elevated \""+image.FullName+"\" "+args[2]+" "+args[3]){UseShellExecute=true,Verb="runas"};
                 using(var child=System.Diagnostics.Process.Start(start)){
                     child.WaitForExit();
                     return child.ExitCode;
@@ -145,9 +162,12 @@ class UsbWriter {
             }
             if(args[0]!="--elevated")return 2;
             Application.EnableVisualStyles();
+            Report(3,0);
             if(MessageBox.Show("Erase ALL data on this disk?\n\n"+disk+"\n\nWrite "+image.Name+"?", "Confirm USB erase",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return 3;
             Write(image.FullName,disk,image.Length,n=>{});
+            Report(9,0);
             return 0;
+            }
         }catch(Win32Exception ex){
             if(ex.NativeErrorCode==1223)return 3;
             if(args.Length>0 && args[0]=="--elevated")MessageBox.Show(ex.Message,"USB writer");

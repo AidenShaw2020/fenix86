@@ -60,3 +60,19 @@ def show(parent,bg,fg,accent,font):
     switch('Overview')
     win.bind('<Escape>',lambda e:win.destroy())
     win.grab_set()
+
+BUILDER_VERSION = '1.3.1'
+
+def check_version(project):
+    """Both packagers must ship notices and download links for the same tag."""
+    brand = {'fenix86':'Fenix86', 'wysedos':'wyseDOS'}[project]
+    version = BUILDER_VERSION
+    tag = 'builder-v'+version
+    source = 'https://github.com/AidenShaw2020/'+project+'/tree/'+tag
+    lines = (ROOT/'BUILDER-LICENSES.md').read_text('utf-8-sig').splitlines()
+    if lines[0] != brand+' Builder '+version or [s for s in lines if '/tree/builder-v' in s] != [source]:
+        raise ValueError('Builder license heading or source link does not match '+tag)
+    for doc in ('README.md','BUILD.md'):
+        text=(ROOT/doc).read_text('utf-8-sig')
+        if '/releases/download/'+tag+'/'+brand+'-Builder.exe' not in text or project+'-builder_'+version+'_amd64.deb' not in text:
+            raise ValueError(doc+' has inconsistent builder download versions')
