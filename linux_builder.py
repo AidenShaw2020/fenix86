@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 from PIL import Image, ImageTk
-import tempfile, notices, build_versions as versions
+import tempfile, notices, usb_page, build_versions as versions
 from build_versions import NAME, NOTICE, ROOT
 
 fire=NAME=='fenix86'
@@ -18,7 +18,7 @@ font='DejaVu Sans'
 class Wizard:
     def __init__(self,root):
         self.root=root
-        import usb_page
+        root.builder_theme=(brand,panel,card,fg,accent,font)
         usb_page.style_fields(root,bg,card,fg,accent,dim)
         root.title(brand+' Builder for Linux')
         root.configure(bg=bg)
@@ -83,6 +83,7 @@ class Wizard:
         self.title=self.label(p,['Build options','Choose folders','Review your build','Building locally','Disclaimer'][i],23,fg,True,10)
         if i==-1:
             area=ScrolledText(p,height=15,bg=bg,fg=fg,wrap='word',font=(font,10),padx=10,pady=8,bd=0)
+            usb_page.style_log(area,card,accent,fg)
             area.pack(fill='x',pady=12)
             area.insert('end',NOTICE)
             area.configure(state='disabled')
@@ -119,7 +120,6 @@ class Wizard:
             self.label(p,target,11,accent,True)
             self.label(p,self.out.get(),10,dim)
             self.log=ScrolledText(p,font=('DejaVu Sans Mono',9),height=16,wrap='word',bg=bg,fg=fg,bd=0,padx=12,pady=12,state='disabled')
-            import usb_page
             self.bar=usb_page.Meter(p,bg,accent)
             self.bar.pack(side='bottom',fill='x',pady=(0,10))
             self.bar.start()
@@ -191,14 +191,12 @@ class Wizard:
                 self.next.configure(state='normal')
                 if line:self.back.configure(text='Retry',state='normal',command=lambda:self.show(1))
                 elif self.media.get():
-                    import usb_page
                     images=[Path(self.out.get())/'work'/('fenix86-'+s+'.img') for s in ('installer-universal','live-usb')]
                     if not fire:images=[Path(self.out.get())/'tools/installer/out/wysedos-installer.img']
                     if all(p.is_file() for p in images):
                         self.title.configure(text='USB images ready' if fire else 'USB installer ready')
                         usb_page.attach(self,images,False,panel,fg,accent,font)
                 else:
-                    import usb_page
                     folder=Path(self.out.get())/('efi/build/native-laptop' if fire else 'efi/build')
                     usb_page.output_button(self,False,folder)
                 continue

@@ -2,6 +2,7 @@
 from pathlib import Path
 import base64, os, subprocess, tempfile, threading
 import tkinter as tk
+import notices
 from tkinter import ttk, messagebox
 
 ROOT=Path(__file__).resolve().parent
@@ -98,7 +99,7 @@ def windows_helper():
     if (ROOT/'wizard.json').is_file():return ROOT/'UsbWriter.exe'
     exe=Path(tempfile.mkdtemp(prefix='Build-USB-'))/'UsbWriter.exe'
     compiler=Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    subprocess.run([compiler,'/nologo','/target:winexe','/reference:System.Management.dll',
+    subprocess.run([compiler,'/nologo','/target:winexe','/reference:System.Management.dll','/reference:System.Drawing.dll',
                     '/out:'+str(exe),ROOT/'UsbWriter.cs'],check=True,creationflags=subprocess.CREATE_NO_WINDOW)
     return exe
 
@@ -208,21 +209,32 @@ def attach(w,images,windows,bg,fg,accent,font):
         if getattr(w,busy) or not 0<=dest.current()<len(disks):return
         disk,detail=disks[dest.current()]
         image=images[choice.current()]
-        if not windows and not messagebox.askyesno('Confirm USB erase',f'Erase ALL data on {detail} and write {image.name}?',parent=root,default='no',icon='warning'):return
+        if not windows and not notices.confirm(root,'Erase USB drive?',
+            f'Write {image.name} to this USB drive?','Erase and write',detail=detail,
+            warning='All partitions and files on this drive will be erased.'):return
         setattr(w,busy,True)
         for ctrl in (choice,dest,rescan,w.next,w.back):ctrl.configure(state='disabled')
         hint.configure(text='Leave the USB drive connected until verification is complete.')
         cancel=threading.Event()
         stopped='USB operation stopped. Image not verified. Rewrite the drive before using it.'
+        phase_now='Checking'
         def stop():
-            if messagebox.askyesno('Stop USB operation?',
-                'Stopping during a write leaves an incomplete USB image. Stop and leave the drive connected until it is released?',
-                parent=root,default='no',icon='warning') and getattr(w,busy):
+            phase=phase_now
+            verify=phase=='Verifying'
+            action='Stop verification' if verify else 'Stop writing'
+            body=('Verification will end without confirming the image checksum.' if verify else
+                  'Keep the drive connected until the writer releases it.')
+            warning=('Verify the image before booting from this drive.' if verify else
+                     'Stopping during a write leaves an incomplete USB image.')
+            if notices.confirm(root,action+'?',body,action,'Continue verifying' if verify else 'Continue writing',
+                    detail=detail,warning=warning,active=lambda:getattr(w,busy) and phase_now==phase):
                 cancel.set()
                 w.back.configure(state='disabled')
                 status.configure(text='Stopping safely. Close any authorization prompt and keep the drive connected.')
         w.back.configure(text='Stop writing',state='normal',command=stop)
         def progress(phase,n,total):
+            nonlocal phase_now
+            phase_now=phase
             if cancel.is_set():return
             w.back.configure(text='Stop verification' if phase=='Verifying' else 'Stop writing')
             bar.stop()

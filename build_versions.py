@@ -95,6 +95,12 @@ def run_git(*args,**kw):
 def stop_button(w):
     w.control=Control()
     def stop():
+        import notices
+        parent=w.app if hasattr(w,'app') else w.root
+        def active():return getattr(w,'busy',getattr(w,'running',False)) and not w.control.committing
+        if not notices.confirm(parent,'Stop build?',
+            'The unfinished build will be removed. You can retry in the same folder.',
+            'Stop build','Continue building',detail='Your previous build and cached downloads will be kept.',active=active):return
         if w.control.stop():
             w.back.configure(text='Stopping...',state='disabled')
             w.events.put('Stopping build and cleaning the temporary output...\n')
@@ -132,9 +138,10 @@ def confirm_output(path,parent):
     while os.path.lexists(backup):
         i+=1
         backup=out.with_name(out.name+'.previous-'+str(i))
-    ok=messagebox.askyesno('Replace previous build?',
-        f'Build again in this folder?\n\n{out}\n\nAfter a successful build, the previous folder will be kept as:\n\n{backup}\n\nThe download cache will be reused.',
-        parent=parent,icon='question',default='no')
+    import notices
+    ok=notices.confirm(parent,'Replace previous build?',
+        f'After a successful build, your previous output will be saved in:\n{backup}',
+        'Replace build',detail=str(out))
     return ok,(previous,backup)
 
 def build_output(cmd,index,plan,run,log):

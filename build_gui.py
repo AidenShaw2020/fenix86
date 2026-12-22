@@ -69,9 +69,11 @@ def image_choices(out):
 class Wizard:
     def __init__(self, app):
         self.app = app
+        app.builder_theme=(BRAND,PANEL,CARD,TEXT,ACCENT,FONT)
         usb_page.style_fields(app,BG,CARD,TEXT,ACCENT,MUTED)
         app.title(BRAND+'  |  Local build')
         app.configure(bg=BG)
+        notices.style_caption(app,PANEL,TEXT)
         app.minsize(790,600)
         app.geometry('860x660')
         app.protocol('WM_DELETE_WINDOW',self.close)
@@ -190,6 +192,7 @@ class Wizard:
             notice=ScrolledText(self.body,wrap='word',font=(FONT,10),bg=BG,fg=TEXT,bd=0,padx=12,pady=10,height=10)
             self.check('I agree to the disclaimer and accept the risks.',self.accept,self.enable)
             self.body.winfo_children()[-1].pack_configure(side='bottom')
+            usb_page.style_log(notice,CARD,ACCENT,TEXT)
             notice.pack(fill='both',expand=True,pady=5)
             notice.insert('end',NOTICE)
             notice.configure(state='disabled')

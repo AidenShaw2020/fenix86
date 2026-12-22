@@ -1,6 +1,7 @@
 // Optional, explicitly requested USB writer. The builder itself stays unprivileged.
 using System;
 using System.IO;
+using System.Drawing;
 using System.IO.MemoryMappedFiles;
 using System.Linq;
 using System.ComponentModel;
@@ -133,6 +134,69 @@ class UsbWriter {
             }
         }
     }
+    [StructLayout(LayoutKind.Sequential)] struct Bounds { public int Left,Top,Right,Bottom; }
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    static extern IntPtr FindWindow(string cls,string title);
+    [DllImport("user32.dll")]
+    static extern bool GetWindowRect(IntPtr h,out Bounds rect);
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr h,int id,ref int value,int size);
+
+    static bool ConfirmErase(string disk,string image) {
+        const string brand="Fenix86";
+        Color bg=ColorTranslator.FromHtml("#291a14"), card=ColorTranslator.FromHtml("#41291c"),
+              text=ColorTranslator.FromHtml("#ffecd2"), accent=ColorTranslator.FromHtml("#ff921e");
+        if(SystemInformation.HighContrast) {
+            bg=SystemColors.Window; card=SystemColors.Control; text=SystemColors.WindowText; accent=SystemColors.Highlight;
+        }
+        using(var form=new Form()){
+            form.Text=brand+"  |  Erase USB drive?";
+            form.BackColor=bg; form.ForeColor=text;
+            form.FormBorderStyle=FormBorderStyle.FixedDialog;
+            form.MinimizeBox=form.MaximizeBox=false;
+            form.StartPosition=FormStartPosition.CenterScreen;
+            form.AutoSize=true;form.AutoSizeMode=AutoSizeMode.GrowAndShrink;
+            var flow=new FlowLayoutPanel {AutoSize=true,FlowDirection=FlowDirection.TopDown,WrapContents=false,Margin=Padding.Empty};
+            form.Controls.Add(flow);
+            flow.Controls.Add(new Panel {Width=520,Height=3,BackColor=accent,Margin=new Padding(0,0,0,20)});
+            Action<string,int,Color,Color> line=(s,pt,ink,paper)=>flow.Controls.Add(new Label {
+                Text=s,UseMnemonic=false,AutoSize=true,MaximumSize=new Size(472,0),
+                MinimumSize=new Size(472,0),Margin=new Padding(24,0,24,12),
+                Font=new Font("Segoe UI",pt,pt>10?FontStyle.Bold:FontStyle.Regular),
+                ForeColor=ink,BackColor=paper,Padding=paper==card?new Padding(12,10,12,10):Padding.Empty});
+            line("Erase USB drive?",16,text,bg);
+            line(disk,10,text,card);
+            line("Write "+image+" to this USB drive?",10,text,bg);
+            line("All partitions and files on this drive will be erased.",10,
+                SystemInformation.HighContrast?text:Color.FromArgb(255,150,139),bg);
+            var row=new Panel {Size=new Size(472,42),Margin=new Padding(24,6,24,22)};
+            flow.Controls.Add(row);
+            var cancel=new Button {Text="Cancel",DialogResult=DialogResult.Cancel,BackColor=card,ForeColor=text,Width=104};
+            var erase=new Button {Text="Erase and write",DialogResult=DialogResult.Yes,BackColor=accent,ForeColor=SystemInformation.HighContrast?SystemColors.HighlightText:bg,Width=166,Left=306};
+            foreach(var b in new[]{cancel,erase}){
+                b.Height=40;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;
+                b.Font=new Font("Segoe UI",10,FontStyle.Bold);row.Controls.Add(b);
+            }
+            form.CancelButton=cancel;
+            form.Shown+=(s,e)=>{
+                cancel.Focus();
+                Bounds rect;
+                IntPtr parent=FindWindow(null,brand+"  |  Local build");
+                if(parent!=IntPtr.Zero && GetWindowRect(parent,out rect)){
+                    var screen=Screen.FromHandle(parent).WorkingArea;
+                    int x=(rect.Left+rect.Right-form.Width)/2,y=(rect.Top+rect.Bottom-form.Height)/2;
+                    form.Location=new Point(Math.Max(screen.Left,Math.Min(x,screen.Right-form.Width)),
+                                            Math.Max(screen.Top,Math.Min(y,screen.Bottom-form.Height)));
+                }
+                if(!SystemInformation.HighContrast){
+                    int a=ColorTranslator.ToWin32(bg),f=ColorTranslator.ToWin32(text);
+                    DwmSetWindowAttribute(form.Handle,35,ref a,4);
+                    DwmSetWindowAttribute(form.Handle,36,ref f,4);
+                }
+            };
+            return form.ShowDialog()==DialogResult.Yes;
+        }
+    }
     static string Token(Disk disk) {
         using(var sha=SHA256.Create())
             return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(disk.Id+"|"+disk.Fingerprint))).Replace("-","");
@@ -166,7 +230,7 @@ class UsbWriter {
             if(args[0]!="--elevated")return 2;
             Application.EnableVisualStyles();
             Report(3,0);
-            if(MessageBox.Show("Erase ALL data on this disk?\n\n"+disk+"\n\nWrite "+image.Name+"?", "Confirm USB erase",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return 3;
+            if(!ConfirmErase(disk.Label,image.Name))return 3;
             Write(image.FullName,disk,image.Length,n=>{});
             Report(9,0);
             return 0;

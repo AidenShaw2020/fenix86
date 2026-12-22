@@ -13,7 +13,7 @@
 > To the extent allowed by law, the authors provide no warranty and accept no liability for loss or damage.
 > Read the [full notice](BUILD-NOTICE.md) before starting.
 
-**[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.3.1/Fenix86-Builder.exe)** · [Debian amd64](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.3.1/fenix86-builder_1.3.1_amd64.deb) · [Build guide and prerequisites](BUILD.md)
+**[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.3.2/Fenix86-Builder.exe)** · [Debian amd64](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.3.2/fenix86-builder_1.3.2_amd64.deb) · [Build guide and prerequisites](BUILD.md)
 
 Choose **Latest** for current sources, **Previous** to select an earlier commit by date and title, or **Offline** for your last verified copy. The EXE prepares Python and can download portable PowerShell 7 when needed. Both builders compile Windows 9x VBE and NT5 drivers locally without a Microsoft DDK. After a full build, you can write and verify the image on a removable USB drive. Read the [licenses and notices](BUILDER-LICENSES.md) first. Choose **Firmware only** to skip the drivers and installation media.
 

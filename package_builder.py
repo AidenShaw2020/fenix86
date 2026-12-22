@@ -25,7 +25,7 @@ def main():
     compiler=Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     with tempfile.TemporaryDirectory() as tmp:
         tmp=Path(tmp)
-        subprocess.run([compiler,'/nologo','/target:winexe','/reference:System.Management.dll',
+        subprocess.run([compiler,'/nologo','/target:winexe','/reference:System.Management.dll','/reference:System.Drawing.dll',
                         '/out:'+str(tmp/'UsbWriter.exe'),ROOT/'UsbWriter.cs'],cwd=tmp,check=True)
         (tmp/'notice.txt').write_text(NAME+'\n'+NOTICE,encoding='utf8',newline='\n')
         (tmp/'licenses.txt').write_text('\n\n'.join(f.read_text('utf-8-sig',errors='replace') for f in notices.files()),encoding='utf8')
