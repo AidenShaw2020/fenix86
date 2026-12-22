@@ -19,31 +19,13 @@ DOS games ran on this machine. Windows 98 booted, but both tested 3D renderers w
 | Audio | Doom music and effects played through the headphone jack. Unplugging the cable restored the speakers and reconnecting it muted them. |
 | Battery | No battery fitted. |
 
-## Doom in DOS
+## DOS benchmarks
 
-**Start with the left clip for normal game speed.** Both recordings show demo3 with analog audio. The right clip runs the benchmark as fast as the machine allows. Its 1,091 game ticks took 554 real ticks, about **1.97× normal speed**. Both videos preserve the original capture timing.
-
-| Normal playback · 32-bit (IA-32) · T41 | Timedemo · x64 · T135 · 68.93 FPS |
-| :---: | :---: |
-| https://github.com/user-attachments/assets/58c7fe4d-a5e7-4930-bd5b-7e16e9d24e50 | https://github.com/user-attachments/assets/fd465aa7-d9b9-40ce-9cfb-b0e68c415c11 |
-| 13 s | 13 s |
-
-## Quake 1.06 in DOS
-
-Both **32-bit (IA-32)** builds ran `timedemo demo1` with 8 MB assigned to Quake, sound effects enabled and CD audio disabled. Each clip ends with the game's result for 969 frames. The videos are encoded at 60 fps.
-
-| T43 · 76.6 FPS | T73 · 75.2 FPS |
-| :---: | :---: |
-| https://github.com/user-attachments/assets/571b9fb2-a1d1-4277-a2dd-f9d40fbcb1a7 | https://github.com/user-attachments/assets/5d79c5eb-31b0-46e8-b8b4-b447e491ca8f |
-| 15 s | 15 s |
-
-## Tomb Raider in DOS
-
-This **x64** clip shows Caves on the earlier T136 build with software Voodoo2 rendering. A separate stationary test on T136 counted 267 swaps in 20 seconds (13.35/s). The table below reports the later T316 results.
-
-https://github.com/user-attachments/assets/b5ede3cc-1183-4838-833f-c4e06bb909fd
-
-11 s
+| Game | Build | Measurement |
+|---|---|---|
+| Doom demo3 | T135, x64 | **68.93 FPS** with analog audio at 1.97 times normal speed. Normal playback was also tested on T41 (IA-32). |
+| Quake 1.06, timedemo demo1 | T43 and T73, IA-32 | **76.6 and 75.2 FPS** over 969 frames each, 8 MB, sound effects on, CD audio off. |
+| Tomb Raider, Caves | T136, x64 | **13.35 swaps/s** over 20 seconds while stationary, using software Voodoo2. See T316 below. |
 
 ## Development measurements
 
@@ -57,8 +39,8 @@ These are separate BIOS x64 VT-x test builds. Swap and flip counters measure wor
 |---|---|---|
 | DOS, Doom demo3 | 1,091 game ticks in 554 real ticks | 68.93 timedemo FPS with audio. |
 | DOS, Tomb Raider, Caves (T316) | 439 swaps in 20 s stationary, 309 in 20 s including movement | 21.95 and 15.45 swaps/s using software Voodoo2 rendering. The CD image remained on USB. |
-| Windows 98, NFS III, Hometown, Direct3D 5 | 60 flips in 20 s, 57 visible changes | 640 x 480, 16-bit. The game clock advanced only 7.50 seconds. |
-| Windows 98, NFS III, Hometown, Glide | 79 flips in 20 s, 72 visible changes | 640 x 480, 16-bit. The game clock advanced only 9.88 seconds. This test used the replacement library in the game directory. |
-| Windows 2000, NFS III, Direct3D 5 | 33 flips in 60 s, 32 visible changes | Game Setup menu only, 640 x 480, 16-bit. No race result. |
+| Windows 98, NFS III, Hometown, Direct3D 5 | 60 flips in 20 s (3.00/s), 57 visible changes | 640 x 480, 16-bit. The game clock advanced only 7.50 seconds. |
+| Windows 98, NFS III, Hometown, Glide | 79 flips in 20 s (3.95/s), 72 visible changes | 640 x 480, 16-bit. The game clock advanced only 9.88 seconds. This test used the replacement library in the game directory. |
+| Windows 2000, NFS III, Direct3D 5 | 33 flips in 60 s (0.55/s), 32 visible changes | Game Setup menu only, 640 x 480, 16-bit. No race result. |
 
 Windows used a guest image on the internal drive with temporary writes kept in RAM. Starting Fenix86 itself from the internal drive remains unverified by these measurements.

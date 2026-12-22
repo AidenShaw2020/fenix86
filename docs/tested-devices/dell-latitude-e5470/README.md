@@ -21,7 +21,7 @@ A short press of the power button in DOS opened a confirmation dialog. Cancel re
 
 ## DOS games
 
-The videos show normal playback with sound. Timedemos ran separately. A 60 Hz recording can show at most 60 different frames per second.
+The timedemos measure engine throughput. Normal gameplay runs at the game clock rate.
 
 | Game | Measurement |
 |---|---|
@@ -30,21 +30,6 @@ The videos show normal playback with sound. Timedemos ran separately. A 60 Hz re
 | Duke Nukem 3D | DNRATE showed **640–698 FPS** on the E1L1 rooftop in a separate sample. |
 | Tyrian 2000 | Episode 1 on Normal with FM music and Sound Blaster effects. |
 | Tomb Raider | DOS Glide in Caves. **30 FPS** at spawn and **23.4 FPS** over a separate 20-second interval. |
-
-| Doom | Quake 1.06 |
-| :---: | :---: |
-| https://github.com/user-attachments/assets/4212b211-2aff-47e4-bf4c-1673a94c5e3e | https://github.com/user-attachments/assets/4725fe1e-da05-4f5d-a113-1a009048c1aa |
-| 18 s | 18 s |
-
-| Duke Nukem 3D | Tyrian 2000 |
-| :---: | :---: |
-| https://github.com/user-attachments/assets/71f32bef-febe-42a5-bca5-6e249a783cca | https://github.com/user-attachments/assets/a111d98f-a647-4d8a-bb83-d5030b030ac9 |
-| 17 s | 18 s |
-
-| Tomb Raider DOS Glide |
-| :---: |
-| https://github.com/user-attachments/assets/90791640-ac1d-494b-b5b0-8019f454a6d0 |
-| 20 s |
 
 ## Need for Speed III
 
@@ -62,13 +47,3 @@ Hometown, Chevrolet Corvette, 640 × 480 in 16-bit color with the rear-view mirr
 | Windows 2000 | Direct3D 5 | 61.95 | 57.7 |
 
 Detail settings matter. A repeat on Windows 2000 with mirrored displays measured 61.75 FPS at the reference settings and 33.85 FPS at High/Full.
-
-| Windows 98 / Direct3D 5 | Windows 2000 / Direct3D 5 |
-| :---: | :---: |
-| https://github.com/user-attachments/assets/870a4c4a-4a17-4bf7-9d88-b3740be27e38 | https://github.com/user-attachments/assets/fde8eea1-dde5-4606-baa3-6ade9811ecb8 |
-| 18 s | 18 s |
-
-| Windows 98 / Glide 3 |
-| :---: |
-| https://github.com/user-attachments/assets/94283b0f-9166-42a1-8b27-8c2f530a1a52 |
-| 18 s |
