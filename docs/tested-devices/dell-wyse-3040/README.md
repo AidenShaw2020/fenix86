@@ -8,7 +8,9 @@ on how a game uses VGA memory, so those results apply to Quake alone.
 
 | Component | Test configuration |
 |---|---|
-| Host | Dell Wyse 3040 · Intel Atom x5-Z8350 |
+| Host | Dell Wyse 3040 |
+| CPU | Intel Atom x5-Z8350 |
+| GPU | Intel HD Graphics 400 (Cherry Trail) |
 | Boot | UEFI x64 · PXE · internal eMMC left unchanged |
 | Guest | MS-DOS 6.22, Windows 98 and Windows 2000, each with 128 MiB guest RAM |
 | Sound | Sound Blaster effects and FM synthesis · digital audio capture |

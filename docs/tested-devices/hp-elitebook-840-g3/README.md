@@ -7,7 +7,8 @@ The Windows disk images loaded from USB into RAM. The internal drive kept its ex
 
 | Component | Tested configuration |
 |---|---|
-| Graphics | Intel HD Graphics 520 · internal LCD and dock DisplayPort |
+| CPU | Intel Core i5-6300U ([test configuration](../../portability.md#what-we-learned-on-the-hp-elitebook-840-g3)) |
+| GPU | Intel HD Graphics 520 · internal LCD and dock DisplayPort |
 | Display modes | LCD only, external only, mirror and automatic fallback to the LCD on disconnect |
 | Input | Built-in keyboard, touchpad, pointing stick and USB input |
 | Audio | Speakers, headphone jacks on the notebook and dock, digital display audio |

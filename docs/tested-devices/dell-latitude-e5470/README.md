@@ -6,7 +6,8 @@ This docked Latitude ran DOS, Windows 98 and Windows 2000. Fenix86 booted over U
 
 | Component | Observed on this machine |
 |---|---|
-| Graphics | Intel HD Graphics 520, internal LCD and dock DisplayPort |
+| CPU | Intel Core i5-6300U |
+| GPU | Intel HD Graphics 520, internal LCD and dock DisplayPort |
 | Displays | Mirroring worked. Unplugging the cable in external-only mode restored the LCD. Reconnecting it restored the external display and turned off the LCD backlight. |
 | Audio | Digital game audio and analog playback together. Inserting headphones into either the laptop or dock muted the speakers. Removing them restored the speakers. |
 | Input | Built-in keyboard, touchpad, pointing stick and USB keyboard input |

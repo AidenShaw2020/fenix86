@@ -11,7 +11,8 @@ DOS games ran on this machine. Windows 98 booted, but both tested 3D renderers w
 |---|---|
 | CPU | Intel Core 2 Duo T8100, 2.10 GHz, VT-x without EPT |
 | Firmware and memory | BIOS 2.29, 4 GB RAM, network boot |
-| Display | Intel GM965, internal LCD and analog VGA. Mirroring and switching worked. Unplugging VGA in external-only mode restored the LCD. Reconnecting VGA turned the LCD backlight off again. |
+| GPU | Intel GMA X3100 (GM965) |
+| Display | Internal LCD and analog VGA. Mirroring and switching worked. Unplugging VGA in external-only mode restored the LCD. Reconnecting VGA turned the LCD backlight off again. |
 | Lid | Closing the lid in LCD-only mode moved the picture to VGA. Opening it restored the LCD at its previous brightness. |
 | Audio | Doom music and effects played through the headphone jack. Unplugging the cable restored the speakers and reconnecting it muted them. |
 | Battery | No battery fitted. |

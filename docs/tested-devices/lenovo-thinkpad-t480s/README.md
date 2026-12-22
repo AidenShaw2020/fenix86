@@ -2,6 +2,8 @@
 
 [Tested devices](../) &middot; [Hardware test guide](../../hardware-testing.md) &middot; [Original report and photo](https://github.com/AidenShaw2020/fenix86/issues/5)
 
+**Host CPU and GPU** &middot; Not reported
+
 **User testing** &middot; v0.1.0-alpha.5 &middot; 21 December 2026
 
 [leukoplast1980](https://github.com/leukoplast1980) reported that Fenix86 started from Live USB in all three firmware configurations, including pure UEFI.

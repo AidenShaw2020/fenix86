@@ -8,8 +8,10 @@ uneven scrolling.
 
 | Component | Test configuration |
 |---|---|
-| Host | ASUS Eee PC 1005HA-BLK078X · Intel Atom N270 at 1.60 GHz |
-| Graphics and sound | Intel 945GSE · Realtek ALC269 |
+| Host | ASUS Eee PC 1005HA-BLK078X |
+| CPU | Intel Atom N270 at 1.60 GHz |
+| GPU | Intel GMA 950 (945GSE) |
+| Sound | Realtek ALC269 |
 | Boot | Legacy BIOS · IA-32 Fenix86 loaded over PXE |
 | Guest | MS-DOS 6.22 on a RAM disk · software x86 emulation · 128 MiB RAM |
 | Virtual devices | 8 MiB VGA · 12 MiB Voodoo2 · Sound Blaster 16 and OPL3 |

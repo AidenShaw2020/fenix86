@@ -6,8 +6,9 @@ This thin client ran DOS, Windows 98 and Windows 2000 over BIOS PXE. Doom and Qu
 
 | Component | Observed on this machine |
 |---|---|
-| Host | AMD Kabini, AMD-V active, x64 Fenix86 in RAM |
-| Graphics | Integrated Radeon, PCI ID `1002:9837`. Hardware Test confirmed both GPU paths before the comparison. The default now uses CPU rendering for Voodoo2 and GPU rendering for the Windows 3D driver. |
+| CPU | AMD G-Series GX-222GC |
+| Host | AMD-V active, x64 Fenix86 in RAM |
+| GPU | AMD Radeon R5E, PCI ID `1002:9837`. Hardware Test confirmed both GPU paths before the comparison. The default now uses CPU rendering for Voodoo2 and GPU rendering for the Windows 3D driver. |
 | Display | DisplayPort through an HDMI adapter. DVI remains untested because a cable was unavailable. |
 | Audio | Digital playback and analog output together. Both front and rear jacks played Doom music and effects cleanly after moving audio service to the second core. |
 | Storage | Full read of the internal 8 GB SATA module matched the backup. The tests used RAM and removable media. |
