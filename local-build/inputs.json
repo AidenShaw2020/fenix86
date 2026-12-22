@@ -17,13 +17,249 @@
       "url": "https://elm-chan.org/fsw/ff/arc/ff14b.zip",
       "sha256": "d4605ab7c418fc4cc4cb555c8129482873add6f5ca5f25810e7ca8cfd57d07cb"
     },
-    "frank.zip": {
-      "url": "https://codeload.github.com/rh1tech/frank-386/zip/0a662fe6189b567da37ea9c4f2a2ba79b8405643",
-      "sha256": "ea9ba625699bff8d9e36883e97f5477c551428d960aedaf0f3bedb9a74b67757"
+    "frank-src-adlib.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/adlib.c",
+      "sha256": "f3b3c815799d1f4963a70a9eeb37e8a65e5a6bac6e9ffdd24d8d44594cfac304"
+    },
+    "frank-src-adlib.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/adlib.h",
+      "sha256": "86b23d375713c82412b77ee4c8dd8df3f310aafc2d0d98487901504e020c991c"
+    },
+    "frank-src-config_save.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/config_save.c",
+      "sha256": "52e6b13ce61b75423e073188706a747c7833cefa4ca3db8a7db51d0fa960a27e"
+    },
+    "frank-src-config_save.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/config_save.h",
+      "sha256": "bde13127f9d02c7f72adb2f6d5ac7457ff100052c60eb8f24644250b6d1c642c"
+    },
+    "frank-src-disk.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/disk.c",
+      "sha256": "42b10ec68727c3d7f62d358c66263df3eef6e2a51c71fad71a70a40586abbf0f"
+    },
+    "frank-src-disk.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/disk.h",
+      "sha256": "f589a61ea65a44cbafc147a808886c7c4d23d2322abfd84d20cb4a0aabd8cd54"
+    },
+    "frank-src-diskui.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/diskui.c",
+      "sha256": "a94ccd87be6c57b312185c2addd9f44c22d28061613272976faa7d3269db10d9"
+    },
+    "frank-src-diskui.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/diskui.h",
+      "sha256": "fdbafd78db5e7795c5ee765fbeddf0442d432ee64e59743d3b9056f847ac4b12"
+    },
+    "frank-src-dss.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/dss.c",
+      "sha256": "d5c0d1189c03280b4ef1234b05b710507a874de15654323d0aedaa2c9ef4a94b"
+    },
+    "frank-src-dss.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/dss.h",
+      "sha256": "32007e4a9b5c791f0e9c4898b5a4b6210e0a650152119813f9b0c1fd63c872f6"
+    },
+    "frank-src-ems.c.inl": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/ems.c.inl",
+      "sha256": "7d844649b62f25333c92a61af30484d1b98d17881221dd91d3b64eea281ced31"
+    },
+    "frank-src-ems.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/ems.h",
+      "sha256": "2ae83a5fd9b33dc62365a538c0b3c511eed7e214672bf2adfa8531743aeebe1b"
+    },
+    "frank-src-fdd.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/fdd.c",
+      "sha256": "794aaca0e3ee16afb483ed677d14b4263126ac780906b18af98c844944f82a0f"
+    },
+    "frank-src-fdd.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/fdd.h",
+      "sha256": "85a9bcddc6b7e31c24946ff2d5b408a315b30a8e9504f9cb1befd2c66139f82a"
+    },
+    "frank-src-fpu.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/fpu.c",
+      "sha256": "7492e1a06cdcded66a151f15854b78e50b957adb1e1f0b648a53660b901d8eff"
+    },
+    "frank-src-fpu.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/fpu.h",
+      "sha256": "0f6e475557b675e4c898b6df2931172b536265266cc2740baec0aa1db333e4b7"
+    },
+    "frank-src-gameport.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/gameport.c",
+      "sha256": "3a9838cd66c516b1b6fccc993fe90ac9a04bdaf9e7fcf1bc00b104f48c9b2f00"
+    },
+    "frank-src-gameport.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/gameport.h",
+      "sha256": "1c6e523a7df357c4482cc9624e431f5af26e8472adfaba198be50ca316be3c2e"
+    },
+    "frank-src-general-midi.c.inl": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/general-midi.c.inl",
+      "sha256": "f9e1e8d7592ac4f6c6ac1bd832ec2d33f6c702bae19a28ea82ee0382219fd7c2"
+    },
+    "frank-src-general-midi.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/general-midi.h",
+      "sha256": "4fd1af31b63959cb003003ff4979e42c787fb81a6cf93e7927d9a3cae4311c8a"
+    },
+    "frank-src-i386.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i386.c",
+      "sha256": "6d8f7c7b3d0c21bc349167a9c02312de33b8d4c4acfec0cfb2e55f138b8a417f"
+    },
+    "frank-src-i386.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i386.h",
+      "sha256": "9f932ced68649c28d00076d85be7e571c5441f91cea7b2daacc09c20c0f79d12"
+    },
+    "frank-src-i386ins.def": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i386ins.def",
+      "sha256": "e1738a749ebb0554263f4476a0d8210e0e170bb723031e8092a09e1b073468f0"
+    },
+    "frank-src-i8042.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8042.c",
+      "sha256": "5e82807d5cbc874ae575589c36e2ed10eab30089ec104de03af58b94abddfde7"
+    },
+    "frank-src-i8042.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8042.h",
+      "sha256": "7ca31cf8a06bc66d94ad852300622b6859b7dadbd30bb4bb644dfca3599ce265"
+    },
+    "frank-src-i8254.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8254.c",
+      "sha256": "0e1b5eb7c7a13a4bc066b5cf0f78c9cc15ce44dc2cb710fd03dc788aa5aa4783"
+    },
+    "frank-src-i8254.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8254.h",
+      "sha256": "b56b8c3456be5a9f0f3fe9475688c9f9e330ad6447093ed01843b9a9aa489805"
+    },
+    "frank-src-i8257.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8257.c",
+      "sha256": "bbe940fd016f43917833e2cc72c7f8ec03f6a997ebdf2850dbcd5e145940a514"
+    },
+    "frank-src-i8257.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8257.h",
+      "sha256": "9efef0ca9e25004ab137c8f96533ed6e7f133d85bc024b50d3efdddb4537d274"
+    },
+    "frank-src-i8259.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8259.c",
+      "sha256": "c89d81ce04bfe3a6c47071fd2e5db874423c15edf5d03472ac4547cd1b72c9b8"
+    },
+    "frank-src-i8259.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/i8259.h",
+      "sha256": "f328feceb18586fb8371ac4d3e9e1cf7225a30ccbf6d831ca78098b568fc3812"
+    },
+    "frank-src-ide.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/ide.c",
+      "sha256": "eb242f6cc29c113b0d02cf42645d71a3ff332c246efecb94e2e88abe4d05f279"
+    },
+    "frank-src-ide.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/ide.h",
+      "sha256": "23d6ef041b909ebec028c2f239d17c04b2c39e12203983becbcdec9158e49826"
+    },
+    "frank-src-ini.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/ini.c",
+      "sha256": "e7c50767734bc1231c96a6d7c9aee45ac9f9e411555bd038c1c870dba0bc4255"
+    },
+    "frank-src-ini.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/ini.h",
+      "sha256": "1de9d1a9d287a86e2c8b7eb11a7818b2c87fc2598a3c16d74e30bb6d0080a275"
+    },
+    "frank-src-misc.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/misc.c",
+      "sha256": "4a931f87212292e16c9db67159299ea68a8b372346d6a92db07bb105ec2089d3"
+    },
+    "frank-src-misc.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/misc.h",
+      "sha256": "40a8ddd86acf49cd4ea2920fe4de25f881777030f989fe05a07578e981039c27"
+    },
+    "frank-src-mpu401.c.inl": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/mpu401.c.inl",
+      "sha256": "5d66a4070e641cf5f824e506b617fd73455dca453bd07fb773e172aa22250bb2"
+    },
+    "frank-src-pc.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/pc.c",
+      "sha256": "d53349666b3dbdbc36abe34abd43121a63fb053a387f63816efa50f67684d296"
+    },
+    "frank-src-pc.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/pc.h",
+      "sha256": "55ce6c6050102652f5dc936637e2439f21f12f022f45a6c2b8affd3c3ca626b0"
+    },
+    "frank-src-pci.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/pci.c",
+      "sha256": "b4171a6477640cfd584915a9fd42e5cfb5aa2ab13cff480bd57bec78719912b7"
+    },
+    "frank-src-pci.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/pci.h",
+      "sha256": "ce6bd33c6df2dec12839c21c96f59e07a0f760635c406b1862ee4e26397083b2"
+    },
+    "frank-src-pcspk.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/pcspk.c",
+      "sha256": "1aa08993ba142d2ca96f4e0c3b115f889ea9c27a2425d4f13339dfbc91df78ca"
+    },
+    "frank-src-pcspk.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/pcspk.h",
+      "sha256": "46c410ead8df637f9d38cb3506e1dbf9a27c9d52a522604804a4cf2f61de1167"
+    },
+    "frank-src-sb16.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/sb16.c",
+      "sha256": "a6e5ca396002f5cae9ab46d0084bd8b9cd7d76d517e2b6ce28b265aaf73bfc68"
+    },
+    "frank-src-sb16.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/sb16.h",
+      "sha256": "e3a58ba434c779d521f78bcfe6bc164c616833dd18de8dfef3e98014b4810153"
+    },
+    "frank-src-settingsui.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/settingsui.c",
+      "sha256": "4f21fa29b1a9a318f353cd9d3bdd944a28e8be40d605c6ddb54f794699b7f58f"
+    },
+    "frank-src-settingsui.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/settingsui.h",
+      "sha256": "b5e70bc3da3b39e21f07095ba36a805878103d7c3a7296ef47437449f8113035"
+    },
+    "frank-src-simd.inc": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/simd.inc",
+      "sha256": "aef36bd1fb35786654a6aff909cc8b62e382e133b016cf03996175c34ea42dfc"
+    },
+    "frank-src-sn76489.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/sn76489.c",
+      "sha256": "970a91275ab2d9219cbb70a4fcc1be10558f6b8755a51ad42cbdbd47f4e041fa"
+    },
+    "frank-src-sn76489.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/sn76489.h",
+      "sha256": "14e7586059ae61142581def5366056bf9ee287faf103c0c0ab380e535319573d"
+    },
+    "frank-src-vga.c": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/vga.c",
+      "sha256": "a796ea175bad289499912781a651b6e13029c4254c05a520c35884958d1618f9"
+    },
+    "frank-src-vga.h": {
+      "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/src/vga.h",
+      "sha256": "f864688853e5d1812021beead5862b5eea71141cf8527637ebfab07fd88bfb88"
+    },
+    "gen4_render.h": {
+      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen4_render.h",
+      "sha256": "0fb3391bff2647576a511c8d5a124f6ba361420a85d83fb76f79da9766e22dae"
+    },
+    "gen6_render.h": {
+      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen6_render.h",
+      "sha256": "b5b68d40562836923be169465c08656226470df39b36caee287c5096c3dba4ad"
+    },
+    "gen7_render.h": {
+      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen7_render.h",
+      "sha256": "de5045d4d96fcc1a1273c77b3bb1b8bfd405539a927700fd0ed724613c747f2b"
+    },
+    "gen8_render.h": {
+      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen8_render.h",
+      "sha256": "b44f1051340acb3bb922a4b5f1eb3caaa3eba678ec15cd2f68828f787690c7ed"
     },
     "gm.sf2": {
       "url": "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/684543d5e5efaef08d02be50dcda8d552478fa60/GeneralUser-GS.sf2",
       "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe"
+    },
+    "linux-6.14.tar.xz": {
+      "sha256": "a294b683e7b161bb0517bb32ec7ed1d2ea7603dfbabad135170ed12d00c47670",
+      "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.14.tar.xz"
+    },
+    "linux-firmware-20261124.tar.xz": {
+      "sha256": "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54",
+      "url": "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz"
+    },
+    "ne2000.c": {
+      "url": "https://raw.githubusercontent.com/qemu/qemu/v0.12.0/hw/ne2000.c",
+      "sha256": "6a6a4ca3e623bfd3c30ba284bc147b44c828e9f4e64efb167ec68dae8032b4db"
     },
     "opl3.c": {
       "url": "https://raw.githubusercontent.com/nukeykt/Nuked-OPL3/267ec689abd2792469698a85bec1ebb4d57254ce/opl3.c",
@@ -97,6 +333,10 @@
       "url": "https://raw.githubusercontent.com/rh1tech/frank-386/0a662fe6189b567da37ea9c4f2a2ba79b8405643/386/vgabios.bin",
       "sha256": "484e5b70263312379ee4b7d078741f0de6d93e762759ca1e4407b9dea08fedd2"
     },
+    "surfaceformat.h": {
+      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/surfaceformat.h",
+      "sha256": "f2d0a6e6efce038bf83443cfd0facb33dacbd02ae5493411292fb44ce36fd516"
+    },
     "tsf.h": {
       "url": "https://raw.githubusercontent.com/schellingb/TinySoundFont/a3621a19c6504885cd9583e6e26c35bc954fc8ec/tsf.h",
       "sha256": "70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197"
@@ -112,38 +352,6 @@
     "winvbe.zip": {
       "url": "https://codeload.github.com/ages2001/WINVBE/zip/25ee72d97cc6129b79329b249cea337ae88a4e25",
       "sha256": "038a234eac890221330821246a58aab793e41237e4b8e9104bd0f474086e21c8"
-    },
-    "linux-6.14.tar.xz": {
-      "sha256": "a294b683e7b161bb0517bb32ec7ed1d2ea7603dfbabad135170ed12d00c47670",
-      "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.14.tar.xz"
-    },
-    "linux-firmware-20261124.tar.xz": {
-      "sha256": "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54",
-      "url": "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz"
-    },
-    "gen4_render.h": {
-      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen4_render.h",
-      "sha256": "0fb3391bff2647576a511c8d5a124f6ba361420a85d83fb76f79da9766e22dae"
-    },
-    "gen6_render.h": {
-      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen6_render.h",
-      "sha256": "b5b68d40562836923be169465c08656226470df39b36caee287c5096c3dba4ad"
-    },
-    "gen7_render.h": {
-      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen7_render.h",
-      "sha256": "de5045d4d96fcc1a1273c77b3bb1b8bfd405539a927700fd0ed724613c747f2b"
-    },
-    "gen8_render.h": {
-      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/gen8_render.h",
-      "sha256": "b44f1051340acb3bb922a4b5f1eb3caaa3eba678ec15cd2f68828f787690c7ed"
-    },
-    "surfaceformat.h": {
-      "url": "https://gitlab.freedesktop.org/drm/igt-gpu-tools/-/raw/b91fe3bd6c3d9b11746fa2cda7aaa0cd37bc2546/lib/surfaceformat.h",
-      "sha256": "f2d0a6e6efce038bf83443cfd0facb33dacbd02ae5493411292fb44ce36fd516"
-    },
-    "ne2000.c": {
-      "url": "https://raw.githubusercontent.com/qemu/qemu/v0.12.0/hw/ne2000.c",
-      "sha256": "6a6a4ca3e623bfd3c30ba284bc147b44c828e9f4e64efb167ec68dae8032b4db"
     }
   },
   "files": {
@@ -258,259 +466,221 @@
       "sha256": "0b4beab008e308f28296c13188ee23edfeff7d865e398a7ade170495c8cec7e6"
     },
     "pc/adlib.c": {
-      "from": "frank.zip",
+      "from": "frank-src-adlib.c",
       "sha256": "21fd95d59655b5337188fd37a090d8b139d98fca32e8ba77936fc27ad944f090",
-      "member": "src/adlib.c",
       "patch": "pc/adlib.c.json",
       "eol": "crlf"
     },
     "pc/adlib.h": {
-      "from": "frank.zip",
+      "from": "frank-src-adlib.h",
       "sha256": "e9f0df2a1d2b7be5fa2b122929ad309d5f8bc6ff2dce9d20be911af8008de3e8",
-      "member": "src/adlib.h",
       "patch": "pc/adlib.h.json",
       "eol": "crlf"
     },
     "pc/config_save.c": {
-      "from": "frank.zip",
+      "from": "frank-src-config_save.c",
       "sha256": "b96933c9dce98ef1f0b672c2afe2e8dfe8b882c63e9c514d95a3a76fd53e0f9a",
-      "member": "src/config_save.c",
       "patch": "pc/config_save.c.json",
       "eol": "crlf"
     },
     "pc/config_save.h": {
-      "from": "frank.zip",
+      "from": "frank-src-config_save.h",
       "sha256": "cd8e3573e1aac84c287f91efdb30ed15f671ce518a4c18f52e40471dce20b9c4",
-      "member": "src/config_save.h",
       "patch": "pc/config_save.h.json",
       "eol": "crlf"
     },
     "pc/disk.c": {
-      "from": "frank.zip",
+      "from": "frank-src-disk.c",
       "sha256": "7b4dcefc8efa957130a0fe63f9619d589052f16bcaa370bb059f27f99e49c270",
-      "member": "src/disk.c",
       "patch": "pc/disk.c.json",
       "eol": "crlf"
     },
     "pc/disk.h": {
-      "from": "frank.zip",
+      "from": "frank-src-disk.h",
       "sha256": "cce45197f1076676e0d1d008f8c98b78a37e0c74a12e832b168742e5d1a99d99",
-      "member": "src/disk.h",
       "patch": "pc/disk.h.json",
       "eol": "crlf"
     },
     "pc/diskui.c": {
-      "from": "frank.zip",
+      "from": "frank-src-diskui.c",
       "sha256": "ad6aca8ddc34ed0e03803b9d09b760e78ac24947c421a095a9f07ae5c228ac3e",
-      "member": "src/diskui.c",
       "patch": "pc/diskui.c.json",
       "eol": "crlf"
     },
     "pc/diskui.h": {
-      "from": "frank.zip",
+      "from": "frank-src-diskui.h",
       "sha256": "21e7f3181e0d7adf57860f0825c294cb07fd0267ad1c314bbc77437eb33a69c2",
-      "member": "src/diskui.h",
       "patch": "pc/diskui.h.json",
       "eol": "crlf"
     },
     "pc/dss.c": {
-      "from": "frank.zip",
+      "from": "frank-src-dss.c",
       "sha256": "37f18d804cabca7953c50a46316bbe54248ce1fee50a93337f0b265d0fc39f64",
-      "member": "src/dss.c",
       "patch": "pc/dss.c.json",
       "eol": "crlf"
     },
     "pc/dss.h": {
-      "from": "frank.zip",
+      "from": "frank-src-dss.h",
       "sha256": "be0a8a684ac75d9bafab13779cbff349dcf12b6ecea7faf282363bfe6b4437d1",
-      "member": "src/dss.h",
       "eol": "crlf"
     },
     "pc/ems.c.inl": {
-      "from": "frank.zip",
+      "from": "frank-src-ems.c.inl",
       "sha256": "f4f134ac1ff55afb5740d98f7a570942bbdf589ff6ba079f3f8e523008d7a6ae",
-      "member": "src/ems.c.inl",
       "patch": "pc/ems.c.inl.json",
       "eol": "crlf"
     },
     "pc/ems.h": {
-      "from": "frank.zip",
+      "from": "frank-src-ems.h",
       "sha256": "e39c8c5084e07db85f8ae7a2accbb8e30b59ac59b566587a0c716cea94cd8015",
-      "member": "src/ems.h",
       "patch": "pc/ems.h.json",
       "eol": "crlf"
     },
     "pc/fdd.c": {
-      "from": "frank.zip",
+      "from": "frank-src-fdd.c",
       "sha256": "aa02881af86a5b14498e14b6f1d1be967cab07f1ad4d367d49db9612e03e0108",
-      "member": "src/fdd.c",
       "patch": "pc/fdd.c.json",
       "eol": "crlf"
     },
     "pc/fdd.h": {
-      "from": "frank.zip",
+      "from": "frank-src-fdd.h",
       "sha256": "477b23bd41f51dabea7459d0cc28108402c57432028871b24812bc9c06174c46",
-      "member": "src/fdd.h",
       "patch": "pc/fdd.h.json",
       "eol": "crlf"
     },
     "pc/fpu.c": {
-      "from": "frank.zip",
+      "from": "frank-src-fpu.c",
       "sha256": "0b348dcc47087979ac2e9466e67fae184151c4f446f52eac891edbaee66ce128",
-      "member": "src/fpu.c",
       "patch": "pc/fpu.c.json"
     },
     "pc/fpu.h": {
-      "from": "frank.zip",
+      "from": "frank-src-fpu.h",
       "sha256": "bba18a92eff3a844f01ed73277fdda3395fd7da321329b9bcdf2c2cbb0a5844b",
-      "member": "src/fpu.h",
       "patch": "pc/fpu.h.json",
       "eol": "crlf"
     },
     "pc/gameport.c": {
-      "from": "frank.zip",
+      "from": "frank-src-gameport.c",
       "sha256": "a8574b50251800ebd7141ec40460fd53d69ce80d24e9c2bc03a00da8a567f953",
-      "member": "src/gameport.c",
       "patch": "pc/gameport.c.json",
       "eol": "crlf"
     },
     "pc/gameport.h": {
-      "from": "frank.zip",
+      "from": "frank-src-gameport.h",
       "sha256": "2d8aa394a3de345a221df51198514b79cf1218a2c7e3be7363c2a114cfd77a0a",
-      "member": "src/gameport.h",
       "patch": "pc/gameport.h.json",
       "eol": "crlf"
     },
     "pc/general-midi.c.inl": {
-      "from": "frank.zip",
+      "from": "frank-src-general-midi.c.inl",
       "sha256": "709bc821277e277c6b7babfc744c0c3bedc2699b219fe838086d30424b08af59",
-      "member": "src/general-midi.c.inl",
       "patch": "pc/general-midi.c.inl.json",
       "eol": "crlf"
     },
     "pc/general-midi.h": {
-      "from": "frank.zip",
+      "from": "frank-src-general-midi.h",
       "sha256": "09a59845f1fb39b777b985fe44ce0106b6a40d06a339917d69c902cc64b0a656",
-      "member": "src/general-midi.h",
       "patch": "pc/general-midi.h.json",
       "eol": "crlf"
     },
     "pc/i386.c": {
-      "from": "frank.zip",
+      "from": "frank-src-i386.c",
       "sha256": "f2160625b596c5449e7ffde6ef14640bdaa69cf496559b070e874316784ae4a0",
-      "member": "src/i386.c",
       "patch": "pc/i386.c.json",
       "eol": "crlf"
     },
     "pc/i386.h": {
-      "from": "frank.zip",
+      "from": "frank-src-i386.h",
       "sha256": "5bd4d5106b53c6e487dc445c84bcac19023b351b67c6f92b7ba2cf810b05c847",
-      "member": "src/i386.h",
       "patch": "pc/i386.h.json",
       "eol": "crlf"
     },
     "pc/i386ins.def": {
-      "from": "frank.zip",
+      "from": "frank-src-i386ins.def",
       "sha256": "402a7cdda8132cffc81dafb3a66b65d103f8c3256a59aab5347e4870877b37fa",
-      "member": "src/i386ins.def",
       "patch": "pc/i386ins.def.json"
     },
     "pc/i8042.c": {
-      "from": "frank.zip",
+      "from": "frank-src-i8042.c",
       "sha256": "06f0a3c20e6c30b78c846ef28e43c9edcea80b075cfe58ec3fe583ad74af390e",
-      "member": "src/i8042.c",
       "patch": "pc/i8042.c.json",
       "eol": "crlf"
     },
     "pc/i8042.h": {
-      "from": "frank.zip",
+      "from": "frank-src-i8042.h",
       "sha256": "c00d9aacc603986e2348349ebc0722f7aa074123b3ab8d73f36be671e97789e7",
-      "member": "src/i8042.h",
       "patch": "pc/i8042.h.json",
       "eol": "crlf"
     },
     "pc/i8254.c": {
-      "from": "frank.zip",
+      "from": "frank-src-i8254.c",
       "sha256": "8aa327d4493f92ef17abc783038e3c44d457d30b23065c745c7c3fe6bf85b4da",
-      "member": "src/i8254.c",
       "patch": "pc/i8254.c.json",
       "eol": "crlf"
     },
     "pc/i8254.h": {
-      "from": "frank.zip",
+      "from": "frank-src-i8254.h",
       "sha256": "2f225511f92a0ae126cbc14cdcb0550bdc2961a6394590851396788c15830853",
-      "member": "src/i8254.h",
       "patch": "pc/i8254.h.json",
       "eol": "crlf"
     },
     "pc/i8257.c": {
-      "from": "frank.zip",
+      "from": "frank-src-i8257.c",
       "sha256": "3c3e2311e4c74e74cfcaa8867dbce87d83baeca79ef5b7f965ac8c406238e6db",
-      "member": "src/i8257.c",
       "patch": "pc/i8257.c.json",
       "eol": "crlf"
     },
     "pc/i8257.h": {
-      "from": "frank.zip",
+      "from": "frank-src-i8257.h",
       "sha256": "0c0bc27d75e3fb7f405e2cabbad901f1ccb8cc712911bd3449f4da9598d555df",
-      "member": "src/i8257.h",
       "patch": "pc/i8257.h.json",
       "eol": "crlf"
     },
     "pc/i8259.c": {
-      "from": "frank.zip",
+      "from": "frank-src-i8259.c",
       "sha256": "37eb37fab419ecc02ddc11e0e9960ca20827f682386abfcb70046014e2a48f1a",
-      "member": "src/i8259.c",
       "patch": "pc/i8259.c.json"
     },
     "pc/i8259.h": {
-      "from": "frank.zip",
+      "from": "frank-src-i8259.h",
       "sha256": "ed4c35c348a0481205ca2161e71d2512ddc3ca8c5a1ddb43ed72499af71a8f5e",
-      "member": "src/i8259.h",
       "patch": "pc/i8259.h.json"
     },
     "pc/ide.c": {
-      "from": "frank.zip",
+      "from": "frank-src-ide.c",
       "sha256": "694f514b3bea002a01df8d2247ebd81a48108152f4b97245d9c19f22fd164127",
-      "member": "src/ide.c",
       "patch": "pc/ide.c.json"
     },
     "pc/ide.h": {
-      "from": "frank.zip",
+      "from": "frank-src-ide.h",
       "sha256": "896a5addc5b9924e234dd853c9dc6dfed18584e739db4c3ed2619d077030d059",
-      "member": "src/ide.h",
       "patch": "pc/ide.h.json",
       "eol": "crlf"
     },
     "pc/ini.c": {
-      "from": "frank.zip",
+      "from": "frank-src-ini.c",
       "sha256": "70d9424348c17eca26d1c37456c019a034bb4a524eadb5c3e3bd6820113709ab",
-      "member": "src/ini.c",
       "eol": "crlf"
     },
     "pc/ini.h": {
-      "from": "frank.zip",
+      "from": "frank-src-ini.h",
       "sha256": "246fc72e0c87f13b5baf15dd5cf9356d4c9372d7b1d62b979431b4251e49b357",
-      "member": "src/ini.h",
       "eol": "crlf"
     },
     "pc/misc.c": {
-      "from": "frank.zip",
+      "from": "frank-src-misc.c",
       "sha256": "1da055057d25ae8aa0b9faa3a3ccca7ea3a6af61867ea18abc8d2a57e2e212ae",
-      "member": "src/misc.c",
       "patch": "pc/misc.c.json"
     },
     "pc/misc.h": {
-      "from": "frank.zip",
+      "from": "frank-src-misc.h",
       "sha256": "032673f765a6d8353cabead378a6ddc93dc405d96a971c77fb8284cf3693770f",
-      "member": "src/misc.h",
       "patch": "pc/misc.h.json",
       "eol": "crlf"
     },
     "pc/mpu401.c.inl": {
-      "from": "frank.zip",
+      "from": "frank-src-mpu401.c.inl",
       "sha256": "988214eb43704440594e7301a3a2c9aa3017f5fc1d4b739dcc7c11b3665e8117",
-      "member": "src/mpu401.c.inl",
       "patch": "pc/mpu401.c.inl.json",
       "eol": "crlf"
     },
@@ -527,87 +697,74 @@
       "eol": "crlf"
     },
     "pc/pc.c": {
-      "from": "frank.zip",
+      "from": "frank-src-pc.c",
       "sha256": "4ffdc73cf829578edf7c62958c52ae861c993bf81ff30b1329405e4968e801a8",
-      "member": "src/pc.c",
       "patch": "pc/pc.c.json"
     },
     "pc/pc.h": {
-      "from": "frank.zip",
+      "from": "frank-src-pc.h",
       "sha256": "0a4f3c20b772b64606c8b65531029b869efbac1ed6091789ae62b1722fa5c712",
-      "member": "src/pc.h",
       "patch": "pc/pc.h.json",
       "eol": "crlf"
     },
     "pc/pci.c": {
-      "from": "frank.zip",
+      "from": "frank-src-pci.c",
       "sha256": "fb7165bd05b1878345ecfd266d7a388d091f42a141490a6d46970035c5bfb5d0",
-      "member": "src/pci.c",
       "patch": "pc/pci.c.json",
       "eol": "crlf"
     },
     "pc/pci.h": {
-      "from": "frank.zip",
+      "from": "frank-src-pci.h",
       "sha256": "0cea131166458299855a1f8c1d57fe12cccc3084b87f5841d114a2000b91086a",
-      "member": "src/pci.h",
       "patch": "pc/pci.h.json",
       "eol": "crlf"
     },
     "pc/pcspk.c": {
-      "from": "frank.zip",
+      "from": "frank-src-pcspk.c",
       "sha256": "5b014f5222733932d7419cd3c2f4bdcdb0dbb219455b4a28b718d11ce4f4026a",
-      "member": "src/pcspk.c",
       "patch": "pc/pcspk.c.json",
       "eol": "crlf"
     },
     "pc/pcspk.h": {
-      "from": "frank.zip",
+      "from": "frank-src-pcspk.h",
       "sha256": "a9d7581307aaaf3017c2073ac09c56c701aaf6eea9c3396a4e36f1d9c42a6981",
-      "member": "src/pcspk.h",
       "eol": "crlf"
     },
     "pc/sb16.c": {
-      "from": "frank.zip",
+      "from": "frank-src-sb16.c",
       "sha256": "ba97aecaa8d029b47f64e812fe4be66fc4ad698bfd17646331edf3e0f7fcbb5e",
-      "member": "src/sb16.c",
       "patch": "pc/sb16.c.json"
     },
     "pc/sb16.h": {
-      "from": "frank.zip",
+      "from": "frank-src-sb16.h",
       "sha256": "61ea0c843f59f281689cf173f9ff62d0bacea98d10c9ccd6a09f955acb62fedc",
-      "member": "src/sb16.h",
       "patch": "pc/sb16.h.json"
     },
     "pc/settingsui.c": {
-      "from": "frank.zip",
+      "from": "frank-src-settingsui.c",
       "sha256": "8c95f1d4d7e1564c81650c62a980c87c924fbaa865cec14230e499cbb90136d2",
-      "member": "src/settingsui.c",
       "patch": "pc/settingsui.c.json"
     },
     "pc/settingsui.h": {
-      "from": "frank.zip",
+      "from": "frank-src-settingsui.h",
       "sha256": "699c2574a1dac46cab44599cdd44cb3ec6e98f33a740a4c865a9bd48f07192a1",
-      "member": "src/settingsui.h",
       "patch": "pc/settingsui.h.json",
       "eol": "crlf"
     },
     "pc/simd.inc": {
-      "from": "frank.zip",
+      "from": "frank-src-simd.inc",
       "sha256": "5aea4d895b7c3263b410e6e8b56fb9fedaff97ba03ad199b63024c6b7edc810a",
-      "member": "src/simd.inc",
       "eol": "crlf"
     },
     "pc/sn76489.c": {
-      "from": "frank.zip",
+      "from": "frank-src-sn76489.c",
       "sha256": "39d9bd1bc423bad6b3751537ba3241ef104ccab3ed7f3ca88785c1cd46efd446",
-      "member": "src/sn76489.c",
       "patch": "pc/sn76489.c.json",
       "eol": "crlf"
     },
     "pc/sn76489.h": {
-      "from": "frank.zip",
+      "from": "frank-src-sn76489.h",
       "sha256": "c5124e3020471bec3d5d6ddeabcc8f1486e845f4238ce2ffa507eefee28edc6a",
-      "member": "src/sn76489.h",
       "patch": "pc/sn76489.h.json",
       "eol": "crlf"
     },
@@ -616,16 +773,14 @@
       "sha256": "70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197"
     },
     "pc/vga.c": {
-      "from": "frank.zip",
+      "from": "frank-src-vga.c",
       "sha256": "2d9438541a9d8b34696f3af76d362e0402f6df3f647014270fbdaac52f1385d0",
-      "member": "src/vga.c",
       "patch": "pc/vga.c.json",
       "eol": "crlf"
     },
     "pc/vga.h": {
-      "from": "frank.zip",
+      "from": "frank-src-vga.h",
       "sha256": "1f6d63983dc18b85984d49295cbc85cac8bd60799bcc678ba01f5d8624c83b40",
-      "member": "src/vga.h",
       "patch": "pc/vga.h.json",
       "eol": "crlf"
     },
