@@ -6,20 +6,36 @@ You assume the risks of your own actions. You are responsible for checking that 
 
 To the fullest extent allowed by applicable law, the authors and contributors disclaim liability for loss or damage arising from use of this project. Nothing here excludes mandatory rights or liability that cannot lawfully be excluded, or alters any applicable license.
 
-## Prerequisites
+## Start with the Windows wizard
 
-Use 64-bit Windows with Git for Windows (including Git Bash), curl, PowerShell 7 (`pwsh` on PATH), Python 3.13 with Tcl/Tk, LLVM 23.1.4 and the Windows SDK with MSVC linker support. Install the Python packages in your local environment.
+[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.0.0/Fenix86-Builder.exe). The EXE contains this project snapshot and launcher. On first run it asks to download a private Python 3.13.17 environment with Tcl/Tk from [Python.org](https://www.python.org/ftp/python/3.13.17/amd64/) and Pillow, pefile and pycdlib from [PyPI](https://pypi.org/). It verifies SHA-256 before extraction and leaves the system Python and PATH unchanged. See [the pinned files](Builder.cs). Both builders reuse `%LOCALAPPDATA%\LocalBuildTools\py31317-v1`. To remove the private environment, close both wizards and remove that folder.
+
+Use Windows x64 with .NET Framework 4.8, Git for Windows including Git Bash, curl, a recent Windows tar with Zstandard support, PowerShell 7 and the Windows SDK with MSVC linker support. The EXE is unsigned. Check its SHA-256 against the release notes. Do not disable system security checks.
+
+### Running from source instead
+
+Skip the following Python installation steps when using the EXE.
+
+For `Build.cmd` or the command line, install Python 3.13 with Tcl/Tk and the py launcher. Install the Python packages in your local environment.
 
 ```powershell
-py -3 -m pip install Pillow==12.3.0 pycdlib==1.14.0
+py -3 -m pip install Pillow==12.3.0 pycdlib==1.14.0 pefile==2024.8.26
 ```
 
-For the drivers, provide an authorized local Windows 98 DDK, Open Watcom v2 (tested with the August 1 snapshot) and MinGW-w64 headers (MSYS2 UCRT64 including the ddk folder). Check the licenses before obtaining these tools. The builder does not supply Microsoft development kits, operating systems or games. Use a standard user account and a short local output path. Allow at least 12 GB free.
+## Tools for both launch methods
+
+The wizard can fetch [LLVM 23.1.4](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.4), [Open Watcom v2](https://github.com/open-watcom/open-watcom-v2/releases/tag/2026-08-01-Build) and [MinGW-w64 UCRT64 headers](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-headers). It checks SHA-256 before extraction and reuses portable tools under your private cache. Review [versions, URLs and hashes](build_tools.py). Use a short path on a drive with at least 12 GB free plus space for tools. Do not share a writable cache with untrusted users.
+
+**Complete package** requires a licensed local Windows 98 DDK for Velocity9x. Select the root containing `bin/win98/ml.exe`, `bin/link.exe`, `inc/win98/vmm.inc` and `lib/win98/dibeng.lib`. **Firmware only** skips drivers and installation media and needs only LLVM of the three portable tools.
+
+### Optional Windows EXE
+
+From a Git checkout with the .NET Framework 4.x C# compiler, run `py -3 package_builder.py D:/LocalBuilders` to create a private wizard EXE. It includes a snapshot of the project sources. The EXE prepares its own Python environment. Regenerate it after source updates. Keep the executable local.
 
 ## Build
 
-1. Download the source ZIP from **Code** or clone the main branch. Extract it locally. Read [the build notice](BUILD-NOTICE.md), [dependency lock](local-build/inputs.json), licenses and patches. Only proceed if the components and the intended use are permitted.
-2. Open **Build.cmd**. Set a new empty output folder outside this checkout, a separate cache and the installed tool directories. The LLVM path must contain clang.exe. Choose the DDK root and the MinGW include directory containing windows.h.
+1. If using the EXE, skip source extraction. Otherwise download the source ZIP from **Code** or clone the main branch. Extract it locally. Read [the build notice](BUILD-NOTICE.md), [dependency lock](local-build/inputs.json), licenses and patches. Only proceed if the components and the intended use are permitted.
+2. Open **Build.cmd** or your local wizard EXE. Choose a build type and separate output and cache folders outside the project. Use a new or empty output folder. Review detected tools and select your DDK for the complete package. To override a path, choose **Choose tool folders manually**. Automatic setup applies to the wizard only.
 3. Confirm the notice and choose **Build**. The local process downloads dependencies, validates pinned hashes or revisions, applies source changes and runs the toolchains. It does not flash a drive. If a check fails, keep the log and retry in a new empty folder. Never ignore a checksum error.
 4. After success, look for work/fenix86-installer-universal.img, work/fenix86-live-usb.img and work/fenix86-drivers.iso. Keep the output private. The original source checkout remains separate from the reconstructed source tree and binaries.
 

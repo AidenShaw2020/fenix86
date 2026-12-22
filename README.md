@@ -8,12 +8,15 @@
 </p>
 
 > [!WARNING]
-> **Source only · Build locally at your own risk.** This software can erase data. Back up your disks first.
+> **Build locally at your own risk.** This software can erase data. Back up your disks first.
 > You are responsible for your use of the software, your choice of hardware and compliance with third-party licenses.
 > To the extent allowed by law, the authors provide no warranty and accept no liability for loss or damage.
 > Read the [full notice](BUILD-NOTICE.md) before starting.
 
-**[Build on your Windows PC](BUILD.md)** · Launch `Build.cmd` for the graphical builder.
+**[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.0.0/Fenix86-Builder.exe)** · [Build guide and prerequisites](BUILD.md)
+
+No manual Python setup is needed with the EXE. The complete package requires your own Windows 98 DDK. Choose **Firmware only** to skip the drivers and installation media.
+
 There are no official prebuilt images or GitHub Actions builds.
 
 

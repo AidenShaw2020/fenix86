@@ -1,92 +1,302 @@
-"""Local build frontend. The worker runs in a separate process."""
+"""Local build wizard for Windows."""
+import importlib.util
+import os
 from pathlib import Path
-import os, queue, subprocess, sys, threading
+import queue
+import shutil
+import subprocess
+import sys
+import threading
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
-from build_local import NAME,NOTICE,ROOT
+from build_local import ROOT, NAME, NOTICE
+from build_tools import PACKAGES, valid, tools, prepare
 
-def main(test=False):
-    app=tk.Tk()
-    if test:app.withdraw()
-    app.title(('Fenix86' if NAME=='fenix86' else 'wyseDOS')+' | Local build')
-    frame=ttk.Frame(app,padding=16)
-    frame.pack(fill='both',expand=True)
-    frame.columnconfigure(1,weight=1)
-    ttk.Label(frame,text='Build on this PC',font=('Segoe UI',15,'bold')).grid(row=0,column=0,columnspan=3,sticky='w')
-    fields={}
-    def browse(v):
-        value=filedialog.askdirectory(parent=app)
-        if value:v.set(value)
-    for i,(name,key,default) in enumerate([
-        ('New output folder','',str(Path.home()/(NAME+'-build'))),
-        ('Download cache','--cache',str(Path.home()/'.cache'/NAME)),
-        ('LLVM bin','--llvm',os.environ.get('LLVM','C:/Program Files/LLVM/bin')),
-        ('Open Watcom','--watcom',os.environ.get('WATCOM','C:/WATCOM')),
-        ('Windows 98 DDK','--ddk','C:/98DDK'),
-        ('MinGW headers','--headers','C:/msys64/ucrt64/include')],1):
-        v=fields[key]=tk.StringVar(value=default)
-        ttk.Label(frame,text=name).grid(row=i,column=0,sticky='w')
-        ttk.Entry(frame,textvariable=v,width=63).grid(row=i,column=1,sticky='ew',padx=8)
-        ttk.Button(frame,text='Browse',command=lambda v=v:browse(v)).grid(row=i,column=2)
-    ttk.Label(frame,text=NOTICE,wraplength=680,justify='left').grid(row=7,column=0,columnspan=3,pady=10,sticky='w')
-    accepted=tk.BooleanVar()
-    status=tk.StringVar(value='Review the local build notice before continuing.')
-    output=ScrolledText(frame,height=8,width=85,wrap='word',state='disabled')
-    output.grid(row=10,column=0,columnspan=3,sticky='nsew',pady=6)
-    frame.rowconfigure(10,weight=1)
-    events=queue.Queue()
-    def worker(cmd):
+FIRE = NAME == 'fenix86'
+BRAND = 'Fenix86' if FIRE else 'wyseDOS'
+BG, PANEL, CARD, ACCENT, TEXT, MUTED = (
+    ('#160f0c','#291a14','#41291c','#ff921e','#ffecd2','#ddbfaa') if FIRE else
+    ('#091326','#142846','#1f3a5e','#59caff','#f1f7ff','#b3cde9'))
+FONT = 'Segoe UI'
+
+def detect():
+    def find(k, *paths):
+        return next((str(p) for p in paths if p and valid(k,p)), '')
+    return dict(llvm=find('llvm',os.getenv('LLVM'),'C:/Program Files/LLVM/bin',
+                          Path(shutil.which('clang.exe') or '.').parent),
+                watcom=find('watcom',os.getenv('WATCOM'),'C:/WATCOM','C:/WATCOM2'),
+                headers=find('headers','C:/msys64/ucrt64/include'),
+                ddk=find('ddk',os.getenv('DDKROOT'),'C:/98DDK','C:/DDK/98'))
+
+class Wizard:
+    def __init__(self, app):
+        self.app = app
+        app.title(BRAND+'  |  Local build')
+        app.configure(bg=BG)
+        app.minsize(790,600)
+        app.geometry('860x660')
+        app.protocol('WM_DELETE_WINDOW',self.close)
+        self.step = 0
+        self.busy = False
+        self.events = queue.Queue()
+        self.accept = tk.BooleanVar()
+        self.full = tk.BooleanVar(value=True)
+        self.auto = tk.BooleanVar(value=True)
+        self.advanced = tk.BooleanVar()
+        self.values = {k:tk.StringVar(value=v) for k,v in dict(
+            out=str(Path.home()/(NAME+'-build')),cache=str(Path.home()/'.cache'/NAME),**detect()).items()}
+        self.info = tk.StringVar()
+        self.side = tk.Frame(app,bg=BG,width=206)
+        self.side.pack(side='left',fill='y')
+        self.side.pack_propagate(False)
+        path=ROOT/('native/assets/fenix86-splash.png' if FIRE else 'docs/img/logo.png')
         try:
-            proc=subprocess.Popen(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace')
-            for line in proc.stdout:events.put(line)
-            events.put(proc.wait())
-        except Exception as e:
-            events.put(str(e)+'\n')
-            events.put(1)
-    busy=False
-    def refresh():
-        button.configure(state='normal' if accepted.get() and not busy else 'disabled')
-    def start():
-        nonlocal busy
-        if busy or not accepted.get():return
-        if any(not v.get().strip() for v in fields.values()):
-            messagebox.showerror('Missing path','Fill in all paths.');return
-        cmd=[sys.executable,'-u',str(ROOT/'build_local.py'),fields[''].get(),'--accept-local-risks']
-        for k,v in fields.items():
-            if k:cmd.extend([k,v.get()])
-        busy=True
-        status.set('Building locally. See progress below.')
-        refresh()
-        threading.Thread(target=worker,args=(cmd,),daemon=True).start()
-    def poll():
-        nonlocal busy
+            from PIL import Image, ImageTk
+            with Image.open(path) as logo:
+                logo.thumbnail((176,126),Image.Resampling.LANCZOS)
+                self.logo=ImageTk.PhotoImage(logo)
+        except ImportError:
+            logo=tk.PhotoImage(file=str(path))
+            self.logo=logo.subsample(max(1,(logo.width()+179)//180))
+        app.iconphoto(True,self.logo)
+        tk.Label(self.side,image=self.logo,bg=BG).pack(pady=(26,6))
+        self.label(self.side,BRAND,16,True,ACCENT).pack()
+        self.label(self.side,'LOCAL BUILD',9,True,MUTED).pack(pady=(0,30))
+        self.steps = []
+        for i,s in enumerate(('Build type','Folders','Tools','Review','Build')):
+            l = self.label(self.side,f'  {i+1:02}    {s}',11,True)
+            l.pack(fill='x',padx=12,pady=3,ipady=8)
+            self.steps.append(l)
+        self.button(self.side,'Build guide',lambda:os.startfile(ROOT/'BUILD.md')).pack(side='bottom',pady=24)
+        panel = tk.Frame(app,bg=PANEL)
+        panel.pack(fill='both',expand=True)
+        footer = tk.Frame(panel,bg=PANEL)
+        footer.pack(side='bottom',fill='x',padx=26,pady=(4,22))
+        self.back = self.button(footer,'Back',lambda:self.show(self.step-1))
+        self.back.pack(side='left')
+        self.next = self.button(footer,'Next   ›',self.advance,True)
+        self.next.pack(side='right')
+        self.label(panel,'',10,False,ACCENT,textvariable=self.info,wraplength=550).pack(
+            side='bottom',anchor='w',padx=26,pady=5)
+        self.body = tk.Frame(panel,bg=PANEL)
+        self.body.pack(fill='both',expand=True,padx=26,pady=(22,0))
+        self.show(0)
+        app.after(120,self.poll)
+
+    def label(self,parent,text,size=10,bold=False,color=TEXT,**kw):
+        return tk.Label(parent,text=text,anchor='w',justify='left',bg=parent['bg'],fg=color,
+            font=(FONT,size,'bold' if bold else 'normal'),**kw)
+
+    def button(self,parent,text,command,primary=False):
+        bg,fg = (ACCENT,BG) if primary else (CARD,TEXT)
+        return tk.Button(parent,text=text,command=command,bg=bg,fg=fg,activebackground=TEXT,
+            activeforeground=BG,disabledforeground=MUTED,relief='flat',bd=0,padx=17,pady=7,
+            cursor='hand2',font=(FONT,10,'bold'))
+
+    def line(self,text,color=MUTED):
+        self.label(self.body,text,10,False,color,wraplength=540).pack(anchor='w',pady=(0,10))
+
+    def check(self,text,var,callback):
+        tk.Checkbutton(self.body,text=text,variable=var,command=callback,bg=PANEL,fg=TEXT,
+            selectcolor=BG,activebackground=PANEL,activeforeground=ACCENT,font=(FONT,10),
+            anchor='w',wraplength=520,justify='left').pack(fill='x',pady=4)
+
+    def field(self,k,title):
+        self.label(self.body,title,10,True).pack(anchor='w',pady=(5,1))
+        row = tk.Frame(self.body,bg=PANEL)
+        row.pack(fill='x')
+        def browse():
+            folder = filedialog.askdirectory(parent=self.app,mustexist=k not in ('out','cache'))
+            if folder:
+                self.values[k].set(folder)
+        self.button(row,'Browse',browse).pack(side='right',padx=(8,0))
+        e = tk.Entry(row,textvariable=self.values[k],bg=BG,fg=TEXT,insertbackground=TEXT,
+                     relief='flat',font=(FONT,10))
+        e.pack(fill='x',expand=True,ipady=7)
+
+    def show(self,i):
+        self.step=i
+        self.info.set('')
+        for w in self.body.winfo_children():
+            w.destroy()
+        for j,l in enumerate(self.steps):
+            l.configure(bg=ACCENT if i==j else BG,fg=BG if i==j else ACCENT if j<i else MUTED)
+        self.back.configure(state='disabled' if i==0 else 'normal')
+        self.next.configure(state='normal',bg=ACCENT,text='Build' if i==3 else 'Next   ›')
+        title = ['What would you like to build?','Choose your folders','Prepare development tools',
+                 'Review your build','Building '+BRAND][i]
+        self.title=self.label(self.body,title,18,True)
+        self.title.pack(anchor='w',pady=(0,14))
+        if i==0:
+            self.line('Build on this PC. Nothing is uploaded or written to a USB drive.')
+            for full,heading,detail in [
+                (True,'Complete package','Installer, live USB and driver ISO.' if FIRE else 'Installer, runtime and driver ISO.'),
+                (False,'Firmware only','BIOS and UEFI binaries.' if FIRE else 'UEFI binary for the Dell Wyse 3040.')]:
+                box=tk.Frame(self.body,bg=CARD if full==self.full.get() else BG,padx=16,pady=14)
+                box.pack(fill='x',pady=6)
+                tk.Radiobutton(box,text=heading,value=full,variable=self.full,selectcolor=BG,
+                    bg=box['bg'],fg=ACCENT if full==self.full.get() else TEXT,
+                    activebackground=box['bg'],activeforeground=ACCENT,command=lambda:self.show(0),
+                    font=(FONT,12,'bold')).pack(anchor='w')
+                self.label(box,detail,10,False,TEXT).pack(anchor='w',padx=26)
+                self.label(box,'Requires your own Windows 98 DDK.' if full else 'No driver kit or installation media.',
+                           10,False,MUTED).pack(anchor='w',padx=26)
+            self.line('Allow at least 12 GB of free space plus room for downloaded tools. See the build guide for host prerequisites.')
+        elif i==1:
+            self.line('Choose a new or empty folder on a local drive. Keep both paths short and outside the source tree.')
+            self.field('out','Build output')
+            self.field('cache','Downloads and portable tools')
+            self.line('The cache is reused on later builds. You can put it on another drive.')
+        elif i==2:
+            cache=Path(self.values['cache'].get()).resolve()
+            if self.full.get():
+                self.field('ddk','Windows 98 DDK  ·  select your licensed local copy')
+            for k in self.keys():
+                if k=='ddk':continue
+                if self.advanced.get():
+                    self.field(k,PACKAGES[k][0])
+                else:
+                    v=self.values[k].get()
+                    status=('Detected' if valid(k,v) else 'Check path') if v else (
+                        'Cached' if valid(k,tools(cache,k)) else 'Download' if self.auto.get() else 'Missing')
+                    row=tk.Frame(self.body,bg=CARD)
+                    row.pack(fill='x',pady=5)
+                    self.label(row,PACKAGES[k][0],10,True).pack(side='left',padx=10,pady=8)
+                    self.label(row,status,10,True,ACCENT).pack(side='right',padx=10)
+            self.check('Choose tool folders manually',self.advanced,lambda:self.show(2))
+            self.check('Download missing tools from LLVM, Open Watcom and MSYS2 as needed.' if self.full.get()
+                       else 'Download LLVM if missing.',self.auto,lambda:self.show(2))
+            self.line('Leave optional paths blank for automatic setup.' if self.advanced.get() else 'Downloads start after you review and confirm the build.')
+        elif i==3:
+            self.line(('Complete package' if self.full.get() else 'Firmware only')+'   /   '+self.values['out'].get(),TEXT)
+            self.line('Tool downloads: '+(', '.join(PACKAGES[k][0] for k in self.downloads()) or 'None')+
+                      '. Project dependencies will also be prepared locally.')
+            notice=ScrolledText(self.body,wrap='word',font=(FONT,10),bg=BG,fg=TEXT,bd=0,padx=12,pady=10,height=10)
+            self.check('I have read the notice and accept the risks of my local build.',self.accept,self.enable)
+            self.body.winfo_children()[-1].pack_configure(side='bottom')
+            notice.pack(fill='both',expand=True,pady=5)
+            notice.insert('end',NOTICE)
+            notice.configure(state='disabled')
+            self.enable()
+        else:
+            self.next.configure(state='disabled',text='Building...')
+            self.back.configure(state='disabled')
+            self.bar=ttk.Progressbar(self.body,mode='indeterminate')
+            self.bar.pack(fill='x',pady=(0,14))
+            self.bar.start()
+            self.log=ScrolledText(self.body,wrap='word',font=('Consolas',9),bg=BG,fg=TEXT,bd=0,
+                                  padx=12,pady=10,state='disabled')
+            self.log.pack(fill='both',expand=True)
+
+    def enable(self):
+        self.next.configure(state='normal' if self.accept.get() else 'disabled',bg=ACCENT if self.accept.get() else CARD)
+
+    def keys(self):
+        return ['llvm','watcom','headers','ddk'] if self.full.get() else ['llvm']
+
+    def downloads(self):
+        cache=Path(self.values['cache'].get()).resolve()
+        return [k for k in self.keys() if k in PACKAGES and not self.values[k].get()
+                and not valid(k,tools(cache,k))]
+
+    def validate(self):
+        if self.step==1:
+            if not all(self.values[k].get().strip() for k in ('out','cache')):
+                return 'Choose both folders.'
+            out,cache=[Path(self.values[k].get()).resolve() for k in ('out','cache')]
+            if any(a==b or a in b.parents or b in a.parents for a,b in [(out,cache),(ROOT,out),(ROOT,cache)]):
+                return 'Use separate folders outside the project.'
+            if out.exists() and (not out.is_dir() or any(out.iterdir())):
+                return 'The output folder must be new or empty.'
+            if cache.exists() and not cache.is_dir():
+                return 'The cache must be a folder.'
+        if self.step==2:
+            for k in self.keys():
+                v=self.values[k].get()
+                if not v and k in PACKAGES and (self.auto.get() or k not in self.downloads()):
+                    continue
+                if not valid(k,v):
+                    return ('Select your Windows 98 DDK root or go back and choose Firmware only.'
+                           if k=='ddk' else 'Check the '+PACKAGES[k][0]+' path or clear it for automatic setup.')
+            for name in ['git','curl.exe']+(['pwsh.exe'] if self.full.get() else []):
+                if not shutil.which(name):
+                    return 'Install '+name+' as described in the build guide.'
+            for package in ['PIL']+(['pycdlib','pefile'] if self.full.get() else []):
+                if not importlib.util.find_spec(package):
+                    return 'Missing Python package '+package+'. See the build guide.'
+        return ''
+
+    def advance(self):
+        if self.busy:return
+        if self.step==4:
+            os.startfile(self.values['out'].get())
+            return
+        try:
+            error=self.validate()
+        except OSError as exc:
+            error=str(exc)
+        if error:
+            self.info.set(error)
+            return
+        if self.step<3:
+            self.accept.set(False)
+            self.show(self.step+1)
+        elif self.accept.get():
+            data={k:self.values[k].get() for k in ['out','cache']+self.keys()}
+            self.busy=True
+            self.show(4)
+            threading.Thread(target=self.worker,args=(data,self.full.get(),self.auto.get()),daemon=True).start()
+
+    def worker(self,data,full,auto):
+        try:
+            cache=Path(data.pop('cache')).resolve()
+            out=Path(data.pop('out')).resolve()
+            cmd=[sys.executable,'-u','build_local.py',str(out),'--cache',str(cache),'--accept-local-risks']
+            if not full:cmd.append('--firmware-only')
+            for k,v in data.items():
+                if not v:
+                    if not auto and not valid(k,tools(cache,k)):
+                        raise ValueError('Automatic download disabled')
+                    v=prepare(cache,k,lambda msg:self.events.put(msg+'\n'))
+                cmd.extend(['--'+k,str(v)])
+            with subprocess.Popen(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                                  text=True,errors='replace',creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+                for line in proc.stdout:self.events.put(line)
+                self.events.put(proc.wait())
+        except Exception as exc:
+            self.events.put(str(exc)+'\n')
+            self.events.put(1)
+
+    def poll(self):
         for _ in range(100):
-            try:value=events.get_nowait()
+            try:value=self.events.get_nowait()
             except queue.Empty:break
             if isinstance(value,int):
-                busy=False
-                status.set('Build failed. Review the log and retry in a fresh folder.' if value else 'Done. See the output folder and BUILD.md.')
-                refresh()
+                self.busy=False
+                self.bar.stop()
+                self.title.configure(text='Build failed' if value else 'Build complete')
+                self.next.configure(text='Open output',state='disabled' if value else 'normal')
+                if value:self.back.configure(state='normal',command=lambda:self.retry())
+                self.info.set('Check the log and retry in a fresh folder.' if value else self.values['out'].get())
             else:
-                output.configure(state='normal')
-                output.insert('end',value)
-                output.see('end')
-                output.configure(state='disabled')
-        app.after(100,poll)
-    ttk.Checkbutton(frame,text='I have read the notice and accept the risks of my local build.',variable=accepted,command=refresh).grid(row=8,column=0,columnspan=3,sticky='w')
-    button=ttk.Button(frame,text='Build',command=start)
-    button.grid(row=9,column=2)
-    ttk.Label(frame,textvariable=status).grid(row=9,column=0,columnspan=2,sticky='w')
-    app.protocol('WM_DELETE_WINDOW',lambda:messagebox.showinfo('Local build','Wait for the build to finish.') if busy else app.destroy())
-    refresh()
-    if test:
-        assert button.instate(['disabled'])
-        accepted.set(True)
-        refresh()
-        assert button.instate(['!disabled'])
-        app.destroy()
-        return
-    poll()
+                self.log.configure(state='normal')
+                self.log.insert('end',value)
+                self.log.see('end')
+                self.log.configure(state='disabled')
+        self.app.after(100,self.poll)
+
+    def retry(self):
+        self.back.configure(command=lambda:self.show(self.step-1))
+        self.show(1)
+
+    def close(self):
+        if self.busy:messagebox.showinfo(BRAND,'Wait for the build to finish.')
+        else:self.app.destroy()
+
+def main():
+    app=tk.Tk()
+    Wizard(app)
     app.mainloop()
+
 if __name__=='__main__':main()
