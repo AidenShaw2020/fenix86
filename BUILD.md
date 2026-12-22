@@ -8,9 +8,15 @@ To the fullest extent allowed by applicable law, the authors and contributors di
 
 ## Start with the Windows wizard
 
-[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.0.0/Fenix86-Builder.exe). The EXE contains this project snapshot and launcher. On first run it asks to download a private Python 3.13.17 environment with Tcl/Tk from [Python.org](https://www.python.org/ftp/python/3.13.17/amd64/) and Pillow, pefile and pycdlib from [PyPI](https://pypi.org/). It verifies SHA-256 before extraction and leaves the system Python and PATH unchanged. See [the pinned files](Builder.cs). Both builders reuse `%LOCALAPPDATA%\LocalBuildTools\py31317-v1`. To remove the private environment, close both wizards and remove that folder.
+[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.1.0/Fenix86-Builder.exe). The EXE contains the wizard, branding and build guide. It does not contain a source snapshot. On first run it asks to download a private Python 3.13.17 environment with Tcl/Tk from [Python.org](https://www.python.org/ftp/python/3.13.17/amd64/) and Pillow, pefile and pycdlib from [PyPI](https://pypi.org/). It verifies SHA-256 before extraction and leaves the system Python and PATH unchanged. See [the pinned files](Builder.cs). Both builders reuse `%LOCALAPPDATA%\LocalBuildTools\py31317-v1`. To remove the private environment, close both wizards and remove that folder.
 
 Use Windows x64 with .NET Framework 4.8, Git for Windows including Git Bash, curl, a recent Windows tar with Zstandard support, PowerShell 7 and the Windows SDK with MSVC linker support. The EXE is unsigned. Check its SHA-256 against the release notes. Do not disable system security checks.
+
+### Choose a version
+
+- **Latest** checks the public main branch at startup. The confirmation page shows the exact commit. After you select Build, Git fetches that commit if needed, verifies its objects and prepares an archive with a local SHA-256 checksum. A later change to main does not change your selection. Review the selected revision before running it. Development commits may be untested.
+- **Offline** reuses the last verified project download in `%LOCALAPPDATA%\LocalBuildTools\fenix86`. It checks the archive again. It requires the private runtime, installed or cached tools and all inputs for your chosen build type. Use the same download cache as your previous online build. A firmware-only run does not populate the complete driver cache. If anything is missing, choose Latest while connected.
+- The wizard checks for updates on launch even if you later choose Offline. No network connection is required to use an already prepared offline environment. The source command line below builds the local checkout directly and supports `--offline` without a startup check.
 
 ### Running from source instead
 
@@ -30,12 +36,12 @@ The wizard can fetch [LLVM 23.1.4](https://github.com/llvm/llvm-project/releases
 
 ### Optional Windows EXE
 
-From a Git checkout with the .NET Framework 4.x C# compiler, run `py -3 package_builder.py D:/LocalBuilders` to create a private wizard EXE. It includes a snapshot of the project sources. The EXE prepares its own Python environment. Regenerate it after source updates. Keep the executable local.
+From a Git checkout with the .NET Framework 4.x C# compiler, run `py -3 package_builder.py D:/LocalBuilders` to create a private wizard EXE. It includes only the wizard, branding and guide. The EXE prepares its own Python environment. Regenerate it when the wizard itself changes. Keep the executable local.
 
 ## Build
 
 1. If using the EXE, skip source extraction. Otherwise download the source ZIP from **Code** or clone the main branch. Extract it locally. Read [the build notice](BUILD-NOTICE.md), [dependency lock](local-build/inputs.json), licenses and patches. Only proceed if the components and the intended use are permitted.
-2. Open **Build.cmd** or your local wizard EXE. Choose a build type and separate output and cache folders outside the project. Use a new or empty output folder. Review detected tools and select your DDK for the complete package. To override a path, choose **Choose tool folders manually**. Automatic setup applies to the wizard only.
+2. Open **Build.cmd** or your local wizard EXE. Choose **Latest** or **Offline**. Choose a build type and separate output and cache folders outside the project. Use a new or empty output folder. Review detected tools and select your DDK for the complete package. To override a path, choose **Choose tool folders manually**. Automatic setup applies to the wizard only.
 3. Confirm the notice and choose **Build**. The local process downloads dependencies, validates pinned hashes or revisions, applies source changes and runs the toolchains. It does not flash a drive. If a check fails, keep the log and retry in a new empty folder. Never ignore a checksum error.
 4. After success, look for work/fenix86-installer-universal.img, work/fenix86-live-usb.img and work/fenix86-drivers.iso. Keep the output private. The original source checkout remains separate from the reconstructed source tree and binaries.
 

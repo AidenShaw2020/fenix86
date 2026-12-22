@@ -13,9 +13,9 @@
 > To the extent allowed by law, the authors provide no warranty and accept no liability for loss or damage.
 > Read the [full notice](BUILD-NOTICE.md) before starting.
 
-**[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.0.0/Fenix86-Builder.exe)** · [Build guide and prerequisites](BUILD.md)
+**[Download the Windows x64 builder](https://github.com/AidenShaw2020/fenix86/releases/download/builder-v1.1.0/Fenix86-Builder.exe)** · [Build guide and prerequisites](BUILD.md)
 
-No manual Python setup is needed with the EXE. The complete package requires your own Windows 98 DDK. Choose **Firmware only** to skip the drivers and installation media.
+Choose **Latest** for the current main branch or **Offline** for the last verified copy. No manual Python setup is needed with the EXE. The complete package requires your own Windows 98 DDK. Choose **Firmware only** to skip the drivers and installation media.
 
 There are no official prebuilt images or GitHub Actions builds.
 

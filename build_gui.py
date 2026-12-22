@@ -10,7 +10,9 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
-from build_local import ROOT, NAME, NOTICE
+import tempfile
+import build_versions as versions
+from build_versions import ROOT, NAME, NOTICE
 from build_tools import PACKAGES, valid, tools, prepare
 
 FIRE = NAME == 'fenix86'
@@ -37,7 +39,11 @@ class Wizard:
         app.minsize(790,600)
         app.geometry('860x660')
         app.protocol('WM_DELETE_WINDOW',self.close)
-        self.step = 0
+        self.step = -1
+        self.checking = True
+        self.latest = self.saved = None
+        self.problem = ''
+        self.channel = tk.StringVar(value='Latest')
         self.busy = False
         self.events = queue.Queue()
         self.accept = tk.BooleanVar()
@@ -64,7 +70,7 @@ class Wizard:
         self.label(self.side,BRAND,16,True,ACCENT).pack()
         self.label(self.side,'LOCAL BUILD',9,True,MUTED).pack(pady=(0,30))
         self.steps = []
-        for i,s in enumerate(('Build type','Folders','Tools','Review','Build')):
+        for i,s in enumerate(('Version','Build type','Folders','Tools','Review','Build')):
             l = self.label(self.side,f'  {i+1:02}    {s}',11,True)
             l.pack(fill='x',padx=12,pady=3,ipady=8)
             self.steps.append(l)
@@ -81,7 +87,8 @@ class Wizard:
             side='bottom',anchor='w',padx=26,pady=5)
         self.body = tk.Frame(panel,bg=PANEL)
         self.body.pack(fill='both',expand=True,padx=26,pady=(22,0))
-        self.show(0)
+        self.show(-1)
+        self.lookup()
         app.after(120,self.poll)
 
     def label(self,parent,text,size=10,bold=False,color=TEXT,**kw):
@@ -115,20 +122,62 @@ class Wizard:
                      relief='flat',font=(FONT,10))
         e.pack(fill='x',expand=True,ipady=7)
 
+    def lookup(self):
+        def task():
+            saved=versions.cached()
+            try:
+                self.events.put(('refs',versions.latest(),saved,''))
+            except Exception as exc:
+                self.events.put(('refs',None,saved,str(exc)))
+        threading.Thread(target=task,daemon=True).start()
+
+    def source_page(self):
+        self.line('Choose the source version for this build. Downloads start after review.')
+        for name,description,sha in [
+            ('Latest','Current main branch on GitHub',self.latest),
+            ('Offline','Last verified copy on this PC',self.saved)]:
+            active=self.channel.get()==name
+            box=tk.Frame(self.body,bg=CARD if active else BG,padx=14,pady=10)
+            box.pack(fill='x',pady=6)
+            tk.Radiobutton(box,text=name,variable=self.channel,value=name,
+                state='normal' if sha else 'disabled',selectcolor=BG,bg=box['bg'],
+                fg=ACCENT if active else TEXT,disabledforeground=MUTED,activebackground=box['bg'],
+                activeforeground=ACCENT,command=lambda:self.show(-1),font=(FONT,12,'bold')).pack(anchor='w')
+            status=sha[:12] if sha else ('Checking…' if self.checking else 'Unavailable')
+            self.label(box,description+'   /   '+status,10,False,MUTED).pack(anchor='w',padx=24)
+        self.line('Offline needs the tools and dependencies from a previous build. It never switches to Latest automatically.')
+        if not self.checking:
+            self.button(self.body,'Check again',self.recheck).pack(anchor='w')
+        if self.problem:
+            self.info.set('Cannot check GitHub. Verify Git for Windows and the connection.')
+        if self.checking or not self.revision():
+            self.next.configure(state='disabled',bg=CARD)
+
+    def recheck(self):
+        self.checking=True
+        self.problem=''
+        self.show(-1)
+        self.lookup()
+
+    def revision(self):
+        return self.saved if self.channel.get()=='Offline' else self.latest
+
     def show(self,i):
         self.step=i
         self.info.set('')
         for w in self.body.winfo_children():
             w.destroy()
-        for j,l in enumerate(self.steps):
+        for j,l in enumerate(self.steps,-1):
             l.configure(bg=ACCENT if i==j else BG,fg=BG if i==j else ACCENT if j<i else MUTED)
-        self.back.configure(state='disabled' if i==0 else 'normal')
+        self.back.configure(state='disabled' if i==-1 else 'normal')
         self.next.configure(state='normal',bg=ACCENT,text='Build' if i==3 else 'Next   ›')
         title = ['What would you like to build?','Choose your folders','Prepare development tools',
-                 'Review your build','Building '+BRAND][i]
+                 'Review your build','Building '+BRAND,'Choose a version'][i]
         self.title=self.label(self.body,title,18,True)
         self.title.pack(anchor='w',pady=(0,14))
-        if i==0:
+        if i==-1:
+            self.source_page()
+        elif i==0:
             self.line('Build on this PC. Nothing is uploaded or written to a USB drive.')
             for full,heading,detail in [
                 (True,'Complete package','Installer, live USB and driver ISO.' if FIRE else 'Installer, runtime and driver ISO.'),
@@ -159,19 +208,23 @@ class Wizard:
                 else:
                     v=self.values[k].get()
                     status=('Detected' if valid(k,v) else 'Check path') if v else (
-                        'Cached' if valid(k,tools(cache,k)) else 'Download' if self.auto.get() else 'Missing')
+                        'Cached' if valid(k,tools(cache,k)) else 'Download' if self.channel.get()!='Offline' and self.auto.get() else 'Missing')
                     row=tk.Frame(self.body,bg=CARD)
                     row.pack(fill='x',pady=5)
                     self.label(row,PACKAGES[k][0],10,True).pack(side='left',padx=10,pady=8)
                     self.label(row,status,10,True,ACCENT).pack(side='right',padx=10)
             self.check('Choose tool folders manually',self.advanced,lambda:self.show(2))
-            self.check('Download missing tools from LLVM, Open Watcom and MSYS2 as needed.' if self.full.get()
-                       else 'Download LLVM if missing.',self.auto,lambda:self.show(2))
-            self.line('Leave optional paths blank for automatic setup.' if self.advanced.get() else 'Downloads start after you review and confirm the build.')
+            if self.channel.get()!='Offline':
+                self.check('Download missing tools from LLVM, Open Watcom and MSYS2 as needed.' if self.full.get()
+                           else 'Download LLVM if missing.',self.auto,lambda:self.show(2))
+            if self.channel.get()=='Offline':
+                self.line('Only installed or cached tools are available offline.')
+            else:self.line('Leave optional paths blank for automatic setup.' if self.advanced.get() else 'Downloads start after you review and confirm the build.')
         elif i==3:
+            self.line(self.channel.get()+'   /   '+self.revision(),ACCENT)
             self.line(('Complete package' if self.full.get() else 'Firmware only')+'   /   '+self.values['out'].get(),TEXT)
             self.line('Tool downloads: '+(', '.join(PACKAGES[k][0] for k in self.downloads()) or 'None')+
-                      '. Project dependencies will also be prepared locally.')
+                      ('. Cached dependencies only.' if self.channel.get()=='Offline' else '. Project dependencies will also be prepared locally.'))
             notice=ScrolledText(self.body,wrap='word',font=(FONT,10),bg=BG,fg=TEXT,bd=0,padx=12,pady=10,height=10)
             self.check('I have read the notice and accept the risks of my local build.',self.accept,self.enable)
             self.body.winfo_children()[-1].pack_configure(side='bottom')
@@ -214,9 +267,11 @@ class Wizard:
         if self.step==2:
             for k in self.keys():
                 v=self.values[k].get()
-                if not v and k in PACKAGES and (self.auto.get() or k not in self.downloads()):
+                if not v and k in PACKAGES and ((self.channel.get()!='Offline' and self.auto.get()) or k not in self.downloads()):
                     continue
                 if not valid(k,v):
+                    if self.channel.get()=='Offline' and k in PACKAGES:
+                        return 'Offline requires '+PACKAGES[k][0]+'. Check its path or use Latest.'
                     return ('Select your Windows 98 DDK root or go back and choose Firmware only.'
                            if k=='ddk' else 'Check the '+PACKAGES[k][0]+' path or clear it for automatic setup.')
             for name in ['git','curl.exe']+(['pwsh.exe'] if self.full.get() else []):
@@ -246,21 +301,32 @@ class Wizard:
             data={k:self.values[k].get() for k in ['out','cache']+self.keys()}
             self.busy=True
             self.show(4)
-            threading.Thread(target=self.worker,args=(data,self.full.get(),self.auto.get()),daemon=True).start()
+            threading.Thread(target=self.worker,args=(data,self.full.get(),self.auto.get(),self.channel.get()=='Offline',self.revision()),daemon=True).start()
 
-    def worker(self,data,full,auto):
+    def worker(self,data,full,auto,offline,sha):
+        try:
+            with tempfile.TemporaryDirectory() as work:
+                source=Path(work)/'project'
+                versions.obtain(sha,offline,source,lambda msg:self.events.put(msg+'\n'))
+                self.build(data,full,auto,offline,source)
+        except Exception as exc:
+            self.events.put(str(exc)+'\n')
+            self.events.put(1)
+
+    def build(self,data,full,auto,offline,source):
         try:
             cache=Path(data.pop('cache')).resolve()
             out=Path(data.pop('out')).resolve()
             cmd=[sys.executable,'-u','build_local.py',str(out),'--cache',str(cache),'--accept-local-risks']
+            if offline:cmd.append('--offline')
             if not full:cmd.append('--firmware-only')
             for k,v in data.items():
                 if not v:
-                    if not auto and not valid(k,tools(cache,k)):
+                    if (offline or not auto) and not valid(k,tools(cache,k)):
                         raise ValueError('Automatic download disabled')
-                    v=prepare(cache,k,lambda msg:self.events.put(msg+'\n'))
+                    v=tools(cache,k) if offline or not auto else prepare(cache,k,lambda msg:self.events.put(msg+'\n'))
                 cmd.extend(['--'+k,str(v)])
-            with subprocess.Popen(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+            with subprocess.Popen(cmd,cwd=source,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                   text=True,errors='replace',creationflags=subprocess.CREATE_NO_WINDOW) as proc:
                 for line in proc.stdout:self.events.put(line)
                 self.events.put(proc.wait())
@@ -272,7 +338,13 @@ class Wizard:
         for _ in range(100):
             try:value=self.events.get_nowait()
             except queue.Empty:break
-            if isinstance(value,int):
+            if isinstance(value,tuple):
+                _,self.latest,self.saved,self.problem=value
+                self.checking=False
+                if not self.latest and self.saved:self.channel.set('Offline')
+                if not self.saved and self.latest:self.channel.set('Latest')
+                self.show(-1)
+            elif isinstance(value,int):
                 self.busy=False
                 self.bar.stop()
                 self.title.configure(text='Build failed' if value else 'Build complete')

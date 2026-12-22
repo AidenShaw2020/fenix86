@@ -6,7 +6,8 @@ import sys
 import tempfile
 import zipfile
 from PIL import Image
-from build_local import ROOT, NAME
+import json
+from build_local import ROOT, NAME, NOTICE
 
 def main():
     if len(sys.argv)!=2 or os.environ.get('GITHUB_ACTIONS'):
@@ -19,21 +20,14 @@ def main():
     exe=dest/('Fenix86-Builder.exe' if fenix else 'wyseDOS-Builder.exe')
     if exe.exists():
         raise FileExistsError(exe)
-    files=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0')
     compiler=Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     with tempfile.TemporaryDirectory() as tmp:
         tmp=Path(tmp)
         with zipfile.ZipFile(tmp/'project.zip','w',zipfile.ZIP_DEFLATED) as z:
-            for name in files:
-                if not name or name.startswith('.github/'):continue
-                path=ROOT/name
-                if path.is_symlink() or ROOT not in path.resolve().parents or path.name=='LEDGER.md':
-                    raise ValueError(name)
-                if name.endswith(('.msi','.whl','.exe','.iso','.img','.zip','.dll','.sys','.fw','.pak')):
-                    raise ValueError('Unexpected binary: '+name)
-                z.write(path,name)
-            if not {'build_gui.py','build_tools.py','local-build/inputs.json'}<=set(z.namelist()):
-                raise ValueError('Package from a complete Git checkout')
+            for name in ('build_gui.py','build_tools.py','build_versions.py','BUILD.md',
+                         'native/assets/fenix86-splash.png' if fenix else 'docs/img/logo.png'):
+                z.write(ROOT/name,name)
+            z.writestr('wizard.json',json.dumps(dict(project=NAME,notice=NOTICE)))
         with Image.open(ROOT/('native/assets/fenix86-splash.png' if fenix else 'docs/img/logo.png')) as img:
             img.thumbnail((256,256))
             icon=Image.new('RGBA',(256,256))
