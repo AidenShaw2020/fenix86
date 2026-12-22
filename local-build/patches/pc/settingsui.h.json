@@ -1,0 +1,42 @@
+[
+ "#pragma once\n/*\n * The settings menu, opened with Win+F11.  See settingsui.c.\n",
+ [
+  9,
+  9
+ ],
+ [
+  15,
+  16
+ ],
+ [
+  18,
+  18
+ ],
+ [
+  21,
+  21
+ ],
+ [
+  24,
+  24
+ ],
+ [
+  27,
+  28
+ ],
+ "/* Returns true when the menu consumed the key, which it does for every key\n * while it is open. */\n",
+ [
+  31,
+  32
+ ],
+ "/* Set when the user asked for the machine to be rebuilt after saving.  The\n * kernel services it with pc_set_machine() and a guest reset. */\n",
+ [
+  34,
+  34
+ ],
+ [
+  37,
+  38
+ ],
+ "#if defined(FENIX86_BUILD)\nenum { SETTINGS_NONE, SETTINGS_RESUME, SETTINGS_RESET, SETTINGS_LAPTOP, SETTINGS_HOST_OFF };\nvoid settingsui_laptop_power(bool available);\nint settingsui_action(void);\nvoid settingsui_redraw(void);\nbool settingsui_binding_key(unsigned slot, bool win, bool modified);\n#endif\n"
+]

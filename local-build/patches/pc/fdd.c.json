@@ -1,0 +1,276 @@
+[
+ [
+  1,
+  12
+ ],
+ " *   \u2022 Completion IRQ accompanies result availability; reset/seek IRQs\n *     are deferred. READ ID has monotonic-clock rotational latency.\n",
+ [
+  15,
+  32
+ ],
+ "#include \"blockdev.h\"\n",
+ [
+  33,
+  40
+ ],
+ "#define FDC_LOGICAL_DRIVES 4      /* Independent controller units 0-3  */\n",
+ [
+  41,
+  43
+ ],
+ "#define FDC_READ_ID_DELAY_US 20000\n",
+ [
+  44,
+  126
+ ],
+ "    uint8_t  next_id_sector;\n",
+ [
+  127,
+  157
+ ],
+ "    FDCDrive drive[FDC_LOGICAL_DRIVES];\n",
+ [
+  159,
+  169
+ ],
+ "    uint64_t read_id_deadline;\n    uint8_t  read_id_pending;\n",
+ [
+  170,
+  186
+ ],
+ "    uint8_t  specify[2];     /* SPECIFY: SRT/HUT, HLT/ND, for DUMPREG   */\n",
+ [
+  187,
+  209
+ ],
+ "    return s->dor & DOR_DSEL;\n",
+ [
+  211,
+  212
+ ],
+ [
+  219,
+  255
+ ],
+ "void io_trace_note(int kind, int port, int val);   /* pc.c */\n",
+ [
+  252,
+  252
+ ],
+ "static void fdc_raise_irq(FDCState *s)\n",
+ [
+  257,
+  257
+ ],
+ "    /* 1 = raised, 0x81 = wanted but DOR has IRQ/DMA disabled */\n    io_trace_note('i', 6, (s->dor & DOR_DMAEN) ? 1 : 0x81);\n",
+ [
+  258,
+  266
+ ],
+ "    io_trace_note('i', 6, 0);\n",
+ [
+  267,
+  300
+ ],
+ "    s->irq_pending = 0;\n    s->irq_delay = 0;\n    fdc_raise_irq(s);\n",
+ [
+  301,
+  326
+ ],
+ "    s->read_id_pending = 0;\n",
+ [
+  327,
+  333
+ ],
+ "    for (int i = 0; i < FDC_LOGICAL_DRIVES; i++) {\n",
+ [
+  335,
+  336
+ ],
+ "        s->drive[i].next_id_sector = 1;\n",
+ [
+  337,
+  378
+ ],
+ "    uint8_t seek_status = 0;\n    uint8_t error = ST1_ND;\n",
+ [
+  379,
+  390
+ ],
+ "                BlockDev *dev = fdd_get_dev((uint8_t)drivenum);\n                if (blk_pread(dev, off, s->sector_buf, FDC_SECTOR_SIZE)\n                    != FDC_SECTOR_SIZE)\n                    goto dma_error;\n",
+ [
+  398,
+  430
+ ],
+ "                BlockDev *dev = fdd_get_dev((uint8_t)drivenum);\n                const int written = blk_pwrite(dev, s->dma_file_off, s->sector_buf, FDC_SECTOR_SIZE);\n                if (written != FDC_SECTOR_SIZE) {\n                    if (written == BLK_WRITE_PROTECTED)\n                        error = ST1_NW;\n                    goto dma_error;\n                }\n",
+ [
+  438,
+  445
+ ],
+ "                if (s->cur_head == 0) {\n",
+ [
+  447,
+  447
+ ],
+ "                    s->drive[drivenum].track = s->cur_cyl;\n                    seek_status = ST0_SE;\n                }\n",
+ [
+  448,
+  451
+ ],
+ "    /* DMA terminal count reached: make the write durable before reporting\n     * command completion to the guest. */\n    if (s->dma_write) {\n        BlockDev *dev = fdd_get_dev((uint8_t)drivenum);\n        if (!blk_present(dev) || (dev->sync && blk_sync(dev) < 0)) goto dma_error;\n",
+ [
+  450,
+  450
+ ],
+ [
+  453,
+  455
+ ],
+ "        uint8_t st0 = seek_status | (s->cur_head ? ST0_HD : 0) | (uint8_t)(drivenum & ST0_DS);\n",
+ [
+  457,
+  466
+ ],
+ "        fdc_finish_rw(s, st0, error, 0,\n",
+ [
+  469,
+  539
+ ],
+ "    int      dn   = f[1] & 0x03;     /* drive select in most commands */\n    int      head = (f[1] >> 2) & 1;\n",
+ [
+  543,
+  547
+ ],
+ "        /* SRT/HUT in f[1], HLT/ND in f[2]: no timing here, but DUMPREG\n         * hands them back and a driver may check what it set.        */\n        s->specify[0] = f[1];\n        s->specify[1] = f[2];\n",
+ [
+  549,
+  555
+ ],
+ "                    | ST3_TS\n",
+ [
+  557,
+  557
+ ],
+ "                    | (dn < FDC_MAX_DRIVES && s->drive[dn].track == 0 ? ST3_T0 : 0);\n",
+ [
+  560,
+  565
+ ],
+ "    case 0x07: {\n        uint8_t st0 = (uint8_t)(ST0_SE | dn);\n        if (dn >= FDC_MAX_DRIVES)\n            st0 |= ST0_IC_ABNORM | ST0_EC;\n        /* The step pulses are what clear DSKCHG, and only over a disk;\n         * SENSE DRIVE STATUS used to clear it and never should have. */\n        if (s->drive[dn].track != 0 && fdc_drive_ready(dn))\n            s->drive[dn].media_changed = 0;\n",
+ [
+  567,
+  568
+ ],
+ "        fdc_schedule_irq(s, st0, 0);\n",
+ [
+  573,
+  574
+ ],
+ [
+  563,
+  564
+ ],
+ [
+  576,
+  585
+ ],
+ "                s->drive[idx].track\n",
+ [
+  587,
+  605
+ ],
+ "            uint8_t res[1] = { ST0_IC_INVAL };\n",
+ [
+  773,
+  776
+ ],
+ [
+  611,
+  612
+ ],
+ "        /* SEEK counts steps internally even without a mechanism. Only\n         * RECALIBRATE needs a physical track-zero signal. */\n",
+ [
+  613,
+  613
+ ],
+ "        if (ncyl != s->drive[dn].track && fdc_drive_ready(dn))\n            s->drive[dn].media_changed = 0;\n",
+ [
+  614,
+  714
+ ],
+ "        BlockDev *dev = fdd_get_dev((uint8_t)dn);\n",
+ [
+  741,
+  741
+ ],
+ "        uint8_t error = 0;\n        memset(s->sector_buf, fill, FDC_SECTOR_SIZE);\n        for (int sec = 1; sec <= (int)sc; sec++) {\n            uint32_t off = fdc_chs_to_offset(dn, cyl, head, sec);\n            if (off == (uint32_t)-1) continue;\n            const int written = blk_pwrite(dev, off, s->sector_buf, FDC_SECTOR_SIZE);\n            if (written != FDC_SECTOR_SIZE) {\n                error = written == BLK_WRITE_PROTECTED ? ST1_NW : ST1_ND;\n                break;\n",
+ [
+  724,
+  725
+ ],
+ "        if (!error && (!blk_present(dev) || (dev->sync && blk_sync(dev) < 0)))\n            error = ST1_ND;\n        if (error)\n            st0 |= ST0_IC_ABNORM;\n        fdc_finish_rw(s, st0, error, 0, cyl, (uint8_t)head, sc, 2);\n",
+ [
+  730,
+  734
+ ],
+ "        if (!s->read_id_pending) {\n            s->read_id_pending = 1;\n            s->read_id_deadline = time_us_64() + FDC_READ_ID_DELAY_US;\n            s->phase = PHASE_EXEC;\n",
+ [
+  739,
+  740
+ ],
+ "        s->read_id_pending = 0;\n",
+ [
+  735,
+  741
+ ],
+ "        uint16_t sectors = fdd_get_sects((uint8_t)dn);\n        uint8_t sector = s->drive[dn].next_id_sector;\n        if (!sector || sector > sectors) sector = 1;\n        s->drive[dn].next_id_sector = sector < sectors ? sector + 1 : 1;\n",
+ [
+  742,
+  742
+ ],
+ "                      s->drive[dn].track, (uint8_t)head, sector, 2);\n",
+ [
+  744,
+  781
+ ],
+ "        res[2] = s->drive[2].track;\n        res[3] = s->drive[3].track;\n        /* 82077AA order: PCN0-3, SRT/HUT, HLT/ND, SC/EOT,\n         * LOCK|perpendicular, CONFIGURE's byte, PRETRK.  LOCK and\n         * PRETRK used to be swapped.                                 */\n        res[4] = s->specify[0];\n        res[5] = s->specify[1];\n        res[6] = s->eot;\n        res[7] = (uint8_t)(s->locked << 7);\n",
+ [
+  788,
+  788
+ ],
+ "        res[9] = s->pretrk;\n",
+ [
+  790,
+  854
+ ],
+ "            if (s->cmd_received)\n                msr |= MSR_CB;\n",
+ [
+  855,
+  889
+ ],
+ "        /*\n         * DSKCHG, as a drive drives it: raised when a disk comes out, and\n         * lowered only by a step pulse with a disk in the drive.  So an\n         * empty drive shows it for ever - that is how every DOS and\n         * Windows floppy driver tells \"no disk\" from \"same disk\".\n         *\n         * It used to follow only the insert/eject events, so an empty\n         * drive read as a disk that had not changed.  Windows 95 setup\n         * then warned that a floppy was in the drive, and its first boot\n         * went on to wait on A: while building the Start menu.\n         */\n        if (d < FDC_MAX_DRIVES &&\n            (s->drive[d].media_changed || !fdc_drive_ready(d)))\n",
+ [
+  891,
+  988
+ ],
+ "/*  Periodic service from pc_step                                     */\n",
+ [
+  988,
+  988
+ ],
+ "void fdc_tick(FDCState *s)\n",
+ [
+  992,
+  992
+ ],
+ "    if (s->read_id_pending && time_us_64() >= s->read_id_deadline)\n        fdc_execute_command(s);\n",
+ [
+  993,
+  1013
+ ],
+ "    /* CONFIGURE's power-on value: implied seeks off, FIFO disabled,\n     * polling on, threshold 1 - EFIFO set, the rest clear. */\n    s->config = 0x20;\n",
+ [
+  1014,
+  1034
+ ]
+]

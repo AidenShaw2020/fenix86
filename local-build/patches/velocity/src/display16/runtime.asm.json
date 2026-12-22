@@ -1,0 +1,286 @@
+[
+ [
+  1,
+  139
+ ],
+ "IFDEF V9X_WGPU_ROUTE\n; V9XWGPUOPEN's answer, decided once a driver lifetime: 0 = not looked yet,\n; 1 = open, 2 = looked and refused. The mappings it made are held for the\n; driver's lifetime, as the framebuffer's are.\nV9xWgpuState    dw 0\nV9xWgpuTmpSel   dw 0\nV9xWgpuRegsPhys dd 0\nV9xWgpuApPhys   dd 0\nV9xWgpuRegs     dd 0\nV9xWgpuAperture dd 0\nV9xWgpuBytes    dd 0\nV9xWgpuGfx      dd 0\nV9xWgpuLfbGfx   dd 0\n",
+ [
+  143,
+  143
+ ],
+ [
+  140,
+  2049
+ ],
+ "IFDEF V9X_WGPU_ROUTE\n; WORD FAR PASCAL V9xWgpuOpen(DWORD FAR *regs, DWORD FAR *aperture,\n;                             DWORD FAR *bytes, DWORD FAR *gfx,\n;                             DWORD FAR *lfb_gfx)\n",
+ [
+  2053,
+  2053
+ ],
+ "; The wyseDOS render channel (include\\velocity9x\\wyse_wgpu.h): find PCI\n; 8086:22B0 with subsystem 1234:5747, map its 4 KiB register page and its\n; aperture with DPMI 0800h, and read the aperture's size and the graphics\n; addresses of the aperture and of the std-vga framebuffer from the\n; registers, through a selector held only for those reads. Decided once:\n; later calls hand back the same mappings. Returns 1 with every output\n; filled when the channel is open, 0 with every output 0 when it is not -\n; on any machine but a Wyse running wyseDOS, which is every other one, the\n; first B102h already fails and nothing else is touched.\nPUBLIC V9XWGPUOPEN\nV9XWGPUOPEN PROC FAR\n",
+ [
+  2059,
+  2066
+ ],
+ "    cmp     V9xWgpuState, 0\n    jne     V9xWgpuOpenAnswer\n    mov     V9xWgpuState, 2\n",
+ [
+  2049,
+  2049
+ ],
+ "    ; B102h: index 0 of 8086:22B0. BX comes back as bus/device/function and\n    ; is the handle every B10Ah below reads through, so nothing else may\n    ; touch it until the BARs are read.\n",
+ [
+  2543,
+  2543
+ ],
+ "    mov     cx, 22b0h\n    mov     dx, 8086h\n",
+ [
+  2544,
+  2545
+ ],
+ "    jc      V9xWgpuOpenAnswer\n",
+ [
+  2547,
+  2547
+ ],
+ "    jnz     V9xWgpuOpenAnswer\n    ; The Cherryview IGD itself is 8086:22B0 too; only the channel carries\n    ; this subsystem, and a guest never sees the real one, but say so.\n    mov     di, 002ch\n",
+ [
+  2671,
+  2672
+ ],
+ "    jc      V9xWgpuOpenAnswer\n",
+ [
+  2682,
+  2682
+ ],
+ "    jnz     V9xWgpuOpenAnswer\n    cmp     ecx, 57471234h\n    jne     V9xWgpuOpenAnswer\n    ; BAR0, the registers; BAR2, the aperture. Both memory BARs.\n",
+ [
+  2836,
+  2838
+ ],
+ "    jc      V9xWgpuOpenAnswer\n",
+ [
+  2840,
+  2840
+ ],
+ "    jnz     V9xWgpuOpenAnswer\n",
+ [
+  2745,
+  2745
+ ],
+ "    jnz     V9xWgpuOpenAnswer\n    and     ecx, 0fffff000h\n    jz      V9xWgpuOpenAnswer\n    mov     V9xWgpuRegsPhys, ecx\n",
+ [
+  2739,
+  2741
+ ],
+ "    jc      V9xWgpuOpenAnswer\n",
+ [
+  2743,
+  2743
+ ],
+ "    jnz     V9xWgpuOpenAnswer\n",
+ [
+  2745,
+  2745
+ ],
+ "    jnz     V9xWgpuOpenAnswer\n    and     ecx, 0fffffff0h\n    jz      V9xWgpuOpenAnswer\n    mov     V9xWgpuApPhys, ecx\n",
+ [
+  2771,
+  2771
+ ],
+ "    ; The register page.\n    mov     eax, V9xWgpuRegsPhys\n",
+ [
+  3892,
+  3892
+ ],
+ [
+  4071,
+  4071
+ ],
+ [
+  4601,
+  4601
+ ],
+ [
+  4481,
+  4481
+ ],
+ "    mov     di, 1000h\n",
+ [
+  4691,
+  4692
+ ],
+ "    jc      V9xWgpuOpenAnswer\n    mov     word ptr V9xWgpuRegs, cx\n    mov     word ptr V9xWgpuRegs+2, bx\n",
+ [
+  4684,
+  4684
+ ],
+ "    ; A descriptor over it for the reads below, freed again before return.\n",
+ [
+  4673,
+  4675
+ ],
+ "    jc      V9xWgpuOpenUnmapRegs\n    mov     V9xWgpuTmpSel, ax\n",
+ [
+  4601,
+  4601
+ ],
+ "    mov     dx, word ptr V9xWgpuRegs\n    mov     cx, word ptr V9xWgpuRegs+2\n",
+ [
+  4706,
+  4707
+ ],
+ "    jc      V9xWgpuOpenFreeSel\n    mov     bx, V9xWgpuTmpSel\n",
+ [
+  4602,
+  4602
+ ],
+ "    mov     dx, 0fffh\n",
+ [
+  4714,
+  4715
+ ],
+ "    jc      V9xWgpuOpenFreeSel\n    mov     es, V9xWgpuTmpSel\n    mov     eax, es:[0]\n    cmp     eax, 55504757h\n    jne     V9xWgpuOpenFreeSel\n    mov     eax, es:[10h]\n    mov     V9xWgpuBytes, eax\n    mov     eax, es:[14h]\n    mov     V9xWgpuGfx, eax\n    mov     eax, es:[1ch]\n    mov     V9xWgpuLfbGfx, eax\n    ; Marks the reads as complete for the check after the free.\n    mov     V9xWgpuState, 3\nV9xWgpuOpenFreeSel:\n",
+ [
+  4673,
+  4673
+ ],
+ [
+  2468,
+  2468
+ ],
+ "    mov     bx, V9xWgpuTmpSel\n",
+ [
+  3472,
+  3473
+ ],
+ "    cmp     V9xWgpuState, 3\n    jne     V9xWgpuOpenUnmapRegs\n    mov     V9xWgpuState, 2\n",
+ [
+  3469,
+  3469
+ ],
+ "    ; At least the driver's layout, at most 256 MiB, and a whole number\n    ; of MiB.\n    mov     eax, V9xWgpuBytes\n    cmp     eax, 00100000h\n    jb      V9xWgpuOpenUnmapRegs\n    cmp     eax, 10000000h\n    ja      V9xWgpuOpenUnmapRegs\n",
+ [
+  4328,
+  4328
+ ],
+ "    jnz     V9xWgpuOpenUnmapRegs\n",
+ [
+  4348,
+  4348
+ ],
+ "    ; The aperture.\n    mov     eax, V9xWgpuApPhys\n",
+ [
+  4688,
+  4688
+ ],
+ [
+  4100,
+  4100
+ ],
+ [
+  4601,
+  4601
+ ],
+ "    mov     eax, V9xWgpuBytes\n    mov     di, ax\n",
+ [
+  4100,
+  4100
+ ],
+ "    mov     si, ax\n",
+ [
+  4691,
+  4692
+ ],
+ "    jc      V9xWgpuOpenUnmapRegs\n    mov     word ptr V9xWgpuAperture, cx\n    mov     word ptr V9xWgpuAperture+2, bx\n    mov     V9xWgpuState, 1\n    jmp     short V9xWgpuOpenAnswer\n",
+ [
+  4684,
+  4684
+ ],
+ "V9xWgpuOpenUnmapRegs:\n    mov     V9xWgpuState, 2\n    mov     cx, word ptr V9xWgpuRegs\n    mov     bx, word ptr V9xWgpuRegs+2\n",
+ [
+  4726,
+  4727
+ ],
+ "    mov     V9xWgpuRegs, 0\n",
+ [
+  4729,
+  4729
+ ],
+ "V9xWgpuOpenAnswer:\n",
+ [
+  4091,
+  4091
+ ],
+ [
+  4686,
+  4686
+ ],
+ "    mov     ecx, eax\n    mov     edx, eax\n    mov     esi, eax\n    cmp     V9xWgpuState, 1\n    jne     short V9xWgpuOpenStore\n    mov     eax, V9xWgpuRegs\n    mov     ebx, V9xWgpuAperture\n    mov     ecx, V9xWgpuBytes\n    mov     edx, V9xWgpuGfx\n    mov     esi, V9xWgpuLfbGfx\nV9xWgpuOpenStore:\n    ; PASCAL: regs is the farthest argument, lfb_gfx the nearest.\n    mov     edi, ebx\n    les     bx, dword ptr [bp+22]\n",
+ [
+  4145,
+  4145
+ ],
+ "    les     bx, dword ptr [bp+18]\n",
+ [
+  2131,
+  2131
+ ],
+ [
+  2128,
+  2128
+ ],
+ [
+  1955,
+  1955
+ ],
+ [
+  2004,
+  2004
+ ],
+ [
+  1866,
+  1866
+ ],
+ [
+  1869,
+  1869
+ ],
+ [
+  1868,
+  1868
+ ],
+ [
+  1880,
+  1880
+ ],
+ "    cmp     V9xWgpuState, 1\n    jne     short V9xWgpuOpenDone\n    inc     ax\nV9xWgpuOpenDone:\n",
+ [
+  1882,
+  1882
+ ],
+ [
+  1784,
+  1785
+ ],
+ [
+  1885,
+  1886
+ ],
+ [
+  1965,
+  1966
+ ],
+ [
+  2967,
+  2967
+ ],
+ "V9XWGPUOPEN ENDP\n",
+ [
+  3241,
+  3242
+ ],
+ [
+  2050,
+  4787
+ ]
+]

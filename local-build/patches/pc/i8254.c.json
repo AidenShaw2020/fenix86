@@ -1,0 +1,200 @@
+[
+ [
+  1,
+  29
+ ],
+ "#include \"audiodiag.h\"\n",
+ [
+  30,
+  30
+ ],
+ "#if defined(CIRCLE_PC_DIAG)\n#include \"circle_pc_diag.h\"\n#else\n#define CIRCLE_PC_IRQ0_RAISED() ((void)0)\n#endif\n",
+ [
+  31,
+  48
+ ],
+ "\tuint8_t null_count;\n",
+ [
+  49,
+  56
+ ],
+ "/* Edges actually handed to the PIC, so a guest whose music runs slow can be\n * checked against the rate it programmed instead of against the rate the\n * catch-up counter believes it delivered. */\nuint32_t g_pit_irq0_edges;\n",
+ [
+  56,
+  93
+ ],
+ "\tif (__atomic_load_n(&s->null_count, __ATOMIC_ACQUIRE))\n\t\treturn s->mode != 0;\n",
+ [
+  93,
+  126
+ ],
+ "\t__atomic_store_n(&s->null_count, 0, __ATOMIC_RELEASE);\n",
+ [
+  127,
+  155
+ ],
+ [
+  157,
+  157
+ ],
+ "\t\t\t\t\t\t\t(__atomic_load_n(&s->null_count, __ATOMIC_RELAXED) << 6) |\n",
+ [
+  158,
+  170
+ ],
+ "\t\t\t\t/* A control word resets OUT and invalidates the old divisor\n\t\t\t\t * until the complete replacement count has been written. */\n\t\t\t\t__atomic_store_n(&s->null_count, 1, __ATOMIC_RELEASE);\n",
+ [
+  171,
+  174
+ ],
+ "\t\t\t\t/*\n\t\t\t\t * The 8254 decodes the three mode bits as 000..101 and\n\t\t\t\t * aliases 110 and 111 onto modes 2 and 3.  Storing the raw\n\t\t\t\t * field meant a perfectly legal square-wave control word\n\t\t\t\t * written as 111 - which is what Disney's Aladdin writes -\n\t\t\t\t * arrived at i8254_update_irq() as \"mode 7\", missed its\n\t\t\t\t * switch and hit abort().  That panics the firmware into\n\t\t\t\t * _exit(), which is a black screen with the guest frozen\n\t\t\t\t * mid-instruction, no reboot and no fault recorded.\n\t\t\t\t */\n",
+ [
+  175,
+  175
+ ],
+ "\t\t\t\tif (s->mode >= 6)\n\t\t\t\t\ts->mode -= 4;\n",
+ [
+  176,
+  268
+ ],
+ "/* How often anything asks the timer to catch up, and how many edges one\n * such call emitted back to back.  A burst is the only way two edges can\n * reach the PIC with no guest instruction between them. */\nuint32_t g_pit_update_calls;\nuint32_t g_pit_burst_edges;\n/* The gap between consecutive catch-up checks.  Two edges can only leave\n * one call if the timer advanced past two whole reload periods since the\n * previous one, so the largest gap says whether such a pause exists at\n * all, and the sum says how much of the second is spent inside them. */\nuint32_t g_pit_gap_max_us;\nuint32_t g_pit_gap_over_us;\nstatic uint32_t pit_last_poll_us;\n/* How far behind a periodic channel ever fell, in PIT ticks, and how many\n * channel 0 periods were dropped rather than delivered late; see below. */\n#define PIT_MAX_LAG_MS 50\nuint32_t g_pit_lag_max;\nuint32_t g_pit_irq0_dropped;\n",
+ [
+  268,
+  268
+ ],
+ "void i8254_update_irq(PITState *pit)\n",
+ [
+  270,
+  270
+ ],
+ "\tg_pit_update_calls++;\n",
+ [
+  271,
+  271
+ ],
+ "\tif (pit_last_poll_us) {\n\t\tconst uint32_t gap = uticks - pit_last_poll_us;\n\t\tif (gap > g_pit_gap_max_us) g_pit_gap_max_us = gap;\n\t\tif (gap > 894u) g_pit_gap_over_us += gap;\n",
+ [
+  266,
+  266
+ ],
+ "\tpit_last_poll_us = uticks;\n",
+ [
+  272,
+  272
+ ],
+ "\tif (__atomic_load_n(&s->null_count, __ATOMIC_RELAXED)) return;\n",
+ [
+  273,
+  274
+ ],
+ "\tFRANK_DIAG_COUNT(pit_polls);\n",
+ [
+  274,
+  280
+ ],
+ "\t\t\t/*\n\t\t\t * A backlog older than PIT_MAX_LAG_US is dropped, keeping one.\n\t\t\t *\n\t\t\t * The catch-up below is for a poll that came a little late,\n\t\t\t * not for a board that stopped: when the host is held up - an\n\t\t\t * SD card sitting on a write for a few hundred milliseconds -\n\t\t\t * the guest did not run either, and a real PC never shows a\n\t\t\t * program the ticks of time it did not live through.  Handing\n\t\t\t * them over anyway puts them back to back, one per EOI, and\n\t\t\t * Windows 95 setup's DOS extender cannot take that: it\n\t\t\t * reflects IRQ0 to protected mode and back with interrupts\n\t\t\t * open for two instructions on the way out, each queued tick\n\t\t\t * lands in that window and nests another 0x300-byte frame,\n\t\t\t * and a few hundred milliseconds of ticks overran its frame\n\t\t\t * pool.  The unwind then returned through a clobbered frame\n\t\t\t * into data at 2f2c:005b and the machine ran text.\n\t\t\t *\n\t\t\t * The window still covers any ordinary late poll at the\n\t\t\t * fastest rates programs use, so the lost-tick problem the\n\t\t\t * one-edge rule fixed does not come back.\n\t\t\t */\n\t\t\tconst uint32_t lag = d - (s->last_irq_count + s->count);\n\t\t\tif (lag > g_pit_lag_max) g_pit_lag_max = lag;\n\t\t\tif (lag > PIT_FREQ / 1000 * PIT_MAX_LAG_MS) {\n\t\t\t\tconst uint32_t periods = lag / s->count;\n\t\t\t\ts->last_irq_count += periods * s->count;\n\t\t\t\tif (s->irq == 0) g_pit_irq0_dropped += periods;\n",
+ [
+  294,
+  294
+ ],
+ "\t\t\t/*\n\t\t\t * One edge per call, not a burst.\n\t\t\t *\n\t\t\t * A backlog used to be flushed ten at a time, and the ten went\n\t\t\t * to the PIC with no guest instruction between them.  Its\n\t\t\t * request register is a bitmask, not a queue, so nine of the\n\t\t\t * ten were simply gone - the guest saw one tick where ten had\n\t\t\t * elapsed, and anything paced by the timer ran slow in\n\t\t\t * proportion.  Measured here at 341 lost ticks a second out of\n\t\t\t * 1119, all of them second-or-later edges of such a burst.\n\t\t\t *\n\t\t\t * Emitting one and leaving the rest for the following calls\n\t\t\t * costs nothing and loses nothing: last_irq_count advances by\n\t\t\t * exactly one period each time, so the catch-up rate is still\n\t\t\t * bounded by real elapsed time and can never invent a tick.\n\t\t\t * The guest runs between calls, acknowledges, and takes the\n\t\t\t * next one.  At the polling rate this emulator already uses\n\t\t\t * that drains a backlog far faster than it can build.\n\t\t\t *\n\t\t\t */\n\t\t\tconst int catch_up_limit = 1;\n\t\t\twhile (s->last_irq_count + s->count - d >= 0x80000000 && i < catch_up_limit) {\n",
+ [
+  284,
+  284
+ ],
+ "\t\t\t\t\tif (s->irq == 0) { g_pit_irq0_edges++; if (i > 0) g_pit_burst_edges++; }\n",
+ [
+  285,
+  286
+ ],
+ "\t\t\t\t\tCIRCLE_PC_IRQ0_RAISED();\n\t\t\t\t\tfrank_diag_irq0();\n",
+ [
+  287,
+  296
+ ],
+ [
+  301,
+  301
+ ],
+ [
+  334,
+  335
+ ],
+ "\t\t/*\n\t\t * One-shot modes: OUT rises once, `count` periods after the\n\t\t * counter was loaded, and stays there until it is loaded again.\n\t\t * pit_load_count() clears last_irq_count, so it doubles as the\n\t\t * \"has not fired yet\" flag.\n\t\t */\n\t\tif (!s->last_irq_count && (int32_t)(d - s->count) >= 0) {\n\t\t\tif (s->irq != -1) {\n\t\t\t\tif (s->irq == 0) g_pit_irq0_edges++;\n\t\t\t\tpit->set_irq(pit->pic, s->irq, 1);\n\t\t\t\tpit->set_irq(pit->pic, s->irq, 0);\n\t\t\t\tCIRCLE_PC_IRQ0_RAISED();\n\t\t\t\tfrank_diag_irq0();\n",
+ [
+  294,
+  294
+ ],
+ "\t\t\ts->last_irq_count = s->count;\n",
+ [
+  295,
+  296
+ ],
+ [
+  301,
+  301
+ ],
+ [
+  338,
+  339
+ ],
+ "\t\t/*\n\t\t * Retriggerable one-shots, started by the gate rather than by\n\t\t * the counter load.  Channel 0's gate is tied high on a PC, so\n\t\t * these never produce an edge here.\n\t\t */\n",
+ [
+  337,
+  337
+ ],
+ [
+  331,
+  331
+ ],
+ [
+  333,
+  333
+ ],
+ "\t\t/*\n\t\t * Unreachable: the mode field is three bits and 110/111 are\n\t\t * folded onto 2/3 where it is latched.  It used to be abort(),\n\t\t * which turned any guest that programmed a legal but\n\t\t * unimplemented mode into a dead board rather than into silence\n\t\t * on one interrupt line.  Never do that from a device model.\n\t\t */\n",
+ [
+  337,
+  337
+ ],
+ [
+  353,
+  353
+ ],
+ [
+  355,
+  356
+ ],
+ [
+  302,
+  320
+ ],
+ "int pit_get_gate(PITState *pit, int channel)\n",
+ [
+  322,
+  356
+ ],
+ "int pit_get_initial_count(PITState *pit, int channel)\n",
+ [
+  358,
+  362
+ ],
+ "bool pit_has_count(PITState *pit, int channel)\n",
+ [
+  364,
+  364
+ ],
+ "\treturn !__atomic_load_n(&pit->channels[channel].null_count, __ATOMIC_ACQUIRE);\n",
+ [
+  367,
+  367
+ ],
+ [
+  362,
+  362
+ ],
+ "int pit_get_mode(PITState *pit, int channel)\n",
+ [
+  364,
+  367
+ ]
+]

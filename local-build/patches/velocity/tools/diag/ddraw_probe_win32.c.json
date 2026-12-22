@@ -1,0 +1,11 @@
+[
+ [
+  1,
+  2830
+ ],
+ "            /* Intel mip levels share a pitch and sit beside one another.\n             * Filling pitch * height here overwrites the preceding level,\n             * making a correct level-1 sample appear to select level 2. */\n            v9x_fill_surface_rows(level, fill[index < 3ul ? index : 3ul]);\n",
+ [
+  2834,
+  11482
+ ]
+]

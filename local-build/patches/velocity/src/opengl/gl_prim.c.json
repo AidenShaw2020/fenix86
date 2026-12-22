@@ -1,0 +1,121 @@
+[
+ [
+  1,
+  7
+ ],
+ "#include \"gl_prim_light.h\"\n",
+ [
+  8,
+  799
+ ],
+ "        out->back_color[i] = a->back_color[i] +\n                             (b->back_color[i] - a->back_color[i]) * t;\n",
+ [
+  800,
+  1219
+ ],
+ "    int back_lit;\n",
+ [
+  1220,
+  1220
+ ],
+ "    back_lit = pipeline->lighting != 0 && pipeline->lighting->two_side &&\n               v9x_gl_state_cap(state, V9X_GL_LIGHTING_CAP);\n",
+ [
+  1220,
+  1249
+ ],
+ "        back_lit = back_lit && (pipeline->front_face == V9X_GL_CCW ?\n                                area < 0.0f : area > 0.0f);\n",
+ [
+  1250,
+  1251
+ ],
+ "            if (back_lit) {\n                out[i].color = v9x_gl_prim_argb(corner[i]->back_color);\n",
+ [
+  1254,
+  1254
+ ],
+ [
+  1252,
+  1252
+ ],
+ "                out[i].color = v9x_gl_prim_argb(back_lit ?\n                    provoking->back_color : provoking->color);\n",
+ [
+  1254,
+  1284
+ ],
+ "            polygon[i].back_color[0] = provoking->back_color[0];\n            polygon[i].back_color[1] = provoking->back_color[1];\n            polygon[i].back_color[2] = provoking->back_color[2];\n            polygon[i].back_color[3] = provoking->back_color[3];\n",
+ [
+  1285,
+  1304
+ ],
+ "    if (back_lit && (pipeline->front_face == V9X_GL_CCW ?\n                     area < 0.0f : area > 0.0f)) {\n",
+ [
+  908,
+  908
+ ],
+ "            unsigned int k;\n",
+ [
+  914,
+  914
+ ],
+ "            for (k = 0u; k < 4u; ++k) {\n                polygon[i].color[k] = polygon[i].back_color[k];\n",
+ [
+  900,
+  901
+ ],
+ [
+  906,
+  906
+ ],
+ [
+  1305,
+  1350
+ ],
+ "                                   const GLfloat *tex1, const GLfloat *normal,\n                                   v9x_u32 *mark)\n",
+ [
+  1352,
+  1371
+ ],
+ "        vp->back_color[row] = color[row];\n",
+ [
+  1372,
+  1373
+ ],
+ "    if (pipeline->lighting != 0 &&\n        v9x_gl_state_cap(state, V9X_GL_LIGHTING_CAP)) {\n        GLfloat transformed[3];\n",
+ [
+  1388,
+  1388
+ ],
+ "        v9x_gl_prim_light_normal(modelview->m, normal, transformed);\n        if (v9x_gl_state_cap(state, V9X_GL_NORMALIZE)) {\n            (void)v9x_gl_prim_light_unit(transformed);\n",
+ [
+  1331,
+  1331
+ ],
+ "        v9x_gl_prim_light_face(state, pipeline->lighting, 0u,\n                               transformed, eye, color, vp->color);\n        if (pipeline->lighting->two_side) {\n            for (row = 0u; row < 3u; ++row) {\n                transformed[row] = -transformed[row];\n",
+ [
+  1266,
+  1266
+ ],
+ "            v9x_gl_prim_light_face(state, pipeline->lighting, 1u,\n                                   transformed, eye, color, vp->back_color);\n",
+ [
+  1267,
+  1267
+ ],
+ [
+  1273,
+  1273
+ ],
+ [
+  1374,
+  1508
+ ],
+ "                               pipeline->tex1, v->object_normal, &mark);\n",
+ [
+  1510,
+  1568
+ ],
+ "                               pipeline->tex, pipeline->tex1,\n                               pipeline->normal, &mark);\n",
+ [
+  1570,
+  2361
+ ]
+]

@@ -1,0 +1,51 @@
+[
+ [
+  1,
+  8
+ ],
+ "/*\n * A single-producer, single-consumer ring: the port writes push on core 0\n * and the mixer pops on core 1.  Head and tail run free and each is written\n * by one side only; a shared count decremented on one core and incremented\n * on the other loses updates and drifts.\n */\n",
+ [
+  9,
+  9
+ ],
+ "static uint8_t fifo_head = 0;  // Write position, core 0\nstatic uint8_t fifo_tail = 0;  // Read position, the mixer\n",
+ [
+  13,
+  14
+ ],
+ "static INLINE uint8_t fifo_count(void) {\n    return (uint8_t)(__atomic_load_n(&fifo_head, __ATOMIC_ACQUIRE) -\n                     __atomic_load_n(&fifo_tail, __ATOMIC_ACQUIRE));\n",
+ [
+  24,
+  25
+ ],
+ "int16_t dss_sample() {\n",
+ [
+  16,
+  16
+ ],
+ "    const uint8_t t = fifo_tail;\n    if ((uint8_t)(__atomic_load_n(&fifo_head, __ATOMIC_ACQUIRE) - t) == 0) {\n",
+ [
+  18,
+  19
+ ],
+ "    held = fifo_buffer[t & (FIFO_BUFFER_SIZE - 1)];\n    __atomic_store_n(&fifo_tail, (uint8_t)(t + 1), __ATOMIC_RELEASE);\n",
+ [
+  23,
+  26
+ ],
+ "    if (__builtin_expect(fifo_count() >= FIFO_BUFFER_SIZE, 0))\n",
+ [
+  28,
+  29
+ ],
+ "    const uint8_t h = fifo_head;\n    fifo_buffer[h & (FIFO_BUFFER_SIZE - 1)] = value;\n    __atomic_store_n(&fifo_head, (uint8_t)(h + 1), __ATOMIC_RELEASE);\n",
+ [
+  33,
+  35
+ ],
+ "    return fifo_count() == FIFO_BUFFER_SIZE ? 0x40 : 0x00;\n",
+ [
+  37,
+  63
+ ]
+]

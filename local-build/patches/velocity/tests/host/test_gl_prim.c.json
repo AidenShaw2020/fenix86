@@ -1,0 +1,139 @@
+[
+ [
+  1,
+  89
+ ],
+ "static void test_cpu_lighting(void)\n",
+ [
+  91,
+  93
+ ],
+ "    V9X_GL_LIGHTING lighting;\n",
+ [
+  95,
+  95
+ ],
+ "    v9x_gl_lighting_init(&lighting);\n    p.lighting = &lighting;\n",
+ [
+  1818,
+  1822
+ ],
+ [
+  1825,
+  1825
+ ],
+ [
+  1824,
+  1824
+ ],
+ "    v9x_gl_prim_normal(&p, 0.0f, 0.0f, -1.0f);\n",
+ [
+  1826,
+  1827
+ ],
+ [
+  1916,
+  1916
+ ],
+ "    /* Default material: 0.2*0.2 scene ambient, plus 0.8*N.L. */\n    PCHECK((sunk[0].color & 0xfffffful) == 0xd6d6d6ul);\n    PCHECK((sunk[1].color & 0xfffffful) == 0x0a0a0aul);\n    PCHECK((sunk[2].color & 0xfffffful) == 0x0a0a0aul);\n",
+ [
+  1925,
+  1925
+ ],
+ "    /* Inverse-transpose must halve Z under scale 2; NORMALIZE restores it. */\n",
+ [
+  1791,
+  1791
+ ],
+ "    v9x_gl_state_scale(&s, 1.0f, 1.0f, 2.0f);\n",
+ [
+  1821,
+  1821
+ ],
+ [
+  1375,
+  1375
+ ],
+ [
+  1382,
+  1382
+ ],
+ [
+  1058,
+  1058
+ ],
+ [
+  1734,
+  1734
+ ],
+ [
+  1733,
+  1733
+ ],
+ [
+  1735,
+  1735
+ ],
+ "    PCHECK((sunk[0].color & 0xfffffful) == 0x707070ul);\n    v9x_gl_state_enable(&s, V9X_GL_NORMALIZE, 1);\n",
+ [
+  1375,
+  1375
+ ],
+ [
+  1382,
+  1382
+ ],
+ [
+  1058,
+  1058
+ ],
+ [
+  1734,
+  1734
+ ],
+ [
+  1733,
+  1733
+ ],
+ [
+  1735,
+  1735
+ ],
+ "    PCHECK((sunk[0].color & 0xfffffful) == 0xd6d6d6ul);\n",
+ [
+  1738,
+  1738
+ ],
+ "    /* Back-facing clipped flat triangle uses the back material and reversed\n     * normal, rather than a front colour chosen before facing is known. */\n    lighting.two_side = 1;\n    lighting.material[1].diffuse[0] = 1.0f;\n    lighting.material[1].diffuse[1] = 0.0f;\n    lighting.material[1].diffuse[2] = 0.0f;\n    lighting.material[1].ambient[0] = 0.0f;\n    lighting.material[1].ambient[1] = 0.0f;\n    lighting.material[1].ambient[2] = 0.0f;\n    v9x_gl_prim_normal(&p, 0.0f, 0.0f, -1.0f);\n",
+ [
+  1886,
+  1886
+ ],
+ [
+  1375,
+  1375
+ ],
+ [
+  1382,
+  1382
+ ],
+ "    vertex(&s, &p, -10.0f, 10.0f);\n",
+ [
+  1733,
+  1735
+ ],
+ "    PCHECK((sunk[0].color & 0xfffffful) == 0xff0000ul);\n    PCHECK((sunk[1].color & 0xfffffful) == 0xff0000ul);\n",
+ [
+  1716,
+  1717
+ ],
+ [
+  90,
+  2275
+ ],
+ "    test_cpu_lighting();\n",
+ [
+  2276,
+  2295
+ ]
+]

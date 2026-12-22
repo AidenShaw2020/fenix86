@@ -1,0 +1,227 @@
+[
+ [
+  1,
+  27
+ ],
+ "#define COBJMACROS\n",
+ [
+  28,
+  28
+ ],
+ "#include <ddraw.h>\n",
+ [
+  29,
+  35
+ ],
+ "#include \"glide3_partial.h\"\n",
+ [
+  36,
+  43
+ ],
+ "static DWORD v9x_glide3_rdtsc_low(void);\n#pragma aux v9x_glide3_rdtsc_low = 0x0f 0x31 value [eax] modify exact [eax edx];\nstatic v9x_u32 v9x_glide3_primitive_cycles[2];\nstatic v9x_u32 v9x_glide3_primitive_calls;\nstatic v9x_u32 v9x_glide3_profile_tick;\n",
+ [
+  44,
+  139
+ ],
+ " * height (sst1vid.h), intersected with this display driver's 16-bit modes. */\n",
+ [
+  141,
+  145
+ ],
+ "static v9x_u32 v9x_glide3_modes_present[3];\nstatic int v9x_glide3_modes_ready;\n",
+ [
+  146,
+  146
+ ],
+ "static HRESULT CALLBACK v9x_glide3_enum_mode(LPDDSURFACEDESC desc,\n                                             LPVOID context)\n",
+ [
+  156,
+  156
+ ],
+ "    v9x_u32 *present = (v9x_u32 *)context;\n    unsigned int i;\n",
+ [
+  153,
+  153
+ ],
+ "    if (desc->ddpfPixelFormat.dwRGBBitCount == 16ul) {\n        for (i = 0u; i < 3u; ++i) {\n            if (desc->dwWidth == v9x_glide3_modes[i][1] &&\n                desc->dwHeight == v9x_glide3_modes[i][2]) {\n                present[i] = 1ul;\n",
+ [
+  301,
+  303
+ ],
+ "    return DDENUMRET_OK;\n",
+ [
+  308,
+  309
+ ],
+ "/* A temporary read-only DirectDraw object: advertising a Voodoo mode does\n * not make SetDisplayMode support it on the host display driver. */\nstatic void v9x_glide3_query_modes(void)\n",
+ [
+  313,
+  313
+ ],
+ "    typedef HRESULT (WINAPI *Create)(GUID *, LPDIRECTDRAW *, IUnknown *);\n    HMODULE module;\n    Create create;\n    LPDIRECTDRAW draw = 0;\n    HRESULT hr = DDERR_GENERIC;\n    unsigned int i;\n",
+ [
+  315,
+  315
+ ],
+ "    if (v9x_glide3_modes_ready) {\n",
+ [
+  548,
+  549
+ ],
+ "    v9x_glide3_modes_ready = 1;\n    for (i = 0u; i < 3u; ++i) {\n        v9x_glide3_modes_present[i] = 0ul;\n",
+ [
+  549,
+  549
+ ],
+ "    module = LoadLibraryA(\"DDRAW.DLL\");\n    create = module != 0 ? (Create)GetProcAddress(module, \"DirectDrawCreate\") : 0;\n    if (create != 0 && create(0, &draw, 0) == DD_OK) {\n        hr = IDirectDraw_EnumDisplayModes(draw, 0ul, 0,\n            v9x_glide3_modes_present, v9x_glide3_enum_mode);\n        IDirectDraw_Release(draw);\n",
+ [
+  549,
+  549
+ ],
+ "    if (module != 0) {\n        FreeLibrary(module);\n",
+ [
+  549,
+  549
+ ],
+ "    if (hr != DD_OK) {\n        for (i = 0u; i < 3u; ++i) {\n            v9x_glide3_modes_present[i] = 0ul;\n",
+ [
+  302,
+  303
+ ],
+ "    v9x_glide_log3(\"modes: DirectDraw16 640=%lu 800=%lu 1024=%lu\",\n        v9x_glide3_modes_present[0], v9x_glide3_modes_present[1],\n        v9x_glide3_modes_present[2]);\n",
+ [
+  308,
+  309
+ ],
+ [
+  147,
+  278
+ ],
+ "    v9x_glide3_query_modes();\n",
+ [
+  279,
+  279
+ ],
+ "        if (!v9x_glide3_modes_present[mode] ||\n            !v9x_glide3_matches(want[0], v9x_glide3_modes[mode][0]) ||\n",
+ [
+  281,
+  317
+ ],
+ "    v9x_glide3_modes_ready = 0;\n",
+ [
+  318,
+  426
+ ],
+ "    if (GetTickCount() - v9x_glide3_profile_tick >= 15000ul) {\n        char text[120];\n",
+ [
+  428,
+  428
+ ],
+ "        v9x_glide3_profile_tick = GetTickCount();\n        wsprintfA(text, \"frontend primitive(Mc): cycles=%lu calls=%lu\",\n                  (v9x_glide3_primitive_cycles[1] << 12) |\n                      (v9x_glide3_primitive_cycles[0] >> 20),\n                  v9x_glide3_primitive_calls);\n",
+ [
+  1110,
+  1110
+ ],
+ "        v9x_glide3_primitive_cycles[0] = 0ul;\n        v9x_glide3_primitive_cycles[1] = 0ul;\n        v9x_glide3_primitive_calls = 0ul;\n",
+ [
+  1113,
+  1113
+ ],
+ [
+  1115,
+  1115
+ ],
+ [
+  1092,
+  1092
+ ],
+ [
+  429,
+  852
+ ],
+ "v9x_u32 __stdcall grTexDownloadMipMapLevelPartial(v9x_u32 tmu,\n    v9x_u32 address, v9x_u32 lod, v9x_u32 large_lod, v9x_u32 aspect,\n    v9x_u32 format, v9x_u32 even_odd, const v9x_u8 *data,\n    v9x_u32 first_row, v9x_u32 last_row)\n",
+ [
+  857,
+  857
+ ],
+ "    v9x_u32 call = v9x_glide_count(V9X_GLIDE3_IX_grTexDownloadMipMapLevelPartial);\n    v9x_u32 destination = 0ul;\n    v9x_u32 info[5];\n    int valid = tmu == 0ul && v9x_glide3_partial_level(address, lod,\n        large_lod, aspect, format, even_odd, (v9x_u32)data,\n        first_row, last_row, &destination, info);\n",
+ [
+  860,
+  860
+ ],
+ [
+  833,
+  833
+ ],
+ "        v9x_glide_texture_download(destination, even_odd, info);\n",
+ [
+  835,
+  835
+ ],
+ "    if (v9x_glide_sampled(call) || v9x_glide_noted(\n        V9X_GLIDE3_IX_grTexDownloadMipMapLevelPartial,\n        v9x_glide_key(address, lod | (large_lod << 8),\n                       format | (even_odd << 16), first_row | (last_row << 16)))) {\n        v9x_glide_logf(V9X_GLIDE3_IX_grTexDownloadMipMapLevelPartial, call,\n            \"tmu=%lu addr=%08lX lod=%ld large=%ld aspect=%ld fmt=%lu mask=%lu rows=%lu..%lu dst=%08lX accepted=%lu\",\n            tmu, address, (long)lod, (long)large_lod, (long)aspect,\n            format, even_odd, first_row, last_row, destination, (v9x_u32)valid);\n",
+ [
+  835,
+  835
+ ],
+ "    return valid ? 1ul : 0ul;\n",
+ [
+  824,
+  825
+ ],
+ [
+  853,
+  1015
+ ],
+ "/* One independent triangle needs no primitive expansion or vertex-index\n * lookup. Keep the same ordered reads and null-corner early returns. */\nstatic void v9x_glide3_triangle(const v9x_u8 *a, const v9x_u8 *b,\n                                const v9x_u8 *c)\n",
+ [
+  1018,
+  1018
+ ],
+ [
+  929,
+  929
+ ],
+ [
+  934,
+  934
+ ],
+ "    if (!v9x_glide3_drawable() || a == 0) {\n",
+ [
+  936,
+  937
+ ],
+ "    v9x_glide3_vertex_read(&v9x_glide3_layout, a, corners[0]);\n    if (b == 0) {\n",
+ [
+  936,
+  937
+ ],
+ "    v9x_glide3_vertex_read(&v9x_glide3_layout, b, corners[1]);\n    if (c == 0) {\n",
+ [
+  936,
+  937
+ ],
+ "    v9x_glide3_vertex_read(&v9x_glide3_layout, c, corners[2]);\n    v9x_glide_triangle(corners[0], corners[1], corners[2]);\n",
+ [
+  922,
+  923
+ ],
+ [
+  1016,
+  1019
+ ],
+ "    v9x_u32 start;\n    v9x_u32 delta;\n",
+ [
+  1021,
+  1021
+ ],
+ "    start = v9x_glide3_rdtsc_low();\n    v9x_glide3_triangle(a, b, c);\n    delta = v9x_glide3_rdtsc_low() - start;\n    v9x_glide3_primitive_cycles[0] += delta;\n    if (v9x_glide3_primitive_cycles[0] < delta) {\n        ++v9x_glide3_primitive_cycles[1];\n",
+ [
+  1028,
+  1028
+ ],
+ "    ++v9x_glide3_primitive_calls;\n",
+ [
+  1026,
+  1115
+ ]
+]

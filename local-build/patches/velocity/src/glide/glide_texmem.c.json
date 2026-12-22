@@ -1,0 +1,44 @@
+[
+ [
+  1,
+  208
+ ],
+ "    v9x_u32 required;\n    v9x_u32 end;\n",
+ [
+  211,
+  218
+ ],
+ "    if (start >= mem->size) {\n",
+ [
+  220,
+  221
+ ],
+ [
+  224,
+  233
+ ],
+ "            /* This exact key was already sized and validated when made.\n             * Reuse its span, but still check page generations on every\n             * source so overlapping downloads invalidate it immediately. */\n            if (record->end > mem->size) {\n                return -1;\n",
+ [
+  195,
+  195
+ ],
+ "            sum = v9x_glide_pages_sum(mem, start, record->end);\n            ++mem->clock;\n",
+ [
+  234,
+  241
+ ],
+ "    required = v9x_glide_texmem_required(info, even_odd);\n    if (required == 0ul || required > mem->size - start) {\n",
+ [
+  220,
+  221
+ ],
+ "    end = start + required;\n",
+ [
+  222,
+  224
+ ],
+ [
+  242,
+  268
+ ]
+]

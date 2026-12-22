@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  478
+ ],
+ "extern const V9X_ENGINE32_OPS v9x_engine32_wgpu;\n/* engines\\eng_wgpu.c, for d3d\\d3d_gen8.c: queue the batch at an aperture\n * offset (returns its fence, 0 when refused), and wait for everything\n * submitted (0 on timeout). */\nDWORD v9x_wgpu_submit(DWORD batch, DWORD bytes, DWORD classification);\nint v9x_wgpu_prepare_draw(void);\nDWORD v9x_wgpu_draw_slot(void);\nint v9x_wgpu_queue_draw(DWORD batch, DWORD bytes, DWORD classification);\nvoid v9x_wgpu_callback_enter(WORD id);\nvoid v9x_wgpu_callback_exit(WORD id, DWORD result);\nint v9x_wgpu_idle(void);\nint v9x_wgpu_present_idle(int wait);\n/* Write back and invalidate framebuffer bytes [start, end), and widen the\n * range the GPU has written, which eng_wgpu.c flushes once idle. */\nvoid v9x_wgpu_flush_fb(DWORD start, DWORD end);\nvoid v9x_wgpu_flush_texture(DWORD start, DWORD end);\nDWORD *v9x_wgpu_perf(void);\nDWORD *v9x_wgpu_diag(void);\nvoid v9x_d3d_gen8_reset_kernel_keys(void);\nvoid v9x_wgpu_note_written(DWORD start, DWORD end);\n",
+ [
+  479,
+  485
+ ],
+ "/* The wyseDOS channel's Gen8 Z buffers, Y-tiled likewise: eng_wgpu.c's\n * fill hands a depth destination to d3d\\d3d_gen8.c, 16-bit only. */\nint v9x_d3d_gen8_depth_fill(V9X_DD_SURFACE_LCL *surface, const LONG *rect,\n                            DWORD value, int wait);\nint v9x_d3d_gen8_color_fill(V9X_DD_SURFACE_LCL *surface, const LONG *rect,\n                            DWORD value, DWORD pixel_bytes, int wait);\n",
+ [
+  486,
+  921
+ ]
+]

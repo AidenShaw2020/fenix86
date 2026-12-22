@@ -1,0 +1,41 @@
+[
+ [
+  1,
+  5
+ ],
+ "/*\n * How many bytes this channel's owner has taken from memory but not yet\n * played.  See the count register read in i8257_read_chan().\n */\ntypedef int (*IsaDmaQueuedHandler)(void *opaque, int nchan);\n",
+ [
+  6,
+  15
+ ],
+ "    IsaDmaQueuedHandler queued_handler;\n",
+ [
+  16,
+  31
+ ],
+ "    /* Told about a transfer into guest memory so the instruction prefetch\n     * can be dropped; see i8257_dma_write_memory(). */\n    struct CPUI386 *cpu;\n",
+ [
+  32,
+  56
+ ],
+ "void i8257_diag_note_reader(uint32_t cs, uint32_t ip, uint32_t val);\n",
+ [
+  57,
+  62
+ ],
+ "void i8257_dma_set_queued_handler(IsaDma *obj, int nchan,\n                                  IsaDmaQueuedHandler queued_handler);\n",
+ [
+  63,
+  66
+ ],
+ "void i8257_dma_advance(IsaDma *obj, int nchan, int len);\nuint32_t i8257_dma_get_pos(IsaDma *obj, int nchan);\n",
+ [
+  67,
+  69
+ ],
+ "struct CPUI386;\nvoid i8257_set_cpu(I8257State *d, struct CPUI386 *cpu);\n",
+ [
+  69,
+  73
+ ]
+]

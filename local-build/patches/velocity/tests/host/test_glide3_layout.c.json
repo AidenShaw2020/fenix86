@@ -1,0 +1,74 @@
+[
+ [
+  1,
+  9
+ ],
+ "#include \"../../src/glide3/glide3_partial.h\"\n",
+ [
+  10,
+  212
+ ],
+ "static void test_partial_level_download(void)\n",
+ [
+  214,
+  214
+ ],
+ "    static V9X_GLIDE_TEXMEM mem;\n    static v9x_u8 bytes[4096];\n    v9x_u8 data[128];\n    v9x_u32 info[5];\n    v9x_u32 destination;\n    v9x_u32 state;\n    V9X_GLIDE_TEXINFO chain;\n    V9X_GLIDE_TEXINFO level;\n    unsigned int i;\n    v9x_u32 lod;\n    int record;\n",
+ [
+  212,
+  212
+ ],
+ "    v9x_glide_texmem_init(&mem, bytes, sizeof(bytes));\n    chain.small_lod = 7ul;\n    chain.large_lod = 5ul;\n    chain.aspect = V9X_GLIDE_ASPECT_1X1;\n    chain.format = V9X_GLIDE_TEXFMT_RGB_565;\n    record = v9x_glide_texmem_source(&mem, 64ul, 3ul, &chain, &state);\n    G3CHECK(record >= 0 && state == V9X_GLIDE_TEXMEM_NEW);\n    for (lod = 3ul; lod >= 1ul; --lod) {\n        for (i = 0u; i < sizeof(data); ++i) {\n            data[i] = (v9x_u8)(lod * 0x11ul);\n        }\n        G3CHECK(v9x_glide3_partial_level(64ul, lod, 3ul, 0ul,\n            V9X_GLIDE_TEXFMT_RGB_565, 3ul, 1ul, 0ul, (1ul << lod) - 1ul,\n            &destination, info));\n        level.small_lod = info[0];\n        level.large_lod = info[1];\n        level.aspect = info[2];\n        level.format = info[3];\n        G3CHECK(v9x_glide_texmem_download(&mem, destination, 3ul,\n                                         &level, data) != 0ul);\n",
+ [
+  27,
+  27
+ ],
+ "    G3CHECK(bytes[63] == 0u && bytes[64] == 0x33u && bytes[191] == 0x33u);\n    G3CHECK(bytes[192] == 0x22u && bytes[223] == 0x22u);\n    G3CHECK(bytes[224] == 0x11u && bytes[231] == 0x11u && bytes[232] == 0u);\n    G3CHECK(v9x_glide_texmem_source(&mem, 64ul, 3ul, &chain, &state) == record);\n    G3CHECK(state == V9X_GLIDE_TEXMEM_STALE);\n    G3CHECK(v9x_glide3_partial_level(64ul, 1ul, 3ul, 0ul,\n        V9X_GLIDE_TEXFMT_RGB_565, V9X_GLIDE_MIPMAPLEVELMASK_ODD,\n        1ul, 0ul, 1ul, &destination, info));\n    G3CHECK(destination == 192ul); /* omitted 4x4 even level */\n    G3CHECK(!v9x_glide3_partial_level(64ul, 2ul, 3ul, 0ul,\n        V9X_GLIDE_TEXFMT_RGB_565, V9X_GLIDE_MIPMAPLEVELMASK_ODD,\n        1ul, 0ul, 3ul, &destination, info));\n    G3CHECK(!v9x_glide3_partial_level(0xfffffff0ul, 3ul, 3ul, 0ul,\n        V9X_GLIDE_TEXFMT_RGB_565, 3ul, 1ul, 0ul, 7ul, &destination, info));\n    G3CHECK(!v9x_glide3_partial_level(64ul, 3ul, 3ul, 0ul,\n        V9X_GLIDE_TEXFMT_RGB_565, 3ul, 1ul, 1ul, 7ul, &destination, info));\n",
+ [
+  29,
+  30
+ ],
+ "static void test_packed_channel_range(void)\n",
+ [
+  32,
+  32
+ ],
+ [
+  46,
+  46
+ ],
+ "    v9x_u32 words[4];\n    v9x_u32 channel;\n",
+ [
+  48,
+  50
+ ],
+ "    G3CHECK(v9x_glide3_layout_set(&layout, V9X_GLIDE3_PARAM_PARGB,\n                                  0ul, 1ul));\n    for (channel = 0ul; channel < 256ul; ++channel) {\n        words[0] = (channel << 24) | ((255ul - channel) << 16) |\n                   ((channel ^ 0x55ul) << 8) | (channel ^ 0xAAul);\n        v9x_glide3_vertex_read(&layout, (const v9x_u8 *)words, out);\n        G3CHECK(out[V9X_GLIDE_VERTEX_A] == (float)channel);\n        G3CHECK(out[V9X_GLIDE_VERTEX_R] == (float)(255ul - channel));\n        G3CHECK(out[V9X_GLIDE_VERTEX_G] == (float)(channel ^ 0x55ul));\n        G3CHECK(out[V9X_GLIDE_VERTEX_B] == (float)(channel ^ 0xAAul));\n",
+ [
+  27,
+  27
+ ],
+ "    /* Explicit RGB and A still override the packed components. */\n    words[1] = 0x3F000000ul;\n    words[2] = 0x3F800000ul;\n    words[3] = 0x40000000ul;\n    G3CHECK(v9x_glide3_layout_set(&layout, V9X_GLIDE3_PARAM_RGB,\n                                  4ul, 1ul));\n    G3CHECK(v9x_glide3_layout_set(&layout, V9X_GLIDE3_PARAM_A,\n                                  8ul, 1ul));\n",
+ [
+  62,
+  62
+ ],
+ "    G3CHECK(out[V9X_GLIDE_VERTEX_R] == 0.5f);\n    G3CHECK(out[V9X_GLIDE_VERTEX_G] == 1.0f);\n    G3CHECK(out[V9X_GLIDE_VERTEX_B] == 2.0f);\n    G3CHECK(out[V9X_GLIDE_VERTEX_A] == 1.0f);\n",
+ [
+  74,
+  75
+ ],
+ [
+  213,
+  216
+ ],
+ "    test_packed_channel_range();\n",
+ [
+  217,
+  220
+ ],
+ "    test_partial_level_download();\n",
+ [
+  221,
+  222
+ ]
+]

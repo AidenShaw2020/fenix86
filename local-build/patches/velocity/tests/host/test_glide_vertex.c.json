@@ -1,0 +1,145 @@
+[
+ [
+  1,
+  10
+ ],
+ "#include \"../../src/glide/glide_lfb_lock.h\"\n",
+ [
+  11,
+  231
+ ],
+ "static void test_byte_boundaries(void)\n",
+ [
+  233,
+  233
+ ],
+ [
+  153,
+  153
+ ],
+ "    v9x_u32 expected;\n    union { v9x_u32 bits; float value; } edge;\n",
+ [
+  154,
+  154
+ ],
+ "    for (i = 0u; i < 256u; ++i) {\n        float value = (float)i;\n        expected = (v9x_u32)i * 0x01010101ul;\n        if (i > 0u && i < 255u) {\n            edge.value = value;\n            --edge.bits;\n            VCHECK(v9x_glide_argb_from_floats(edge.value, edge.value,\n                       edge.value, edge.value) == expected);\n            edge.bits += 2ul;\n            VCHECK(v9x_glide_argb_from_floats(edge.value, edge.value,\n                       edge.value, edge.value) == expected);\n",
+ [
+  502,
+  502
+ ],
+ "        VCHECK(v9x_glide_argb_from_floats(value, value, value, value) == expected);\n        if (i < 255u) {\n            edge.value = value + 0.5f;\n            --edge.bits;\n            VCHECK((v9x_glide_argb_from_floats(edge.value, 0, 0, 0) >> 24) == i);\n            ++edge.bits;\n            VCHECK((v9x_glide_argb_from_floats(edge.value, 0, 0, 0) >> 24) == i + 1u);\n            ++edge.bits;\n            VCHECK((v9x_glide_argb_from_floats(edge.value, 0, 0, 0) >> 24) == i + 1u);\n",
+ [
+  502,
+  502
+ ],
+ [
+  509,
+  509
+ ],
+ "    edge.bits = 0x7FC00000ul;\n#ifdef __WATCOMC__\n    /* Preserve the Watcom x87 clamp's existing unordered result. */\n    VCHECK(v9x_glide_argb_from_floats(edge.value, 0, 0, 0) == 0xFF000000ul);\n#else\n    VCHECK(v9x_glide_argb_from_floats(edge.value, 0, 0, 0) == 0ul);\n#endif\n    edge.bits = 0x7F800000ul;\n    VCHECK(v9x_glide_argb_from_floats(edge.value, 0, 0, 0) == 0xFF000000ul);\n    edge.bits = 0xFF800000ul;\n    VCHECK(v9x_glide_argb_from_floats(edge.value, 0, 0, 0) == 0ul);\n",
+ [
+  529,
+  530
+ ],
+ [
+  232,
+  354
+ ],
+ "static v9x_u32 fog_reference(const v9x_u8 *table, float w)\n",
+ [
+  356,
+  356
+ ],
+ "    unsigned int low = 0u;\n    unsigned int high = 63u;\n    unsigned int mid;\n    float a;\n    float b;\n    float amount;\n",
+ [
+  354,
+  354
+ ],
+ "    if (!(w > 1.0f)) { return table[0]; }\n    if (w >= v9x_glide_fog_index_to_w(63u)) { return table[63]; }\n    while (high - low > 1u) {\n        mid = (low + high) / 2u;\n        if (v9x_glide_fog_index_to_w(mid) < w) { low = mid; }\n        else { high = mid; }\n",
+ [
+  370,
+  370
+ ],
+ "    a = v9x_glide_fog_index_to_w(low);\n    b = v9x_glide_fog_index_to_w(high);\n    amount = (float)table[low] + (w-a)/(b-a)*((float)table[high]-(float)table[low]);\n    return v9x_glide_argb_from_floats(amount, 0, 0, 0) >> 24;\n",
+ [
+  353,
+  354
+ ],
+ "static void test_fog_brackets(void)\n",
+ [
+  356,
+  356
+ ],
+ "    v9x_u8 table[64];\n    union { float value; v9x_u32 bits; } sample;\n",
+ [
+  361,
+  361
+ ],
+ "    unsigned int j;\n    unsigned int pass;\n",
+ [
+  362,
+  362
+ ],
+ "    for (pass = 0u; pass < 3u; ++pass) {\n        for (i = 0u; i < 64u; ++i) {\n            table[i] = (v9x_u8)(pass == 0u ? i*4u :\n                                  (pass == 1u ? 255u-i*4u : (i*71u)&255u));\n",
+ [
+  502,
+  502
+ ],
+ "        for (i = 0u; i < 64u; ++i) {\n            sample.value = v9x_glide_fog_index_to_w(i);\n            --sample.bits;\n            for (j = 0u; j < 3u; ++j) {\n                VCHECK(v9x_glide_fog_amount(table, sample.value) ==\n                       fog_reference(table, sample.value));\n                ++sample.bits;\n            }\n",
+ [
+  502,
+  502
+ ],
+ "        for (i = 1u; i < 4096u; ++i) {\n            sample.value = (float)i * 13.03125f;\n            VCHECK(v9x_glide_fog_amount(table, sample.value) ==\n                   fog_reference(table, sample.value));\n",
+ [
+  502,
+  502
+ ],
+ [
+  509,
+  509
+ ],
+ [
+  529,
+  530
+ ],
+ [
+  355,
+  530
+ ],
+ "static void test_lfb_shared_lock(void)\n",
+ [
+  532,
+  532
+ ],
+ "    V9X_GLIDE_LFB_LOCK lock;\n    v9x_u32 read_info[5] = {20ul, 0x12340000ul, 1280ul, 0ul, 0ul};\n    v9x_u32 write_info[5] = {20ul, 0ul, 0ul, 0ul, 0ul};\n",
+ [
+  530,
+  530
+ ],
+ "    memset(&lock, 0, sizeof(lock));\n    v9x_glide_lfb_lock_save(&lock, 0ul, 1ul, read_info);\n    VCHECK(!v9x_glide_lfb_lock_share(&lock, 0ul, 1ul, 0xfful, 0ul, write_info));\n    VCHECK(!v9x_glide_lfb_lock_share(&lock, 1ul, 0ul, 0xfful, 0ul, write_info));\n    VCHECK(!v9x_glide_lfb_lock_share(&lock, 1ul, 1ul, 4ul, 0ul, write_info));\n    VCHECK(!v9x_glide_lfb_lock_share(&lock, 1ul, 1ul, 0xfful, 1ul, write_info));\n    VCHECK(v9x_glide_lfb_lock_share(&lock, 1ul, 1ul, 0xfful, 0ul, write_info));\n    VCHECK(memcmp(read_info, write_info, sizeof(read_info)) == 0);\n    VCHECK(v9x_glide_lfb_lock_release(&lock, 1ul, 1ul) == 1);\n    VCHECK(v9x_glide_lfb_lock_release(&lock, 1ul, 1ul) == 0);\n    VCHECK(v9x_glide_lfb_lock_release(&lock, 0ul, 0ul) == 0);\n    VCHECK(v9x_glide_lfb_lock_release(&lock, 0ul, 1ul) == 2);\n",
+ [
+  530,
+  530
+ ],
+ "    v9x_glide_lfb_lock_save(&lock, 1ul, 0ul, write_info);\n    VCHECK(v9x_glide_lfb_lock_share(&lock, 0x10ul, 0ul, 0xfful, 0ul, read_info));\n    VCHECK(v9x_glide_lfb_lock_release(&lock, 1ul, 0ul) == 1);\n    VCHECK(v9x_glide_lfb_lock_release(&lock, 0x10ul, 0ul) == 2);\n",
+ [
+  529,
+  538
+ ],
+ "    test_byte_boundaries();\n",
+ [
+  539,
+  542
+ ],
+ "    test_fog_brackets();\n",
+ [
+  543,
+  545
+ ],
+ "    test_lfb_shared_lock();\n",
+ [
+  546,
+  547
+ ]
+]

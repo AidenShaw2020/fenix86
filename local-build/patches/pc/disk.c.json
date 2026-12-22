@@ -1,0 +1,375 @@
+[
+ [
+  1,
+  5
+ ],
+ "#include \"floppy_geometry.h\"\n",
+ [
+  6,
+  10
+ ],
+ "#include \"blockdev.h\"\n#include \"image_media.h\"\n",
+ [
+  11,
+  21
+ ],
+ "    /* Where the sectors actually come from: this file, or a drive the host\n     * has.  Everything below the controllers goes through it. */\n    BlockDev dev;\n",
+ [
+  22,
+  35
+ ],
+ "    BlockDev dev;\n",
+ [
+  36,
+  36
+ ],
+ "    FSIZE_t usable_size;\n",
+ [
+  38,
+  77
+ ],
+ "static int (*ata_prepare)(int drive,int discard);\nstatic void (*ata_changed)(int drive);\nvoid disk_set_ata_callbacks(int (*prepare)(int,int),void (*changed)(int)) {\n    ata_prepare=prepare; ata_changed=changed;\n",
+ [
+  73,
+  73
+ ],
+ [
+  78,
+  79
+ ],
+ [
+  1,
+  1
+ ],
+ " * Three parameters, not two.\n *\n * disk.h declares this callback with a was_present flag and pc.c defines it\n * with one - only the pointer here was a parameter short, so what the\n * controller read as \"was there a disc before this one\" was whatever the\n * register happened to hold.  It decides whether the guest is given a unit\n * attention, which is what makes it re-read the table of contents.\n",
+ [
+  4,
+  4
+ ],
+ "static void (*disk_cdrom_change_cb)(int drive, const char *filename,\n                                    int was_present) = NULL;\nvoid disk_set_cdrom_change_callback(void (*cb)(int drive, const char *filename,\n                                               int was_present)) { disk_cdrom_change_cb = cb; }\n",
+ [
+  13,
+  13
+ ],
+ [
+  83,
+  123
+ ],
+ "static int detect_vhd(FIL *file, FSIZE_t size) {\n",
+ [
+  125,
+  141
+ ],
+ "/* The map is this file's to free; f_close() only forgets the pointer. */\nstatic void close_image(FIL *pf)\n",
+ [
+  66,
+  66
+ ],
+ "#if FF_USE_FASTSEEK\n    DWORD *tbl = pf->cltbl;\n    pf->cltbl = 0;\n    free(tbl);\n#endif\n    f_close(pf);\n",
+ [
+  61,
+  62
+ ],
+ "uint8_t ejectdisk(uint8_t drivenum, bool is_fdd) {\n    if ((is_fdd && drivenum>=2) || drivenum>=4) return 0;\n    FIL *current=is_fdd?&fdd[drivenum].fil:&ata[drivenum].fil;\n    if (!is_fdd && ata_prepare && ata_prepare(drivenum,0)<0) return 0;\n#ifdef WYSE_BUILD\n    if (current->obj.fs && current->image_volume &&\n        f_sync(current)!=FR_OK && image_media_live(current->image_volume-1)) return 0;\n#endif\n",
+ [
+  143,
+  143
+ ],
+ "        blk_unbind(&fdd[drivenum].dev);\n        close_image(&fdd[drivenum].fil);\n",
+ [
+  145,
+  154
+ ],
+ [
+  132,
+  133
+ ],
+ "    if (!is_fdd && drivenum < 4 && ata[drivenum].iscdrom && ata[drivenum].name) {\n",
+ [
+  158,
+  158
+ ],
+ "        blk_unbind(&ata[drivenum].dev);\n        close_image(&ata[drivenum].fil);\n",
+ [
+  160,
+  161
+ ],
+ [
+  168,
+  168
+ ],
+ "            disk_cdrom_change_cb(drivenum, NULL, 1);\n        if (ata_changed) ata_changed(drivenum);\n",
+ [
+  132,
+  133
+ ],
+ "    if (!is_fdd && drivenum < 4 && ata[drivenum].name) {\n",
+ [
+  173,
+  173
+ ],
+ "        blk_unbind(&ata[drivenum].dev);\n        close_image(&ata[drivenum].fil);\n",
+ [
+  175,
+  176
+ ],
+ "        hdcount--;\n        if (ata_changed) ata_changed(drivenum);\n",
+ [
+  171,
+  171
+ ],
+ [
+  325,
+  327
+ ],
+ [
+  1,
+  1
+ ],
+ " * Tell FatFs where the image's clusters are, once, instead of on every seek.\n *\n * f_lseek() walks the FAT chain from the start of the file whenever it is\n * asked to go backwards, and a disk image is gigabytes long.  Measured while\n * Tyrian loaded a level: 1760 seeks cost 3479 ms, against 508 ms for the\n * 880 KB those seeks were positioning for - seven times more time spent\n * finding the data than reading it.  The guest task is also the one that\n * refills the sound queue, so a stall that long empties it, and that is the\n * dropout heard during a load.\n *\n * A cluster link map turns the walk into a lookup in memory.  Fast seek asks\n * in return that the file not be extended while the map is attached, which a\n * fixed-size image never is.  If the map cannot be built the drive still\n * works, just as slowly as before.\n",
+ [
+  4,
+  4
+ ],
+ "static void enable_fast_seek(FIL *pf)\n",
+ [
+  54,
+  54
+ ],
+ "#if FF_USE_FASTSEEK\n    /* Two words per fragment plus a header.  A freshly written image is one\n     * fragment; this leaves room for a badly scattered one before asking. */\n    DWORD n = 256;\n    for (int attempt = 0; attempt < 2; attempt++) {\n        DWORD *tbl = malloc(n * sizeof *tbl);\n        if (!tbl) break;\n        tbl[0] = n;\n        pf->cltbl = tbl;\n        const FRESULT res = f_lseek(pf, CREATE_LINKMAP);\n        if (res == FR_OK) { f_lseek(pf, 0); return; }\n        /* On FR_NOT_ENOUGH_CORE the table's first word holds the size it\n         * wanted, so the second attempt is the last one needed. */\n        const DWORD needed = tbl[0];\n        pf->cltbl = 0;\n        free(tbl);\n        if (res != FR_NOT_ENOUGH_CORE || needed <= n) break;\n        n = needed;\n",
+ [
+  59,
+  59
+ ],
+ "    pf->cltbl = 0;\n#else\n    (void)pf;\n#endif\n",
+ [
+  61,
+  62
+ ],
+ [
+  1,
+  1
+ ],
+ " * The geometry a diskette of this size has.\n *\n * Pulled out of insertdisk() because it is needed twice: once when a drive is\n * given something to read, and again when a real drive reports that the\n * diskette in it has been swapped for another one.  The BIOS's CHS arithmetic\n * is done with these numbers, so a 720K diskette read as though it had\n * eighteen sectors to a track is read in the wrong places.\n",
+ [
+  4,
+  4
+ ],
+ "static void fdd_geometry_from_size(uint8_t drivenum, FSIZE_t size)\n",
+ [
+  54,
+  54
+ ],
+ "    FloppyGeometry geometry = floppy_image_geometry(size);\n    if (!geometry.cylinders)\n        geometry = (FloppyGeometry){80, 2, 18, 4};\n    fdd[drivenum].drive_type = geometry.drive_type;\n    fdd[drivenum].usable_size = size;\n    fdd[drivenum].cyls = geometry.cylinders;\n    fdd[drivenum].heads = geometry.heads;\n    fdd[drivenum].sects = geometry.sectors;\n",
+ [
+  61,
+  62
+ ],
+ [
+  188,
+  189
+ ],
+ "    /* Before anything is ejected below: a disc that replaces another one is\n     * what the guest has to be told about. */\n    const int cd_was_present = !is_fdd && is_cd\n                             && ata[drivenum].iscdrom && ata[drivenum].name != 0;\n",
+ [
+  190,
+  191
+ ],
+ "    if (image_media_path_source(pathname)>=0) {\n        if (strlen(pathname)>=sizeof(path)) return 0;\n        strcpy(path,pathname);\n    } else snprintf(path, sizeof(path), \"386/%s\", pathname);\n",
+ [
+  193,
+  193
+ ],
+ "    /* Circle normally exposes images read-only.  The explicit build option\n     * below is intentionally narrower than general SD write access: only the\n     * already-configured virtual image below 386/ can be opened for update. */\n#if defined(CIRCLE_BUILD) && !defined(CIRCLE_DISK_WRITE)\n    BYTE fmode = FA_READ;\n#else\n",
+ [
+  194,
+  195
+ ],
+ "#endif\n",
+ [
+  196,
+  196
+ ],
+ "    BlockDev *bd = is_fdd ? &fdd[drivenum].dev : &ata[drivenum].dev;\n",
+ [
+  193,
+  193
+ ],
+ "    /*\n     * A real drive rather than an image.\n     *\n     * \"usb:\" names a device the host has enumerated, optionally followed by\n     * the name it knows it by - \"usb:\" alone means the first USB floppy.\n     * Everything past this point is the same for both: the size decides the\n     * geometry, and the controllers above only ever see a block source.\n     */\n    const int native = !strcmp(pathname, \"host:emmc\");\n    const int from_host = native || strncmp(pathname, \"usb:\", 4) == 0;\n#ifdef FENIX86_BUILD\n    const FSIZE_t file_disk_limit = 2ULL << 40; /* Native backing uses 32-bit sector indices. */\n#else\n    const FSIZE_t file_disk_limit = 1023ULL * 255 * 63 * 512; /* Legacy image CHS limit. */\n#endif\n    FSIZE_t size;\n",
+ [
+  193,
+  193
+ ],
+ "    if (from_host) {\n        if (blk_present(bd) && !ejectdisk(drivenum,is_fdd)) return 0;\n        #ifdef WYSE_BUILD\n        int native_disk_bind(BlockDev *d);\n        if (native ? !native_disk_bind(bd) : !blk_bind_host(bd, pathname[4] ? pathname + 4 : \"ufd1\")) return 0;\n#else\n        if (native || !blk_bind_host(bd, pathname[4] ? pathname + 4 : \"ufd1\")) return 0;\n#endif\n        size = (FSIZE_t)blk_size(bd);\n        /*\n         * An empty drive is still a drive.  The geometry has to come from\n         * somewhere before there is a diskette to read it from, and 1.44 MB\n         * is what a USB floppy is; the guest then sees a drive that is not\n         * ready, which is exactly what a real one looks like.\n         */\n        if (size == 0 && is_fdd) size = 1474560;\n        if (is_fdd) fdd[drivenum].name = strdup(pathname);\n        else        ata[drivenum].name = strdup(pathname);\n    } else {\n    /* Validate and open the replacement before touching the working drive. */\n    FIL candidate;\n    memset(&candidate,0,sizeof(candidate));\n    FRESULT fres = f_open(&candidate,path,fmode);\n    int opened_readonly = (fmode == FA_READ);\n",
+ [
+  207,
+  208
+ ],
+ "        if (fmode != FA_READ) {\n            fres = f_open(&candidate,path,FA_READ);\n            opened_readonly = 1;\n",
+ [
+  279,
+  279
+ ],
+ [
+  255,
+  255
+ ],
+ [
+  212,
+  214
+ ],
+ "    FSIZE_t candidate_size=f_size(&candidate);\n    FSIZE_t candidate_usable=candidate_size;\n    if (!is_fdd && !is_cd && detect_vhd(&candidate,candidate_size)) candidate_usable-=512;\n    if (!candidate_size || candidate_size%512 ||\n        (is_fdd && (candidate_size<163840 || candidate_size>2949120)) ||\n        (!is_fdd && !is_cd && (candidate_usable < 368640 || candidate_usable > file_disk_limit))) {\n        f_close(&candidate); return 0;\n",
+ [
+  214,
+  214
+ ],
+ "    if (blk_present(bd) && !ejectdisk(drivenum,is_fdd)) {\n        f_close(&candidate); return 0;\n",
+ [
+  214,
+  214
+ ],
+ "    *pf=candidate;\n    enable_fast_seek(pf);\n    blk_bind_file(bd, pf, opened_readonly);\n    if(is_fdd) fdd[drivenum].name = strdup(pathname);\n    else ata[drivenum].name = strdup(pathname);\n    size = f_size(pf);\n",
+ [
+  214,
+  214
+ ],
+ [
+  223,
+  223
+ ],
+ "    /* A diskette in a drive is not a VHD, and has no footer to discount. */\n    int is_vhd = from_host ? 0 : detect_vhd(pf, size);\n    FSIZE_t usable_size = size;\n",
+ [
+  223,
+  223
+ ],
+ [
+  229,
+  239
+ ],
+ [
+  242,
+  245
+ ],
+ "        if (ata_changed) ata_changed(drivenum);\n",
+ [
+  246,
+  246
+ ],
+ "            disk_cdrom_change_cb(drivenum, path, cd_was_present);\n",
+ [
+  248,
+  250
+ ],
+ "    /* File images and host devices have platform-specific address limits. */\n    if (usable_size < (is_fdd?160ULL:360ULL) * 1024ULL ||\n        usable_size > (from_host ? (128ULL << 30) : file_disk_limit) ||\n        (usable_size & 511ULL)) {\n        if (from_host) blk_unbind(bd);\n        else           f_close(pf);\n        if (is_fdd) { free(fdd[drivenum].name); fdd[drivenum].name = 0; }\n        else        { free(ata[drivenum].name); ata[drivenum].name = 0; }\n",
+ [
+  254,
+  258
+ ],
+ [
+  177,
+  177
+ ],
+ "        /*\n         * Legacy BIOS CHS translation.\n         *\n         * The original HDD limit (0x1f782000 bytes) was exactly\n         * 1023 cylinders * 16 heads * 63 sectors * 512 bytes. Simply\n         * lifting that limit leaves large images reporting >1023 cylinders,\n         * which DOS FORMAT rejects as invalid device geometry.\n         *\n         * For larger disks expose the traditional translated geometry\n         * 255 heads / 63 sectors. A 7 GiB image becomes ~913 cylinders,\n         * comfortably inside the BIOS 10-bit cylinder limit. LBA28 still\n         * carries the full sector count through ATA IDENTIFY.\n         */\n        const FSIZE_t legacy_chs_limit =\n            1023ULL * 16ULL * 63ULL * 512ULL;\n",
+ [
+  260,
+  260
+ ],
+ "        heads = (usable_size > legacy_chs_limit) ? 255 : 16;\n",
+ [
+  234,
+  234
+ ],
+ "        // Keep MBR geometry detection only for legacy-sized images.\n        // Large images must keep stable 255/63 translation across reboots.\n        if (usable_size <= legacy_chs_limit) {\n            if (blk_pread(bd, 0, sectorbuffer, 512) == 512\n                && sectorbuffer[510] == 0x55 && sectorbuffer[511] == 0xAA) {\n                for (int p = 0; p < 4; p++) {\n                    uint8_t *pe = &sectorbuffer[0x1BE + p * 16];\n                    if (pe[4] == 0) continue;\n                    uint8_t end_h = pe[5];\n                    uint8_t end_s = pe[6] & 0x3F;\n                    if (end_s > 0 && end_h > 0) {\n                        heads = end_h + 1;\n                        sects = end_s;\n                    }\n",
+ [
+  277,
+  279
+ ],
+ [
+  234,
+  234
+ ],
+ "        uint64_t ncyls = usable_size / ((FSIZE_t)sects * heads * 512ULL);\n        cyls = (uint16_t)(ncyls > 16383 ? 16383 : ncyls);\n",
+ [
+  281,
+  287
+ ],
+ "        fdd_geometry_from_size(drivenum, usable_size);\n#if defined(CIRCLE_BUILD) && !defined(CIRCLE_DISK_WRITE)\n        fdd[drivenum].readonly = 1;\n#else\n",
+ [
+  316,
+  316
+ ],
+ "#endif\n        fdd[drivenum].readonly |= bd->readonly;\n",
+ [
+  320,
+  324
+ ],
+ "    if (!is_fdd && ata_changed) ata_changed(drivenum);\n",
+ [
+  325,
+  331
+ ],
+ [
+  1,
+  1
+ ],
+ " * A real drive has told the block layer that what is in it is a different\n * diskette.  Everything above reads it through the geometry held here, so\n * that has to follow the medium rather than stay at whatever was in the drive\n * when it was bound - and the controller is told, which is what the change\n * line on a real cable would have done.\n",
+ [
+  4,
+  4
+ ],
+ "void blk_host_media_changed(BlockDev *d)\n",
+ [
+  54,
+  54
+ ],
+ "    for (uint8_t i = 0; i < 2; i++) {\n        if (&fdd[i].dev != d) continue;\n",
+ [
+  50,
+  50
+ ],
+ "        fdd_geometry_from_size(i, (FSIZE_t)blk_size(d));\n",
+ [
+  152,
+  153
+ ],
+ "            disk_fdc_mediachange_cb(i);\n",
+ [
+  155,
+  156
+ ],
+ [
+  141,
+  141
+ ],
+ "    /*\n     * A disc in a real CD drive, changed the same way.  There is no geometry\n     * to work out - a CD is 2048 byte blocks and the controller asks the\n     * block layer how many - but the guest has to be told, or it goes on\n     * believing the table of contents it read from the disc before.  The\n     * drive stays bound whether or not there is a disc in it; the ATAPI\n     * emulation reads a size of zero as an empty drive.\n     */\n    for (uint8_t i = 0; i < 4; i++) {\n        if (&ata[i].dev != d || !ata[i].iscdrom) continue;\n",
+ [
+  141,
+  141
+ ],
+ [
+  168,
+  168
+ ],
+ "            disk_cdrom_change_cb(i, ata[i].name, 1);\n",
+ [
+  170,
+  171
+ ],
+ [
+  186,
+  187
+ ],
+ [
+  332,
+  364
+ ],
+ "BlockDev* fdd_get_dev(uint8_t drivenum) {\n    return drivenum < 2 ? &fdd[drivenum].dev : 0;\n",
+ [
+  363,
+  364
+ ],
+ "BlockDev* ata_get_dev(uint8_t drivenum) {\n    return drivenum < 4 ? &ata[drivenum].dev : 0;\n",
+ [
+  363,
+  399
+ ]
+]

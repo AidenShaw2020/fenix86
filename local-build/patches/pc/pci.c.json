@@ -1,0 +1,241 @@
+[
+ [
+  1,
+  32
+ ],
+ "#if defined(BUILD_ESP32)\n",
+ [
+  34,
+  77
+ ],
+ "    uint8_t reset_config[256];\n    bool reset_config_valid;\n",
+ [
+  78,
+  80
+ ],
+ "    uint8_t fixed_irq_plus_one;\n    uint64_t config_reads;\n    PCIConfigHook *config_hook;\n    void *config_hook_opaque;\n",
+ [
+  81,
+  84
+ ],
+ "#if defined(FENIX86_BUILD)\n    uint64_t mapping_generation;\n",
+ [
+  123,
+  123
+ ],
+ [
+  85,
+  90
+ ],
+ "uint8_t pci_device_get_config8(PCIDevice *d, uint8_t addr) { return d->config[addr]; }\nvoid pci_device_set_config_hook(PCIDevice *d, PCIConfigHook *hook, void *opaque) {\n    d->config_hook=hook; d->config_hook_opaque=opaque;\n",
+ [
+  97,
+  97
+ ],
+ "void pci_device_set_fixed_irq(PCIDevice *d, uint8_t irq) {\n    d->fixed_irq_plus_one=irq+1; d->config[0x3c]=irq;\n",
+ [
+  97,
+  98
+ ],
+ [
+  92,
+  180
+ ],
+ "    d->config_reads++;\n",
+ [
+  181,
+  243
+ ],
+ "#if defined(FENIX86_BUILD)\nuint64_t bare_pci_mapping_generation(const PCIBus *bus)\n",
+ [
+  245,
+  245
+ ],
+ "    return bus ? bus->mapping_generation : 0;\n",
+ [
+  242,
+  243
+ ],
+ "/* A direct-mapped display region must leave every other BAR on the\n * device path, even if software temporarily assigns overlapping ranges. */\nbool bare_pci_bar_is_exclusive(const PCIBus *bus, const PCIDevice *owner, unsigned bar,\n                                  uint32_t base, uint32_t size)\n",
+ [
+  245,
+  245
+ ],
+ "    const uint64_t end = (uint64_t)base + size;\n    if (!bus || !owner || owner->bus != bus || !size || bar >= PCI_ROM_SLOT)\n        return false;\n    const PCIIORegion *window = &owner->io_regions[bar];\n    if (!window->enabled || size > window->size || (window->type & PCI_ADDRESS_SPACE_IO) ||\n        base != (get_le32(&owner->config[0x10 + 4 * bar]) & ~(window->size - 1)))\n        return false;\n    for (unsigned slot = 0; slot < 256; ++slot) {\n        const PCIDevice *device = bus->device[slot];\n        if (!device)\n",
+ [
+  615,
+  615
+ ],
+ "        for (unsigned index = 0; index < PCI_NUM_REGIONS; ++index) {\n            const PCIIORegion *region = &device->io_regions[index];\n            if ((device == owner && index == bar) || !region->size || !region->enabled ||\n                (region->type & PCI_ADDRESS_SPACE_IO))\n                continue;\n            const unsigned offset = index == PCI_ROM_SLOT ? 0x30 : 0x10 + index * 4;\n            const uint32_t other = get_le32(&device->config[offset]) & ~(region->size - 1);\n            if (other < end && base < (uint64_t)other + region->size)\n                return false;\n",
+ [
+  623,
+  624
+ ],
+ "    return true;\n",
+ [
+  625,
+  625
+ ],
+ [
+  611,
+  611
+ ],
+ "bool bare_pci_vga_bar_is_exclusive(const PCIBus *bus, const PCIDevice *vga,\n                                  uint32_t base, uint32_t size)\n",
+ [
+  596,
+  596
+ ],
+ "    return bare_pci_bar_is_exclusive(bus, vga, 0, base, size);\n",
+ [
+  591,
+  592
+ ],
+ [
+  548,
+  549
+ ],
+ [
+  244,
+  251
+ ],
+ "#if defined(FENIX86_BUILD)\n    ++d->bus->mapping_generation;\n",
+ [
+  202,
+  202
+ ],
+ [
+  205,
+  205
+ ],
+ [
+  253,
+  262
+ ],
+ "            if (r->type & PCI_ADDRESS_SPACE_IO) {\n                new_enabled = (cmd & PCI_COMMAND_IO) != 0;\n",
+ [
+  266,
+  287
+ ],
+ "/* Seal board-supplied defaults after every device has been configured.\n * Guest reset must not retain the previous OS's BAR decodes while the\n * BIOS sizes BARs again. Device identities/capabilities belong to the board. */\nvoid pci_bus_save_reset_state(PCIBus *bus)\n",
+ [
+  291,
+  291
+ ],
+ "    if (!bus) return;\n    for (unsigned n = 0; n < 256; ++n) {\n        PCIDevice *d = bus->device[n];\n        if (!d) continue;\n        assert(!d->reset_config_valid);\n        memcpy(d->reset_config, d->config, sizeof(d->config));\n        d->reset_config_valid = true;\n",
+ [
+  285,
+  287
+ ],
+ "void pci_bus_reset(PCIBus *bus)\n",
+ [
+  291,
+  291
+ ],
+ "    if (!bus) return;\n    for (unsigned n = 0; n < 256; ++n) {\n        PCIDevice *d = bus->device[n];\n        if (!d || !d->reset_config_valid) continue;\n        /* Tear down live mappings before replacing their addresses. */\n        put_le16(d->config + PCI_COMMAND, 0);\n",
+ [
+  398,
+  398
+ ],
+ "        memcpy(d->config, d->reset_config, sizeof(d->config));\n",
+ [
+  398,
+  399
+ ],
+ "    memset(bus->irq_state, 0, sizeof(bus->irq_state));\n",
+ [
+  400,
+  401
+ ],
+ [
+  288,
+  317
+ ],
+ "    if ((d->config[0x0e] & 0x7f) == 0 &&\n        ((addr >= 0x10 && addr < 0x28) ||\n         (addr >= 0x30 && addr < 0x34))) {\n        uint32_t aligned = addr & ~3u;\n        unsigned shift = (addr & 3u) * 8;\n        uint32_t value = get_le32(d->config + aligned);\n        value = (value & ~(0xffu << shift)) | ((data & 0xffu) << shift);\n        pci_write_bar(d, aligned, value);\n",
+ [
+  321,
+  322
+ ],
+ [
+  317,
+  317
+ ],
+ "    /* This board wires dedicated virtual devices directly to a PIC input.\n     * Keep that resource visible even when a BIOS without a PIRQ router\n     * tries to replace Interrupt Line with zero during PCI enumeration. */\n    if(addr==PCI_INTERRUPT_LINE && d->fixed_irq_plus_one) return;\n",
+ [
+  317,
+  337
+ ],
+ "        case 0x2c ... 0x2f:\n",
+ [
+  338,
+  370
+ ],
+ "    if (can_write && addr >= 0x40 && d->config_hook)\n        d->config_hook(d->config_hook_opaque, addr);\n",
+ [
+  371,
+  459
+ ],
+ "uint64_t pci_device_get_config_reads(PCIDevice *d)\n",
+ [
+  462,
+  462
+ ],
+ "    return d ? d->config_reads : 0;\n",
+ [
+  458,
+  479
+ ],
+ "    PCIDevice *pci_dev;\n",
+ [
+  481,
+  486
+ ],
+ "bool i440fx_pam_write_enabled(I440FXState *s,uint32_t addr) {\n    if (!s || addr<0xc0000 || addr>=0x100000) return true;\n    unsigned reg,shift;\n    if (addr>=0xf0000) { reg=0x59;shift=4; }\n    else { unsigned block=(addr-0xc0000)>>14;reg=0x5a+block/2;shift=(block&1)*4; }\n    return (s->pci_dev->config[reg]>>(shift+1))&1;\n",
+ [
+  492,
+  492
+ ],
+ "void i440fx_pam_reset(I440FXState *s) {\n    if (!s) return;\n    memset(s->pci_dev->config+0x59,0,7);s->pci_dev->config[0x59]=0x30;\n",
+ [
+  492,
+  493
+ ],
+ [
+  487,
+  511
+ ],
+ "#if defined(WYSE_BUILD)\n        unsigned a=(s->config_reg&0xfc)|(size_log2==2?0:offset);\n        if ((s->config_reg&0xffffff00u)==0x80000000u && a<0x60 && a+(1u<<size_log2)>0x59) {\n            void wyse_cpu_pam_changed(void);wyse_cpu_pam_changed();\n",
+ [
+  511,
+  511
+ ],
+ [
+  548,
+  548
+ ],
+ [
+  546,
+  547
+ ],
+ [
+  549,
+  549
+ ],
+ [
+  515,
+  576
+ ],
+ "    /*\n     * The host bridge, at 00:00.0 where every PCI machine has one.\n     *\n     * Without it the slot was simply the first free one, and the VGA card\n     * took it - so bus 0 began with a display adapter.  Windows 95 did not\n     * accept that as a PCI machine: its detection left PCIBUS empty, the\n     * enumerator never loaded, and no PCI device - the display adapter\n     * included - was ever offered a driver.\n     *\n     * PAM0 starts at 0x30: the F segment is RAM, read and write.  That is\n     * what this machine has always been, and it is what SeaBIOS asks\n     * before shadowing.  Reading 0 there makes it assume the BIOS is not in\n     * RAM and jump to a copy of itself at 0xfffe0000, which nothing maps.\n     * The PAM registers are otherwise only stored; see rom_write_allowed()\n     * in i386.c for how the BIOS area is protected instead.\n     */\n    s->pci_dev = pci_register_device(b, \"i440FX\", 0, 0x8086, 0x1237, 0x02, 0x0600);\n    pci_device_set_config8(s->pci_dev, 0x59, 0x30);\n",
+ [
+  582,
+  586
+ ],
+ "#if defined(WYSE_BUILD)\n    PCIDevice *pm=pci_register_device(b,\"PIIX4 Power Management\",11,0x8086,0x7113,3,0x0680);\n    pci_device_set_config16(pm,0x04,1);\n    put_le32(pm->config+0x40,0x601);\n    /* The monitor already handles APMC/ACPI_ENABLE itself. Do not ask the\n     * guest BIOS to relocate an SMM handler into emulated VGA memory. */\n    put_le32(pm->config+0x58,1u<<25);\n    pci_device_set_config8(pm,0x80,1);\n    pci_device_set_config8(pm,0x3c,9);\n",
+ [
+  548,
+  549
+ ],
+ [
+  588,
+  625
+ ]
+]

@@ -1,0 +1,41 @@
+[
+ [
+  1,
+  2
+ ],
+ "## wyseDOS Windows 3D CPU policy notification\n",
+ [
+  2,
+  2
+ ],
+ "WGPU FEATURES at BAR0+3Ch advertises bit 0 for submit descriptor flag bit 0\n(USER_3D). Old monitors return zero and receive flags=0. The existing internal\n`v9x_wgpu_submit` and `v9x_wgpu_queue_draw` calls accept a classification\nargument; this adds no DLL export or R3D interface entry. The queue ORs its\nclassification until submitted or reset. FEATURES is probed once on the\nfirst classified submit in each process. Its 2D queue and smoke callers pass zero. Only\nthe accepted Gen8 R3D triangle batch caller passes USER_3D, covering Direct3D,\nGlide and OpenGL without marking GDI, capability queries or driver startup.\n",
+ [
+  2,
+  2
+ ],
+ "The monitor exposes accepted tagged-submit count at BAR0+40h. Its optional\nWindows 3D CPU setting uses a three-second activity lease, independently of DOS Voodoo2\ndisplay ownership. Rendering correctness never depends on CPU boost. Unknown\ndescriptor flags are rejected. No Windows helper executable or absolute disk\npath participates in this notification.\n",
+ [
+  2,
+  115
+ ],
+ "## Gen8 render-interface identity and scissor\n",
+ [
+  115,
+  115
+ ],
+ "`describe.engine = V9X_R3D_ABI_ENGINE_GEN8` identifies the Gen8 backend.\nThis adds a value to the existing field; neither structure sizes nor the\nrender-interface version change. Older HALs leave this backend's identity\nzero, so front ends retain their existing fallback with those HALs.\n",
+ [
+  115,
+  115
+ ],
+ "For this backend, Glide forwards the original half-open clip rectangle as\nthe render-interface scissor. It rejects empty or inverted rectangles before\nqueuing geometry. The HAL retains surface bounds checks, viewport clipping,\nresource validation and submission ordering. A changed device generation\ndisables this frontend shortcut until another device open establishes support.\n",
+ [
+  115,
+  115
+ ],
+ "Other backends retain the existing CPU clipper. No engine may interpret the\nGen8 identity as permission to omit its own validation or synchronization.\n",
+ [
+  115,
+  128
+ ]
+]

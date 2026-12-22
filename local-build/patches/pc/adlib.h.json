@@ -1,0 +1,40 @@
+[
+ [
+  1,
+  5
+ ],
+ "/*\n * A YMF262 (OPL3), synthesised by Nuked OPL3 on a core of its own.\n *\n * Core 0 decodes the ports, keeps the timers and the status register, and\n * queues every register write with the output sample it takes effect at.\n * Core 1 renders the chip into a stereo ring of output frames, applying\n * each queued write when its rendering reaches that sample, and the mixer,\n * also on core 1, drains the ring.\n */\n",
+ [
+  5,
+  5
+ ],
+ "/*\n * Output frames in the ring, and how far ahead of the mixer the synthesis\n * core renders.\n *\n * The lead is also the latency of every register write, and what keeps the\n * interval between two writes right: a write is stamped with the mixer's\n * position plus the lead, so two writes some samples apart in the guest land\n * that many samples apart in the output.  That is what register-0x40 sample\n * playback (Electro Body writes the total level at 8.5 kHz) depends on.\n */\n#ifndef ADLIB_RING_FRAMES\n#define ADLIB_RING_FRAMES   1024u   /* power of two */\n#endif\n#ifndef ADLIB_LEAD_SAMPLES\n#define ADLIB_LEAD_SAMPLES  768u\n#endif\n",
+ [
+  5,
+  5
+ ],
+ [
+  10,
+  14
+ ],
+ "/* Every register back to zero, as when the machine is switched on. */\nvoid adlib_power_on(AdlibState *s);\n",
+ [
+  17,
+  17
+ ],
+ "/* The mixer, core 0: the next stereo frame, and how many are ready. */\nvoid adlib_getframe(AdlibState *s, int *left, int *right);\nuint32_t adlib_ready(AdlibState *s);\n",
+ [
+  17,
+  17
+ ],
+ "/* The synthesis core: applies due writes and renders one batch; returns\n * nonzero if there was anything to do, zero before adlib_new() or when the\n * ring is as far ahead as it may go. */\nint adlib_synth_step(void);\n",
+ [
+  17,
+  17
+ ],
+ "#if ADLIB_OPL_LOG\n/* The guest's OPL register writes, timed: see opl_log() in adlib.c.  Each\n * entry is two words, microseconds since the start and port<<8|val. */\nvoid adlib_log_start(void);\nuint32_t adlib_log_take(const uint32_t **entries);\n#endif\n",
+ [
+  17,
+  18
+ ]
+]

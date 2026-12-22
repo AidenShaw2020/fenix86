@@ -1,0 +1,41 @@
+Velocity9x for Fenix86
+=====================
+This build is based on Velocity9x 0.44.0 and the wyseDOS Gen8 fork.
+The Fenix86 F86GCU driver exposes the virtual adapter to Windows 98.
+The host retains control of the physical GPU.
+
+Install only after Windows 98 is installed and booting with standard VGA.
+Keep a copy of the current display driver and a working DOS boot path.
+In Device Manager update the active display adapter, choose Have Disk and
+select VELOCITY9X.INF from this folder. Use 640x480 or 800x600 High Color
+(16-bit) for the tested rendering paths. Restart Windows normally.
+The original INSTALL.TXT, FIRSTBOOT.TXT and RECOVER.TXT are included too;
+their generic VBE/no-acceleration description predates this F86GCU fork.
+
+V9XHAL.DLL provides DirectDraw/Direct3D; V9XGL.DLL is the OpenGL ICD and
+is registered by the INF. GLIDE2X.DLL and GLIDE3X.DLL provide Windows Glide
+through the same render channel. A game's local DLL takes precedence over
+SYSTEM: back up that DLL and copy this build alongside the game if needed.
+Do not replace unrelated real 3dfx drivers on another machine.
+
+The INF copies GLIDE3X.DLL into Windows SYSTEM automatically.
+For Need for Speed III on any host, close the game and check
+DRIVERS\GLIDE3X under the game directory after each driver or game update.
+If it has GLIDE3X.DLL, back up that file before copying the CD version
+there from VELOCITY\GLIDE3X.DLL. If absent, use the system copy.
+Updating SYSTEM alone leaves an existing local copy active. Keep the
+game renderer VOODOO2A.DLL unchanged.
+
+Windows Glide and DOS Voodoo2 are separate rendering paths.
+
+Licensing and source
+--------------------
+LICENSE.TXT contains GPL version 3. Preserve NOTICES.TXT for incorporated
+third-party code/data. SRC.ZIP contains the corresponding modified source,
+build scripts and tests. HALSRC.ZIP supplies the Fenix86 HAL changes. SOURCE.TXT records the upstream repository and
+base commit. The Windows 98 DDK and Open Watcom must be obtained separately.
+No Windows installation, game assets, registration data or private test
+logs are included. SHA256.TXT identifies this package's actual files.
+
+This preview supports a subset of DirectDraw, Direct3D, Glide and OpenGL.
+See the Fenix86 documentation for tested configurations and limitations.

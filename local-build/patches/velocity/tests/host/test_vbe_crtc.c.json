@@ -1,0 +1,21 @@
+[
+ [
+  1,
+  14
+ ],
+ "#include \"velocity9x/vbe_dispi.h\"\n",
+ [
+  15,
+  183
+ ],
+ "    v9x_u16 line = 0u;\n",
+ [
+  181,
+  181
+ ],
+ "    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 16ul, 1280ul,\n        8388608ul, 614400ul, &line) == V9X_TRUE);\n    CRTCCHECK(line == 480u);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 16ul, 1280ul,\n        1228800ul, 614400ul, &line) == V9X_TRUE);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 16ul, 1280ul,\n        1228799ul, 614400ul, &line) == V9X_FALSE);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 16ul, 1280ul,\n        8388608ul, 614404ul, &line) == V9X_FALSE);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 16ul, 1276ul,\n        8388608ul, 0ul, &line) == V9X_FALSE);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 24ul, 1920ul,\n        8388608ul, 0ul, &line) == V9X_FALSE);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 16ul, 0ul,\n        8388608ul, 0ul, &line) == V9X_FALSE);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 0xfffffffful, 16ul, 1280ul,\n        0xfffffffful, 0ul, &line) == V9X_FALSE);\n    CRTCCHECK(v9x_vbe_dispi_start_line(640ul, 480ul, 16ul, 1280ul,\n        0xfffffffful, 83886080ul, &line) == V9X_FALSE);\n",
+ [
+  184,
+  189
+ ]
+]

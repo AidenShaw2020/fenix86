@@ -1,0 +1,5 @@
+Local build only. This experimental software is provided as is, without warranty to the extent permitted by law. Building, installing or running it can cause data loss or damage. Back up your data first.
+
+You assume the risks of your own actions. You are responsible for checking that you have permission to obtain, build, use and redistribute each component. Third-party terms still apply. The build downloads code and firmware and runs build scripts on your computer. Review the sources, patches and licenses before continuing. No permission to redistribute the resulting image is implied.
+
+To the fullest extent allowed by applicable law, the authors and contributors disclaim liability for loss or damage arising from use of this project. Nothing here excludes mandatory rights or liability that cannot lawfully be excluded, or alters any applicable license.

@@ -1,0 +1,38 @@
+[
+ [
+  1,
+  64
+ ],
+ "/* The MPU-401 writes start and stop voices on core 0 while midi_sample()\n * plays them out on core 1, which also retires the ones that have decayed:\n * both sides change the mask, so each change is atomic, and a voice is made\n * visible only after its fields are written. */\n#define SET_ACTIVE_VOICE(idx) __atomic_fetch_or(&active_voice_bitmask, 1U << (idx), __ATOMIC_RELEASE)\n#define CLEAR_ACTIVE_VOICE(idx) __atomic_fetch_and(&active_voice_bitmask, ~(1U << (idx)), __ATOMIC_RELEASE)\n#define IS_ACTIVE_VOICE(idx) ((__atomic_load_n(&active_voice_bitmask, __ATOMIC_ACQUIRE) & (1U << (idx))) != 0)\n",
+ [
+  64,
+  64
+ ],
+ [
+  69,
+  271
+ ],
+ "int16_t midi_sample(void) {\n    uint32_t active_voices = __atomic_load_n(&active_voice_bitmask, __ATOMIC_ACQUIRE);\n    if (__builtin_expect(!active_voices, 0)) return 0;\n",
+ [
+  270,
+  270
+ ],
+ [
+  275,
+  275
+ ],
+ [
+  277,
+  308
+ ],
+ "                            __atomic_fetch_and(&active_voice_bitmask, ~voice_bit, __ATOMIC_RELEASE);\n",
+ [
+  310,
+  459
+ ],
+ "                    __atomic_store_n(&active_voice_bitmask, 0, __ATOMIC_RELEASE);\n",
+ [
+  461,
+  507
+ ]
+]

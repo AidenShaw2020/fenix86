@@ -1,0 +1,77 @@
+# Build outputs
+efi/build/
+tools/installer/out/
+tools/pico-hid/build/
+*.o
+*.obj
+*.exe
+*.efi
+*.aml
+
+# Disk images, guest OS media and staging
+disks/386/*.img
+disks/386/*.iso
+disks/386/*.ima
+disks/386/*.orig
+disks/386/*.partial
+disks/386/poc-before-*
+disks/EFI/
+GAMES/
+3d mark/
+
+# Local development rig state, logs, captures and scratch files
+backups/
+disks/recovery/
+disks/FDDUSB/
+work/
+recordings/
+*game-findings*
+*gamefindings*
+*gamefindigs*
+tools/hdmi-live/
+tools/pico-hid/
+tools/pxe/
+tools/rig/
+last.txt
+ROADMAP.md
+Wyse3040_DOS_BareMetal_Design.md
+docs/2026-*.md
+docs/m0/
+/*.png
+/*.jpg
+
+# Python / editor
+.venv/
+.vscode/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Preserve the upstream DOS driver archive; local extracted copies are staging.
+drivers/dos/usbdos/*
+!drivers/dos/usbdos/usbdos.zip
+!drivers/dos/usbdos/README.md
+
+# Excluded third-party Windows USB driver archives must never be committed.
+drivers/windows9x/nusb/*.exe
+drivers/windows9x/nusb/*.zip
+
+# Machine-local notes and tools
+/LEDGER.md
+/.agents/
+/libiga64.so.2
+*.qcow2
+*.vhd
+*.vhdx
+*.img
+*.iso
+*.ima
+
+# Hosted test receipts and local artifacts
+/tests/parity/*.json
+/tests/parity/*/
+!/tests/parity/s3-mock-inc/
+*.pak
+*.PAK
+*.log

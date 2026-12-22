@@ -1,0 +1,323 @@
+[
+ "/*\n * The settings behind the on-screen menus.  See config_save.h.\n",
+ [
+  8,
+  10
+ ],
+ [
+  17,
+  17
+ ],
+ "#include \"cpu_profile.h\"\n",
+ [
+  12,
+  13
+ ],
+ "#include \"image_media.h\"\n",
+ [
+  14,
+  16
+ ],
+ [
+  18,
+  18
+ ],
+ "/* The same file the kernel reads at boot, on the same mount. */\n#define CONFIG_PATH \"SD:/386/config.ini\"\n",
+ [
+  18,
+  18
+ ],
+ "static PC *bound_pc;\nstatic bool changed;\nstatic bool restart_needed;\n",
+ [
+  18,
+  18
+ ],
+ "/* Defaults match what pc_new() sets up, so a machine with no [wyseDOS]\n * section in its ini behaves exactly as it did before there was a menu. */\nstatic int cfg_volume       = 16;\nstatic int cfg_mem_mb       = 8;\nstatic int cfg_vga_kb       = 4096;\nstatic int cfg_cpu_gen      = 4;\nstatic int cfg_fpu          = 0;\nstatic int cfg_pcspeaker    = 1;\nstatic int cfg_adlib        = 1;\n",
+ [
+  28,
+  28
+ ],
+ "static int cfg_mpu401       = 1;\nstatic int cfg_tandy        = 0;\nstatic int cfg_covox        = 1;\nstatic int cfg_dss          = 0;\nstatic int cfg_mouse        = 1;\nstatic int cfg_mouse_inv_y  = 0;\nstatic int cfg_mouse_speed  = 100;   /* percent */\nstatic int cfg_joystick     = 0;\nstatic int cfg_power_restore = POWER_RESTORE_ON;\nstatic int cfg_power_button  = 0;\nstatic int cfg_picture       = PICTURE_4_3;\nstatic int cfg_display_output = DISPLAY_AUTO;\nstatic int cfg_voodoo2       = 1;\nstatic int cfg_voodoo2_mem   = 12;\nstatic int cfg_wgpu_mb       = 64;\nstatic int cfg_wgpu_enabled  = 1;\n",
+ [
+  24,
+  24
+ ],
+ "/* The mixer: a level for each sound source and for the headphone output,\n * 0..16 with 16 as unity (for the headphones, the codec's full +12 dB). */\nstatic const char *const mix_keys[MIX_COUNT] = {\n    \"vol_pcspeaker\", \"vol_adlib\", \"vol_soundblaster\", \"vol_midi\", \"vol_tandy\", \"vol_covox\", \"vol_headphones\"\n};\nstatic int cfg_mix[MIX_COUNT] = { 16, 16, 16, 16, 16, 16, 16 };\n",
+ [
+  24,
+  24
+ ],
+ "/* Read by the audio mixer and the mouse handler on the host side. */\nint g_audio_volume = 16;\nint g_mix_level[MIX_COUNT] = { 16, 16, 16, 16, 16, 16, 16 };\nint g_mouse_invert_y = 0;\nint g_picture = PICTURE_4_3;\nint g_cpu_speed_mhz, g_cpu_speed_gen;   /* read by the host: 0 MHz = no limit */\nint g_mouse_speed = 100;\n",
+ [
+  24,
+  24
+ ],
+ "void config_bind_pc(PC *pc) { bound_pc = pc; }\n",
+ [
+  24,
+  24
+ ],
+ "static void apply_live(void)\n{\n    g_audio_volume = cfg_volume;\n    for (int i = 0; i < MIX_COUNT; i++) g_mix_level[i] = cfg_mix[i];\n    g_mouse_invert_y = cfg_mouse_inv_y;\n    g_picture = cfg_picture;\n    g_cpu_speed_mhz = config_get_speed_mhz();\n    g_cpu_speed_gen = cfg_cpu_gen;\n    g_mouse_speed = cfg_mouse_speed;\n    if (!bound_pc) return;\n    bound_pc->pcspk_enabled    = cfg_pcspeaker;\n    bound_pc->adlib_enabled    = cfg_adlib;\n    bound_pc->sb16_enabled     = cfg_soundblaster;\n    bound_pc->mpu401_enabled   = cfg_mpu401;\n    bound_pc->tandy_enabled    = cfg_tandy;\n    bound_pc->covox_enabled    = cfg_covox;\n    bound_pc->dss_enabled      = cfg_dss;\n    bound_pc->mouse_enabled    = cfg_mouse;\n    bound_pc->joystick_enabled = cfg_joystick;\n",
+ [
+  61,
+  62
+ ],
+ "void config_apply_all(void) { apply_live(); }\n",
+ [
+  62,
+  62
+ ],
+ "bool config_has_changes(void)   { return changed; }\nbool config_needs_restart(void) { return restart_needed; }\nvoid config_clear_changes(void) { changed = false; restart_needed = false; }\n",
+ [
+  62,
+  62
+ ],
+ "#define LIVE_SETTING(name, var)                       \\\n    int config_get_##name(void) { return var; }       \\\n    void config_set_##name(int v)                     \\\n    {                                                 \\\n        if (var == v) return;                         \\\n        var = v; changed = true; apply_live();        \\\n",
+ [
+  73,
+  73
+ ],
+ [
+  75,
+  75
+ ],
+ "LIVE_SETTING(volume,       cfg_volume)\nLIVE_SETTING(mix_pcspeaker,    cfg_mix[MIX_PCSPEAKER])\nLIVE_SETTING(mix_adlib,        cfg_mix[MIX_ADLIB])\nLIVE_SETTING(mix_soundblaster, cfg_mix[MIX_SOUNDBLASTER])\nLIVE_SETTING(mix_midi,         cfg_mix[MIX_MIDI])\nLIVE_SETTING(mix_tandy,        cfg_mix[MIX_TANDY])\nLIVE_SETTING(mix_covox,        cfg_mix[MIX_COVOX])\nLIVE_SETTING(mix_headphones,   cfg_mix[MIX_HEADPHONES])\nLIVE_SETTING(pcspeaker,    cfg_pcspeaker)\nLIVE_SETTING(adlib,        cfg_adlib)\nLIVE_SETTING(soundblaster, cfg_soundblaster)\nLIVE_SETTING(mpu401,       cfg_mpu401)\nLIVE_SETTING(tandy,        cfg_tandy)\nLIVE_SETTING(covox,        cfg_covox)\nLIVE_SETTING(dss,          cfg_dss)\nLIVE_SETTING(mouse,        cfg_mouse)\nLIVE_SETTING(mouse_invert_y, cfg_mouse_inv_y)\nLIVE_SETTING(mouse_speed,  cfg_mouse_speed)\nLIVE_SETTING(joystick,     cfg_joystick)\nLIVE_SETTING(power_restore, cfg_power_restore)\nLIVE_SETTING(power_button, cfg_power_button)\nLIVE_SETTING(picture,      cfg_picture)\n",
+ [
+  75,
+  75
+ ],
+ "int config_get_display_output(void) { return cfg_display_output; }\n",
+ [
+  75,
+  75
+ ],
+ "void config_set_display_output(int output)\n{\n    if (output < DISPLAY_AUTO || output > DISPLAY_MIRROR || output == cfg_display_output) return;\n    cfg_display_output = output;\n    changed = true;\n",
+ [
+  74,
+  75
+ ],
+ "/* The board is part of the machine: fitting it or changing its memory means\n * building the machine again. */\nstatic const int voodoo2_mem_options[] = { 8, 12 };\nstatic const int wgpu_mem_options[] = { 32, 64, 128 };\n",
+ [
+  75,
+  75
+ ],
+ "int config_get_wgpu(void) { return cfg_wgpu_enabled; }\nvoid config_set_wgpu(int enabled)\n{\n    enabled = enabled != 0;\n    if (cfg_wgpu_enabled == enabled) return;\n    cfg_wgpu_enabled = enabled; changed = true; restart_needed = true;\n",
+ [
+  74,
+  75
+ ],
+ "const int *config_wgpu_mem_options(int *count)\n{\n    *count = (int)(sizeof wgpu_mem_options / sizeof *wgpu_mem_options);\n    return wgpu_mem_options;\n",
+ [
+  74,
+  75
+ ],
+ "int config_get_wgpu_mem(void) { return cfg_wgpu_mb; }\nvoid config_set_wgpu_mem(int mb)\n{\n    if (mb != 32 && mb != 64 && mb != 128) return;\n    if (cfg_wgpu_mb == mb) return;\n    cfg_wgpu_mb = mb; changed = true; restart_needed = true;\n",
+ [
+  74,
+  75
+ ],
+ "void config_note_wgpu(int mb, int enabled)\n{\n    int valid = mb == 32 || mb == 64 || mb == 128;\n    cfg_wgpu_mb = valid ? mb : 64;\n    cfg_wgpu_enabled = valid && enabled;\n",
+ [
+  74,
+  75
+ ],
+ "const int *config_voodoo2_mem_options(int *count)\n{\n    *count = (int)(sizeof voodoo2_mem_options / sizeof *voodoo2_mem_options);\n    return voodoo2_mem_options;\n",
+ [
+  74,
+  75
+ ],
+ "int config_get_voodoo2(void) { return cfg_voodoo2; }\nvoid config_set_voodoo2(int fitted)\n{\n    if (cfg_voodoo2 == fitted) return;\n    cfg_voodoo2 = fitted; changed = true; restart_needed = true;\n",
+ [
+  74,
+  75
+ ],
+ "int config_get_voodoo2_mem(void) { return cfg_voodoo2_mem; }\nvoid config_set_voodoo2_mem(int mb)\n{\n    if (cfg_voodoo2_mem == mb) return;\n    cfg_voodoo2_mem = mb; changed = true; restart_needed = true;\n",
+ [
+  74,
+  75
+ ],
+ "void config_note_voodoo2(int fitted, int mem_mb)\n{\n    cfg_voodoo2 = fitted != 0;\n    if (mem_mb == 8 || mem_mb == 12) cfg_voodoo2_mem = mem_mb;\n",
+ [
+  74,
+  75
+ ],
+ "/* These two describe the machine rather than its devices, so they cannot\n * take effect until it is built again. */\nstatic const int mem_386[]  = { 1, 2, 4, 8, 16, 32, 64 };\nstatic const int mem_486[]  = { 4, 8, 16, 32, 64, 128 };\nstatic const int mem_586[]  = { 8, 16, 32, 64, 128, 256 };\n",
+ [
+  75,
+  75
+ ],
+ "const int *config_mem_options(int *count)\n{\n    switch (cfg_cpu_gen) {\n    case 3:  *count = (int)(sizeof mem_386 / sizeof *mem_386); return mem_386;\n    case 4:  *count = (int)(sizeof mem_486 / sizeof *mem_486); return mem_486;\n    default: *count = (int)(sizeof mem_586 / sizeof *mem_586); return mem_586;\n",
+ [
+  73,
+  75
+ ],
+ "/* Bring the size into what the new generation's boards could hold, keeping as\n * much of it as that allows. */\nstatic void clamp_mem_to_generation(void)\n{\n    int n = 0;\n    const int *opt = config_mem_options(&n);\n    if (cfg_mem_mb < opt[0]) { cfg_mem_mb = opt[0]; return; }\n    if (cfg_mem_mb > opt[n - 1]) { cfg_mem_mb = opt[n - 1]; return; }\n    for (int i = 0; i < n; i++) if (opt[i] == cfg_mem_mb) return;\n    for (int i = n - 1; i >= 0; i--) if (opt[i] < cfg_mem_mb) { cfg_mem_mb = opt[i]; return; }\n",
+ [
+  74,
+  75
+ ],
+ "int config_get_mem_size_mb(void) { return cfg_mem_mb; }\nvoid config_set_mem_size_mb(int mb)\n{\n    if (cfg_mem_mb == mb) return;\n    cfg_mem_mb = mb; changed = true; restart_needed = true;\n",
+ [
+  74,
+  75
+ ],
+ "/*\n * The video card's memory, in kilobytes.\n",
+ [
+  5,
+  5
+ ],
+ " * Powers of two only: the VESA bank register is masked with the size in\n * 64 KB banks less one, so anything else would send a bank's worth of writes\n * somewhere the card did not intend.  256 KB is what a real VGA had and is\n * enough for the standard modes; the larger sizes are what the VESA modes and\n * a second display page need, and Red Alert wanted more than a megabyte\n * before it would show anything at all.\n",
+ [
+  8,
+  8
+ ],
+ "static const int vga_kb_options[] = { 256, 512, 1024, 2048, 4096, 8192 };\n",
+ [
+  9,
+  9
+ ],
+ "const int *config_vga_mem_options(int *count)\n{\n    *count = (int)(sizeof vga_kb_options / sizeof *vga_kb_options);\n    return vga_kb_options;\n",
+ [
+  61,
+  62
+ ],
+ "int config_get_vga_mem_kb(void) { return cfg_vga_kb; }\nvoid config_set_vga_mem_kb(int kb)\n{\n    if (cfg_vga_kb == kb) return;\n    cfg_vga_kb = kb; changed = true; restart_needed = true;\n",
+ [
+  61,
+  62
+ ],
+ "/*\n * The processor's speed, in MHz of the chosen generation; 0 is as fast as\n * the host runs it. The Wyse runs guest code natively and far faster than\n * any of these parts, which some programs cannot take - Turbo Pascal's CRT\n * unit stops with \"Runtime error 200\" above about a Pentium 200 (Draci\n * historie) - and games written against a 386 or 486 run too fast. The host\n * holds the guest to the speed by letting it run only that share of the time\n * (see wyse_cpu_set_speed()). Not set in the ini: the generation's default.\n",
+ [
+  8,
+  8
+ ],
+ "static int cfg_speed = -1;\nstatic const int speed_386[] = { 16, 20, 25, 33, 40, 0 };\nstatic const int speed_486[] = { 25, 33, 50, 66, 75, 100, 120, 0 };\n/* Higher execution-rate profiles also serve NT guests. They do not select a\n * P6 model; VMX CPUID policy is separate. Rates remain approximate. */\nstatic const int speed_586[] = { 60, 75, 90, 100, 120, 133, 166, 200, 233, 266, 300, 333, 400, 0 };\nstatic const int speed_pentium_ii[] = { 233, 266, 300, 333, 350, 400, 450, 0 };\nstatic const int speed_pentium_iii[] = {\n    450, 500, 550, 600, 667, 733, 800, 866, 933, 1000, 1133, 1266, 1400, 0\n};\n",
+ [
+  9,
+  9
+ ],
+ "const int *config_speed_options(int *count)\n{\n    switch (cfg_cpu_gen) {\n    case 3:  *count = (int)(sizeof speed_386 / sizeof *speed_386); return speed_386;\n    case 4:  *count = (int)(sizeof speed_486 / sizeof *speed_486); return speed_486;\n    case PC_CPU_PENTIUM_II:\n        *count = (int)(sizeof speed_pentium_ii / sizeof *speed_pentium_ii);\n        return speed_pentium_ii;\n    case PC_CPU_PENTIUM_III:\n        *count = (int)(sizeof speed_pentium_iii / sizeof *speed_pentium_iii);\n        return speed_pentium_iii;\n    default: *count = (int)(sizeof speed_586 / sizeof *speed_586); return speed_586;\n",
+ [
+  73,
+  75
+ ],
+ "int config_get_speed_mhz(void) { return cfg_speed < 0 ? 0 : cfg_speed; }\nvoid config_set_speed_mhz(int mhz)\n{\n    if (cfg_speed == mhz) return;\n    cfg_speed = mhz; changed = true; apply_live();\n",
+ [
+  74,
+  76
+ ],
+ "void config_set_fpu(int enabled)\n{\n    if (cfg_fpu == enabled) return;\n    cfg_fpu = enabled; changed = true; restart_needed = true;\n",
+ [
+  74,
+  75
+ ],
+ [
+  68,
+  68
+ ],
+ "void config_set_cpu_gen(int gen)\n{\n    if (!pc_cpu_profile_valid(gen) || cfg_cpu_gen == gen) return;\n    cfg_cpu_gen = gen; changed = true; restart_needed = true;\n    /*\n     * Every Pentium has a floating-point unit.  There is no part to\n     * correspond to one without, and CPUID would then report a family of 5\n     * with its FPU bit clear - which software is entitled to treat as\n     * impossible, and would answer by using x87 instructions that this\n     * machine would quietly ignore.  A 486 is different: the SX really did\n     * ship without one, so that choice stays open.\n     */\n    if (gen >= 5) cfg_fpu = 1;\n    clamp_mem_to_generation();\n    /* A rate outside the new generation's profiles returns to its default. */\n    int n = 0;\n    const int *opt = config_speed_options(&n);\n    bool known = false;\n    for (int i = 0; i < n; i++) known |= opt[i] == cfg_speed;\n    if (!known) cfg_speed = -1;\n",
+ [
+  66,
+  67
+ ],
+ "void config_set_from_ini(const char *name, const char *value)\n{\n    const int v = atoi(value);\n    if      (!strcmp(name, \"volume\"))       cfg_volume = v < 0 ? 0 : v > 16 ? 16 : v;\n    else if (!strcmp(name, \"pcspeaker\"))    cfg_pcspeaker = v != 0;\n    else if (!strcmp(name, \"adlib\"))        cfg_adlib = v != 0;\n    else if (!strcmp(name, \"soundblaster\")) cfg_soundblaster = v != 0;\n    else if (!strcmp(name, \"mpu401\"))       cfg_mpu401 = v != 0;\n    else if (!strcmp(name, \"tandy\"))        cfg_tandy = v != 0;\n    else if (!strcmp(name, \"covox\"))        cfg_covox = v != 0;\n    else if (!strcmp(name, \"dss\"))          cfg_dss = v != 0;\n    else if (!strcmp(name, \"mouse\"))        cfg_mouse = v != 0;\n    else if (!strcmp(name, \"mouse_invert_y\")) cfg_mouse_inv_y = v != 0;\n    else if (!strcmp(name, \"mouse_speed\"))  cfg_mouse_speed = v < 25 ? 25 : v > 400 ? 400 : v;\n    else if (!strcmp(name, \"joystick\"))     cfg_joystick = v != 0;\n    else if (!strcmp(name, \"power_restore\")) cfg_power_restore = v < 0 || v > 2 ? POWER_RESTORE_ON : v;\n    else if (!strcmp(name, \"power_button\")) cfg_power_button = v != 0;\n    else if (!strcmp(name, \"speed\"))        cfg_speed = v < 0 ? -1 : v;\n    else if (!strcmp(name, \"picture\"))      cfg_picture = v < 0 || v > 2 ? PICTURE_4_3 : v;\n    else if (!strcmp(name, \"display_output\"))\n        cfg_display_output = v >= DISPLAY_AUTO && v <= DISPLAY_MIRROR ? v : DISPLAY_AUTO;\n    else\n        for (int i = 0; i < MIX_COUNT; i++)\n            if (!strcmp(name, mix_keys[i])) cfg_mix[i] = v < 0 ? 0 : v > 16 ? 16 : v;\n",
+ [
+  66,
+  67
+ ],
+ "/* The memory size and processor come from the [pc] section the kernel already\n * parses, so the menu starts from what the machine was actually built with\n * rather than from the defaults above. */\nvoid config_note_machine(int mem_mb, int cpu_gen)\n{\n    if (mem_mb > 0) cfg_mem_mb = mem_mb;\n    if (cpu_gen > 0) cfg_cpu_gen = cpu_gen;\n",
+ [
+  66,
+  67
+ ],
+ "void config_note_vga_mem(int kb)\n{\n    int n = 0;\n    const int *opt = config_vga_mem_options(&n);\n    /* Only a size the menu can also express, so that opening the menu and\n     * leaving it without touching anything cannot quietly change the\n     * machine. */\n    for (int i = 0; i < n; i++)\n        if (opt[i] == kb) { cfg_vga_kb = kb; return; }\n",
+ [
+  66,
+  67
+ ],
+ "void config_note_fpu(int fpu) { cfg_fpu = fpu != 0; }\n",
+ [
+  67,
+  67
+ ],
+ "/* ------------------------------------------------------------------------ */\n/* Writing it back                                                           */\n/* ------------------------------------------------------------------------ */\n",
+ [
+  67,
+  67
+ ],
+ "static bool put(FIL *fp, const char *line)\n{\n    UINT bw = 0;\n    const UINT n = (UINT)strlen(line);\n    return f_write(fp, line, n, &bw) == FR_OK && bw == n;\n",
+ [
+  66,
+  67
+ ],
+ "static bool putf(FIL *fp, const char *key, int value)\n{\n    char line[64];\n    snprintf(line, sizeof line, \"%s=%d\\n\", key, value);\n    return put(fp, line);\n",
+ [
+  66,
+  67
+ ],
+ "/*\n * The file is rewritten whole rather than edited, because there is no reader\n * here that could preserve what it does not understand.  Everything the\n * kernel parses is written back, so a save never loses the machine's\n * definition - that was the failure mode worth designing against.\n",
+ [
+  8,
+  8
+ ],
+ "__attribute__((weak)) const char *config_platform_lines(void) { return \"\"; }\n",
+ [
+  9,
+  9
+ ],
+ "static bool write_config(void)\n{\n",
+ [
+  266,
+  266
+ ],
+ "    char line[128];\n",
+ [
+  269,
+  269
+ ],
+ "    if (f_open(&fp, CONFIG_PATH, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)\n        return false;\n",
+ [
+  269,
+  269
+ ],
+ "    bool ok = true;\n    ok &= put(&fp, \"; Written by the on-screen settings menu.\\n\\n[pc]\\n\");\n    snprintf(line, sizeof line, \"mem=%dM\\n\", cfg_mem_mb);\n    ok &= put(&fp, line);\n    snprintf(line, sizeof line, \"vga_mem=%dK\\n\", cfg_vga_kb);\n    ok &= put(&fp, line);\n    ok &= putf(&fp, \"cpu\", cfg_cpu_gen);\n    ok &= putf(&fp, \"fpu\", cfg_fpu);\n    ok &= putf(&fp, \"voodoo2\", cfg_voodoo2);\n    ok &= putf(&fp, \"voodoo2_mem\", cfg_voodoo2_mem);\n    ok &= putf(&fp, \"wgpu\", cfg_wgpu_mb);\n    ok &= putf(&fp, \"wgpu_enabled\", cfg_wgpu_enabled);\n    ok &= put(&fp, \"bios=bios.bin\\n\");\n    ok &= put(&fp, \"vga_bios=vgabios.bin\\n\");\n",
+ [
+  269,
+  269
+ ],
+ "    ok &= put(&fp, \"\\n; Disk images\\n\");\n",
+ [
+  295,
+  295
+ ],
+ "        const char *f = fdd_get_filename(i);\n        if (f && f[0] && image_media_path_source(f)<0) {\n            snprintf(line, sizeof line, \"fd%c=%s\\n\", 'a' + i, f);\n            ok &= put(&fp, line);\n",
+ [
+  300,
+  302
+ ],
+ "        const char *f = ata_get_filename(i);\n        if (f && f[0] && image_media_path_source(f)<0) {\n            snprintf(line, sizeof line, \"%s%c=%s\\n\",\n                     ata_is_cdrom(i) ? \"cd\" : \"hd\", 'a' + i, f);\n            ok &= put(&fp, line);\n",
+ [
+  300,
+  301
+ ],
+ [
+  292,
+  292
+ ],
+ "    /* Keys only the platform knows (wyseDOS: timezone, devctl), so a save\n     * from the menu keeps them. */\n    ok &= put(&fp, config_platform_lines());\n    ok &= put(&fp, \"\\n[wyseDOS]\\n\");\n    ok &= putf(&fp, \"volume\", cfg_volume);\n    for (int i = 0; i < MIX_COUNT; i++) ok &= putf(&fp, mix_keys[i], cfg_mix[i]);\n    ok &= putf(&fp, \"pcspeaker\", cfg_pcspeaker);\n    ok &= putf(&fp, \"adlib\", cfg_adlib);\n    ok &= putf(&fp, \"soundblaster\", cfg_soundblaster);\n    ok &= putf(&fp, \"mpu401\", cfg_mpu401);\n    ok &= putf(&fp, \"tandy\", cfg_tandy);\n    ok &= putf(&fp, \"covox\", cfg_covox);\n    ok &= putf(&fp, \"dss\", cfg_dss);\n    ok &= putf(&fp, \"mouse\", cfg_mouse);\n    ok &= putf(&fp, \"mouse_invert_y\", cfg_mouse_inv_y);\n    ok &= putf(&fp, \"mouse_speed\", cfg_mouse_speed);\n    ok &= putf(&fp, \"joystick\", cfg_joystick);\n    ok &= putf(&fp, \"power_restore\", cfg_power_restore);\n    ok &= putf(&fp, \"power_button\", cfg_power_button);\n    ok &= putf(&fp, \"picture\", cfg_picture);\n    ok &= putf(&fp, \"display_output\", cfg_display_output);\n    if (cfg_speed >= 0) ok &= putf(&fp, \"speed\", cfg_speed);\n",
+ [
+  292,
+  292
+ ],
+ "    return f_close(&fp) == FR_OK && ok;\n",
+ [
+  263,
+  264
+ ],
+ "bool config_save_all(void)\n{\n    const bool ok = write_config();\n    if (ok) changed = false;\n    return ok;\n",
+ [
+  263,
+  264
+ ],
+ "bool config_save_disks(void) { return write_config(); }\n"
+]

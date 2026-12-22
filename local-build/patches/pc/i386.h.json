@@ -1,0 +1,158 @@
+[
+ [
+  1,
+  37
+ ],
+ "\tint (*io_read_string)(void *, int, uint8_t *, int, int);\n\tint (*io_write_string)(void *, int, uint8_t *, int, int);\n",
+ [
+  40,
+  54
+ ],
+ "\t/*\n\t * Whether the access is refused, for each privilege and direction:\n\t * index [(cpl > 0) << 1 | (rwm > 1)].\n\t *\n\t * Held here rather than as a pointer into the permission table.  A\n\t * pointer means two dependent loads to answer one question, and this\n\t * is on the path every operand in guest memory takes - thirty-nine\n\t * million times every ten seconds on Tyrian.\n\t */\n\tu8 deny[4];\n",
+ [
+  56,
+  62
+ ],
+ "/* How a deferred flag result is to be interpreted.  Here rather than in\n * i386.c because the translator writes the same fields. */\n/* lazy flags */\nenum {\n\tCC_ADC, CC_ADD,\tCC_SBB, CC_SUB,\n\tCC_NEG8, CC_NEG16, CC_NEG32,\n\tCC_DEC8, CC_DEC16, CC_DEC32,\n\tCC_INC8, CC_INC16, CC_INC32,\n\tCC_IMUL8, CC_IMUL16, CC_IMUL32,\tCC_MUL8, CC_MUL16, CC_MUL32,\n\tCC_SAR, CC_SHL, CC_SHR,\n\tCC_SHLD, CC_SHRD, CC_BSF, CC_BSR,\n\tCC_AND, CC_OR, CC_XOR,\n",
+ [
+  57,
+  58
+ ],
+ "/* Which entry of seg[] is which.  Here rather than in i386.c because the\n * translator indexes the same array. */\nenum {\n\tSEG_ES = 0,\n\tSEG_CS,\n\tSEG_SS,\n\tSEG_DS,\n\tSEG_FS,\n\tSEG_GS,\n\tSEG_LDT,\n\tSEG_TR,\n",
+ [
+  57,
+  58
+ ],
+ [
+  63,
+  79
+ ],
+ "\t/* Halted in the BIOS with interrupts off: the APM \"power off\" path,\n\t * after which nothing but a reset runs again.  See HLT in i386.c. */\n\tbool power_off;\n",
+ [
+  80,
+  87
+ ],
+ "\t\t/*\n\t\t * The offsets this segment will actually accept, worked out\n\t\t * when it is loaded so the check on every access is two\n\t\t * comparisons rather than a reading of the type bits.\n\t\t *\n\t\t * For an ordinary segment that is 0..limit.  For an\n\t\t * expand-down one - a stack that grows downwards - the valid\n\t\t * range is the other side of the limit, so lo is limit+1 and\n\t\t * hi is the top the B bit allows.  Where no check applies\n\t\t * (real mode, virtual-8086) the pair is opened wide, which\n\t\t * keeps those modes exactly as they were.  A null selector\n\t\t * gets lo above hi, so every access through it fails.\n\t\t */\n\t\tuword lo, hi;\n",
+ [
+  88,
+  119
+ ],
+ "\t/* The same line by physical address, so a write can be told to land in\n\t * it whatever linear address the writer used.  See store8(). */\n\tu32 prefetch_pbase;\n\t/* Instruction prefetch line.  32 bytes, not 16: the RP2350's XIP cache\n\t * line is 32 bytes, so a wider fill costs the same one miss into PSRAM\n\t * and halves how often peek8_slow() has to refill. */\n\tu8  prefetch[32] __attribute__((aligned(4)));\n",
+ [
+  121,
+  127
+ ],
+ "\t/*\n\t * One port answered without going through the dispatch.\n\t *\n\t * A game waiting for the frame reads 0x3DA and nothing else, and that\n\t * is one guest instruction in six.  The general path is an indirect\n\t * call into pc.c, a wrapper, and a test for this very port before the\n\t * switch; naming it here leaves the call and drops the rest.\n\t */\n\tint io_fast_port;\n\tu8 (*io_fast_fn)(void *);\n\tvoid *io_fast_arg;\n",
+ [
+  127,
+  140
+ ],
+ [
+  142,
+  142
+ ],
+ "\t/*\n\t * Native-JIT block linking accounting.  Generated code that jumps\n\t * straight back into its own body instead of returning to the C\n\t * dispatcher has to carry the retired-instruction count and the\n\t * dispatcher's step budget somewhere; there is no spare ARM register\n\t * once the eight guest GPRs, the CPU pointer, the budget/next-IP\n\t * carrier and the memory-guard scratch are allocated, so both live\n\t * here and are addressed off r12.\n\t *\n\t * njl_acc is cleared and njl_limit is set by nj_exec_loop() before\n\t * every native entry; only self-linking blocks read or write them.\n\t */\n\tu32 njl_acc;\n\tu32 njl_limit;\n\t/* Instruction index inside the block that the last native link\n\t * jumped to, so an exit stub's static position still yields the\n\t * number actually retired. */\n\tu32 njl_pos;\n",
+ [
+  142,
+  142
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\n\t/*\n\t * The Wyse port runs the guest on the real CPU under VT-x and uses this\n\t * interpreter only for stretches of code that touch emulated memory\n\t * (the VGA window) or need emulating otherwise.  While burst is set,\n\t * every instruction boundary asks whether the stretch should end; see\n\t * wyse_burst_stop() in i386.c.\n\t */\n\tint burst;              /* instructions executed in this burst */\n\tint burst_quiet;        /* consecutive instructions without emulated memory */\n\tint burst_quiet_max;    /* end the burst after this many */\n\tu32 burst_mmio;         /* bumped by the emulated memory callbacks */\n\tu32 burst_mmio_seen;\n#if defined(FENIX86_BUILD)\n\tunsigned device_repeat_limit;\n",
+ [
+  72,
+  72
+ ],
+ [
+  72,
+  72
+ ],
+ "#ifdef FENIX86_BUILD\n    uword vga_rom_size;\n",
+ [
+  72,
+  72
+ ],
+ [
+  57,
+  58
+ ],
+ [
+  143,
+  144
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\n/* Guest CPU state as VT-x holds it; segment access rights in VMCS format\n * (bit 16 = unusable). */\n",
+ [
+  27,
+  27
+ ],
+ "\tu32 gpr[8];\n\tu32 eip, eflags;\n\tstruct { u16 sel; u32 base, limit, ar; } seg[8];   /* ES CS SS DS FS GS LDTR TR */\n\tu32 gdt_base, gdt_limit, idt_base, idt_limit;\n\tu32 cr0, cr2, cr3, cr4;\n\tbool halted;\n} WyseCpuState;\n",
+ [
+  30,
+  30
+ ],
+ "void cpui386_import_state(CPUI386 *cpu, const WyseCpuState *s);\nvoid cpui386_export_state(CPUI386 *cpu, WyseCpuState *s);\n#if defined(FENIX86_BUILD)\n/* A nonzero repeat limit applies to a single step. */\nunsigned cpui386_step_device(CPUI386 *cpu, bool vga_burst, unsigned repeat_limit);\n",
+ [
+  70,
+  70
+ ],
+ "/* Run instructions until the burst should end (or max); returns how many ran. */\nint cpui386_burst(CPUI386 *cpu, int max, int quiet_max);\n",
+ [
+  72,
+  72
+ ],
+ "/* Deliver an interrupt or exception at the current instruction. False means\n * the CPU could not deliver it or the resulting double fault. */\nbool cpui386_deliver(CPUI386 *cpu, int no, bool pusherr, uint32_t err, int ext);\n",
+ [
+  72,
+  72
+ ],
+ [
+  80,
+  80
+ ],
+ [
+  59,
+  59
+ ],
+ " * The exceptions the guest took, for a fault that cannot be reproduced on\n * demand.  cpu_exclog_report() writes one kept entry, oldest first, and\n * returns 0 once the ring runs out; cpu_exc_hist_report() writes the totals,\n * page faults included - those are counted but not kept.  See i386.c.\n",
+ [
+  62,
+  62
+ ],
+ "#define CPU_EXCLOG_N 64\nint cpu_exclog_report(int idx, char *out, int cap);\nint cpu_exc_hist_report(char *out, int cap);\n/* The first #UD of the run, kept apart from the ring so it cannot be lost. */\nint cpu_exc_first_ud_report(char *out, int cap);\n/* What a segment limit check would have refused, had this emulator made one. */\nint cpu_seg_limit_report(char *out, int cap);\nint cpu_seg_ref_line(int idx, char *out, int cap);\nint cpu_seg_clr_line(int idx, char *out, int cap);\nint cpu_v86_entry_line(int idx, char *out, int cap);\nint cpu_gate_line(int idx, char *out, int cap);\nint cpu_pc_line(int idx, char *out, int cap);\n/* Changes of code segment and of CR0.PE; empty unless CPU_XFER_TRACE. */\nint cpu_xfer_line(int idx, char *out, int cap);\n/* Empty the ring and let it fill again; see i386.c. */\nvoid cpu_exclog_rearm(void);\nvoid cpu_exclog_freeze(void);\n",
+ [
+  58,
+  58
+ ],
+ [
+  145,
+  147
+ ],
+ "/* Drop the instruction prefetch; for writers that bypass the store path. */\nvoid cpu_prefetch_invalidate(CPUI386 *cpu);\n",
+ [
+  59,
+  59
+ ],
+ " * A watch on four bytes of guest memory, for finding who overwrites them.\n * Built only with CPU_STACK_WATCH; see i386.c.  The bus hook is for writers\n * that do not go through the CPU's store path (DMA); tag says which.\n",
+ [
+  62,
+  62
+ ],
+ "#if defined(CPU_STACK_WATCH)\nvoid cpu_watch_bus_write(CPUI386 *cpu, uint32_t addr, uint32_t len, uint32_t tag);\nint cpu_watch_line(int idx, char *out, int cap);\n",
+ [
+  70,
+  70
+ ],
+ "#define cpu_watch_bus_write(cpu, addr, len, tag) ((void)0)\n",
+ [
+  72,
+  72
+ ],
+ "void cpui386_set_gen(CPUI386 *cpu, int gen);\n#if defined(CIRCLE_PC_STATS)\nextern uint32_t g_opcode_hist[256];\nextern uint64_t g_io_perm_cycles, g_io_read_cycles;\nextern uint32_t g_io_count;\n/* The half-dozen guest addresses the sampler saw most, newest window first;\n * writes at most len bytes and returns how many. */\nint i386_hot_report(char *out, int len);\n/* Bitmask of 32-byte blocks captured around the hottest address.  Missing\n * blocks must not be presented as guest code. */\nint i386_hot_code(uint32_t *base, const uint8_t **bytes);\n",
+ [
+  72,
+  72
+ ],
+ "void cpui386_set_fpu(CPUI386 *cpu, int enabled);\nvoid cpui386_set_mem_size(CPUI386 *cpu, long size);\n",
+ [
+  148,
+  221
+ ]
+]

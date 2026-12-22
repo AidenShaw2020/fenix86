@@ -1,0 +1,167 @@
+[
+ [
+  1,
+  1
+ ],
+ "/  FatFs - Generic FAT Filesystem module  R0.15                               /\n",
+ [
+  3,
+  4
+ ],
+ "/ Copyright (C) 2022, ChaN, all right reserved.\n",
+ [
+  4,
+  4
+ ],
+ [
+  7,
+  22
+ ],
+ "#define FF_DEFINED\t80286\t/* Revision ID */\n",
+ [
+  24,
+  37
+ ],
+ "#if defined(_WIN32) && !defined(FF_NO_WINDOWS_H)\t/* Windows VC++ (for development only); wyseDOS: off */\n",
+ [
+  39,
+  133
+ ],
+ "\tBYTE\tpdrv;\t\t\t/* Volume hosting physical drive */\n\tBYTE\tldrv;\t\t\t/* Logical drive number (used only when FF_FS_REENTRANT) */\n",
+ [
+  135,
+  135
+ ],
+ "\tBYTE\twflag;\t\t\t/* win[] status (b0:dirty) */\n\tBYTE\tfsi_flag;\t\t/* FSINFO status (b7:disabled, b0:dirty) */\n",
+ [
+  138,
+  149
+ ],
+ [
+  153,
+  165
+ ],
+ "\tDWORD\tfsize;\t\t\t/* Number of sectors per FAT */\n",
+ [
+  167,
+  168
+ ],
+ "\tLBA_t\tdirbase;\t\t/* Root directory base sector (FAT12/16) or cluster (FAT32/exFAT) */\n",
+ [
+  170,
+  183
+ ],
+ "\tWORD\tid;\t\t\t\t/* Hosting volume's mount ID */\n",
+ [
+  185,
+  252
+ ],
+ "\tTCHAR\taltname[FF_SFN_BUF + 1];/* Alternative file name */\n",
+ [
+  254,
+  300
+ ],
+ [
+  300,
+  301
+ ],
+ "/* FatFs Module Application Interface                           */\n",
+ [
+  301,
+  301
+ ],
+ [
+  303,
+  338
+ ],
+ "/* Some API fucntions are implemented as macro */\n",
+ [
+  338,
+  351
+ ],
+ "/* Additional Functions                                         */\n",
+ [
+  351,
+  351
+ ],
+ [
+  353,
+  353
+ ],
+ "/* RTC function (provided by user) */\n",
+ [
+  355,
+  355
+ ],
+ "DWORD get_fattime (void);\t/* Get current time */\n",
+ [
+  357,
+  358
+ ],
+ [
+  358,
+  358
+ ],
+ "/* LFN support functions (defined in ffunicode.c) */\n",
+ [
+  358,
+  358
+ ],
+ "#if FF_USE_LFN >= 1\n",
+ [
+  361,
+  364
+ ],
+ [
+  369,
+  369
+ ],
+ [
+  369,
+  369
+ ],
+ "/* O/S dependent functions (samples available in ffsystem.c) */\n",
+ [
+  369,
+  369
+ ],
+ "#if FF_USE_LFN == 3\t\t/* Dynamic memory allocation */\nvoid* ff_memalloc (UINT msize);\t\t/* Allocate memory block */\nvoid ff_memfree (void* mblock);\t\t/* Free memory block */\n",
+ [
+  368,
+  368
+ ],
+ "#if FF_FS_REENTRANT\t/* Sync functions */\nint ff_mutex_create (int vol);\t\t/* Create a sync object */\nvoid ff_mutex_delete (int vol);\t\t/* Delete a sync object */\nint ff_mutex_take (int vol);\t\t/* Lock sync object */\nvoid ff_mutex_give (int vol);\t\t/* Unlock sync object */\n",
+ [
+  368,
+  369
+ ],
+ [
+  369,
+  369
+ ],
+ [
+  369,
+  369
+ ],
+ [
+  369,
+  369
+ ],
+ [
+  381,
+  381
+ ],
+ "/* Flags and Offset Address                                     */\n",
+ [
+  381,
+  381
+ ],
+ [
+  383,
+  383
+ ],
+ [
+  385,
+  422
+ ]
+]

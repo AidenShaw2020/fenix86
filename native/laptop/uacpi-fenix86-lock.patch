@@ -1,0 +1,17 @@
+--- a/mutex.c
++++ b/mutex.c
+@@ -120,6 +120,8 @@
+-UACPI_ALWAYS_OK_FOR_REDUCED_HARDWARE(
+-    uacpi_status uacpi_acquire_global_lock_from_firmware(void)
+-)
+-UACPI_STUB_IF_REDUCED_HARDWARE(
+-    void uacpi_release_global_lock_to_firmware(void)
+-)
++#ifdef UACPI_REDUCED_HARDWARE
++/* Fenix86 polls PM1 for the hardware handshake while uACPI serializes AML. */
++uacpi_status bare_laptop_acpi_acquire_firmware_lock(void);
++void bare_laptop_acpi_release_firmware_lock(void);
++
++#define uacpi_acquire_global_lock_from_firmware bare_laptop_acpi_acquire_firmware_lock
++#define uacpi_release_global_lock_to_firmware bare_laptop_acpi_release_firmware_lock
++#endif

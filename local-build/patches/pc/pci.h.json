@@ -1,0 +1,26 @@
+[
+ [
+  1,
+  69
+ ],
+ "uint8_t pci_device_get_config8(PCIDevice *d, uint8_t addr);\nvoid pci_device_set_fixed_irq(PCIDevice *d, uint8_t irq);\n/* Called after a guest write to a device-specific config byte (>= 0x40). */\ntypedef void PCIConfigHook(void *opaque, uint8_t addr);\nvoid pci_device_set_config_hook(PCIDevice *d, PCIConfigHook *hook, void *opaque);\n",
+ [
+  70,
+  70
+ ],
+ "/* Save once after board initialization; restore on a whole guest reset. */\nvoid pci_bus_save_reset_state(PCIBus *bus);\nvoid pci_bus_reset(PCIBus *bus);\n#if defined(FENIX86_BUILD)\nuint64_t bare_pci_mapping_generation(const PCIBus *bus);\nbool bare_pci_bar_is_exclusive(const PCIBus *bus, const PCIDevice *owner, unsigned bar,\n                                  uint32_t base, uint32_t size);\nbool bare_pci_vga_bar_is_exclusive(const PCIBus *bus, const PCIDevice *vga,\n                                  uint32_t base, uint32_t size);\n#endif\n",
+ [
+  71,
+  71
+ ],
+ "uint64_t pci_device_get_config_reads(PCIDevice *d);\n",
+ [
+  72,
+  74
+ ],
+ "bool i440fx_pam_write_enabled(I440FXState *s, uint32_t addr);\nvoid i440fx_pam_reset(I440FXState *s);\n",
+ [
+  75,
+  89
+ ]
+]

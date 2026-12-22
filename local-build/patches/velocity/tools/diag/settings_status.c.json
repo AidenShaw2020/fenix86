@@ -1,0 +1,20 @@
+[
+ [
+  1,
+  666
+ ],
+ "        char render_channel[32];\n",
+ [
+  667,
+  786
+ ],
+ "        /* A virtual VBE display may have a separately discovered engine.\n         * Keep the static adapter identity, but report the channel used by\n         * the display driver instead of the generic VGA manifest. */\n        GetPrivateProfileStringA(\"Velocity9xHardware\", \"RenderChannel\",\n                                 \"\", render_channel,\n                                 sizeof(render_channel), V9X_DIAG_HW_INI);\n        if (v9x_is_hardware_engine(render_channel)) {\n            lstrcpyA(direct3d, render_channel);\n",
+ [
+  763,
+  763
+ ],
+ [
+  787,
+  1246
+ ]
+]

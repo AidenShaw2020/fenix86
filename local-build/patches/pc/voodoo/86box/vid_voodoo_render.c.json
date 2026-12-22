@@ -1,0 +1,431 @@
+[
+ [
+  1,
+  20
+ ],
+ [
+  22,
+  26
+ ],
+ "#include \"../voodoo_port.h\"\n",
+ [
+  38,
+  149
+ ],
+ "#if defined(__clang__) || defined(__GNUC__)\n    exp -= __builtin_clzll(val);\n",
+ [
+  113,
+  113
+ ],
+ [
+  150,
+  174
+ ],
+ [
+  190,
+  190
+ ],
+ [
+  175,
+  185
+ ],
+ "#if defined(__clang__) || defined(__GNUC__)\n    /* Preserve the original value of 15 for zero. */\n    return __builtin_clz((unsigned)val | 1u) - (sizeof(unsigned) * 8 - 16);\n",
+ [
+  113,
+  113
+ ],
+ [
+  186,
+  210
+ ],
+ [
+  209,
+  209
+ ],
+ [
+  211,
+  269
+ ],
+ "int\n",
+ [
+  271,
+  438
+ ],
+ "#if defined(FENIX86_BUILD) && defined(__x86_64__)\n    /* Four independent 16-bit lanes. Weights sum to 256, so even white\n     * sums to 65280 per channel and cannot carry into an adjacent lane. */\n    uint64_t channels = 0;\n    for (unsigned i = 0; i < 4; ++i) {\n        uint64_t pixel = dat[i].u;\n        uint64_t lanes = (pixel & 0x00ff00ffu) | ((pixel & 0xff00ff00u) << 24);\n        channels += lanes * (unsigned)d[i];\n",
+ [
+  437,
+  437
+ ],
+ "    state->tex_b[tmu] = (uint8_t)(channels >> 8);\n    state->tex_r[tmu] = (uint8_t)(channels >> 24);\n    state->tex_g[tmu] = (uint8_t)(channels >> 40);\n    state->tex_a[tmu] = (uint8_t)(channels >> 56);\n",
+ [
+  113,
+  113
+ ],
+ [
+  439,
+  442
+ ],
+ [
+  486,
+  486
+ ],
+ [
+  443,
+  536
+ ],
+ "perspective_coordinates(int64_t s, int64_t t, uint64_t reciprocal, uint32_t *out_s, uint32_t *out_t)\n",
+ [
+  538,
+  538
+ ],
+ "    /* Only the low 32 bits of the post-shift coordinates are observable. */\n    const int64_t rounded_s = (int64_t)((uint64_t)s + (1 << 13)) >> 14;\n    const int64_t rounded_t = (int64_t)((uint64_t)t + (1 << 13)) >> 14;\n    *out_s = (uint32_t)(((uint64_t)rounded_s * reciprocal + (1 << 29)) >> 30);\n    *out_t = (uint32_t)(((uint64_t)rounded_t * reciprocal + (1 << 29)) >> 30);\n",
+ [
+  534,
+  536
+ ],
+ "perspective_sample(int64_t s, int64_t t, int64_t w, int base, uint32_t *out_s, uint32_t *out_t, uint32_t *out_lod)\n",
+ [
+  538,
+  538
+ ],
+ "    const uint64_t reciprocal = w ? (1ULL << 48) / (uint64_t)w : 0;\n    perspective_coordinates(s, t, reciprocal, out_s, out_t);\n    *out_lod = (uint32_t)base + (uint32_t)fastlog(reciprocal) - (W_RECIPROCAL_LOG2_OFFSET << 8);\n",
+ [
+  534,
+  539
+ ],
+ "        uint32_t s, t, lod;\n        perspective_sample(tmu ? state->tmu1_s : state->tmu0_s,\n                           tmu ? state->tmu1_t : state->tmu0_t,\n                           tmu ? state->tmu1_w : state->tmu0_w,\n                           state->tmu[tmu].lod, &s, &t, &lod);\n        state->tex_s = (int32_t)s;\n        state->tex_t = (int32_t)t;\n        state->lod = (int32_t)lod;\n",
+ [
+  557,
+  577
+ ],
+ "/* Produce the same pre-addressing texel coordinates and 8.8 LOD as the\n * C renderer for a clipped span. The GPU still samples, tests and blends\n * color. Samples are stored in increasing framebuffer X order. */\n",
+ [
+  219,
+  219
+ ],
+ "voodoo_prepare_texture_span(const voodoo_params_t *params, int tmu, const int64_t stw[3],\n                            int xdir, unsigned pixels, int triangle_lod, uint32_t (*samples)[4])\n",
+ [
+  221,
+  221
+ ],
+ "    uint64_t s = stw[0], t = stw[1], w = stw[2];\n    const uint64_t ds = (uint64_t)params->tmu[tmu].dSdX * xdir;\n    const uint64_t dt = (uint64_t)params->tmu[tmu].dTdX * xdir;\n    const uint64_t dw = (uint64_t)params->tmu[tmu].dWdX * xdir;\n    const int lod_bias = voodoo_lod_bias(params, tmu);\n    if (!(params->textureMode[tmu] & TEXTUREMODE_TPERSP_ST)) {\n        const uint32_t lod = triangle_lod + lod_bias;\n        for (unsigned i = 0; i < pixels; ++i) {\n            uint32_t *sample = samples[xdir > 0 ? i : pixels - 1 - i];\n            sample[0] = (uint32_t)(s >> 28);\n            sample[1] = (uint32_t)(t >> 28);\n            sample[2] = lod;\n            sample[3] = 0;\n            s += ds;\n            t += dt;\n",
+ [
+  431,
+  431
+ ],
+ "        return;\n",
+ [
+  437,
+  437
+ ],
+ "    for (unsigned first = 0; first < pixels;) {\n        unsigned count = pixels - first;\n        if (count > VOODOO_LOD_SPAN_PART_PIXELS)\n            count = VOODOO_LOD_SPAN_PART_PIXELS;\n        const int half = (count - 1) / 2;\n        const int base = voodoo_span_part_lod_base(params, tmu,\n            (int64_t)(s + half * ds), (int64_t)(t + half * dt), (int64_t)(w + half * dw),\n            triangle_lod) + lod_bias;\n        for (unsigned i = 0; i < count; ++i) {\n            uint32_t *sample = samples[xdir > 0 ? first + i : pixels - 1 - first - i];\n            perspective_sample((int64_t)s, (int64_t)t, (int64_t)w, base,\n                               &sample[0], &sample[1], &sample[2]);\n            sample[3] = 0;\n            s += ds;\n            t += dt;\n            w += dw;\n",
+ [
+  431,
+  431
+ ],
+ "        first += count;\n",
+ [
+  437,
+  437
+ ],
+ [
+  443,
+  444
+ ],
+ [
+  578,
+  845
+ ],
+ "#if defined NO_CODEGEN\n",
+ [
+  851,
+  851
+ ],
+ "#elif (defined __amd64__ || defined _M_X64)\n",
+ [
+  847,
+  853
+ ],
+ "#ifdef FENIX86_BUILD\n/* Opaque TMU0 texture modulated by interpolated RGB, with chroma key,\n * biased W test and 4x4 dithering. Leave all other combinations to the\n * general pipeline. Clipping and LOD selection are shared by both. */\nstatic inline bool\nmodulated_w_mode(const voodoo_t *voodoo, const voodoo_params_t *params)\n",
+ [
+  856,
+  856
+ ],
+ "    const uint32_t mode = 1u | FBZ_CHROMAKEY | FBZ_W_BUFFER | FBZ_DEPTH_ENABLE |\n                          (DEPTHOP_LESSTHAN << 5) | FBZ_DITHER | FBZ_RGB_WMASK |\n                          FBZ_DEPTH_WMASK | FBZ_DRAW_BACK | FBZ_DEPTH_BIAS | FBZ_DITHER_SUB;\n    return params->fbzMode == mode && params->fbzColorPath == 0x0d422429u &&\n           (params->textureMode[0] & TEXTUREMODE_LOCAL_MASK) == TEXTUREMODE_LOCAL &&\n           !(params->alphaMode & 0x11) && !(params->fogMode & FOG_ENABLE) &&\n           !params->col_tiled && !params->aux_tiled && !(voodoo->trexInit1[0] & (1 << 18));\n",
+ [
+  844,
+  844
+ ],
+ [
+  852,
+  853
+ ],
+ [
+  818,
+  818
+ ],
+ "voodoo_w_depth(uint64_t w)\n",
+ [
+  820,
+  820
+ ],
+ "    if (w & 0xffff00000000ull)\n        return 0;\n    if (!(w & 0xffff0000u))\n        return 0xf001;\n    unsigned exp = voodoo_fls((uint16_t)((uint32_t)w >> 16));\n    unsigned mant = (~(uint32_t)w >> (19 - exp)) & 0xfff;\n    unsigned depth = (exp << 12) + mant + 1;\n    return depth > 0xffff ? 0xffff : depth;\n",
+ [
+  822,
+  823
+ ],
+ [
+  854,
+  854
+ ],
+ "voodoo_half_triangle(voodoo_t *voodoo, voodoo_params_t *params, voodoo_state_t *state, int ystart, int yend, int odd_even\n#ifdef FENIX86_BUILD\n                     , VoodooRasterCounters *counters\n",
+ [
+  852,
+  852
+ ],
+ "                     )\n",
+ [
+  856,
+  856
+ ],
+ "#ifdef FENIX86_BUILD\n    /* Each invocation owns its result until the board joins both halves. */\n    VoodooRasterCounters count = {0};\n    const bool modulated = modulated_w_mode(voodoo, params);\n    /* With just one sampled mip and no LOD blending, the per-pixel\n     * reciprocal still matters, but the texture gradients do not. */\n    const bool fixed_mip = modulated && (params->textureMode[0] & TEXTUREMODE_TPERSP_ST) &&\n                           (state->lod_min[0] >> 8) == (state->lod_max[0] >> 8);\n# define RASTER_COUNTER(local, global) count.local\n",
+ [
+  850,
+  850
+ ],
+ "# define RASTER_COUNTER(local, global) voodoo->global\n",
+ [
+  852,
+  852
+ ],
+ [
+  857,
+  920
+ ],
+ [
+  926,
+  927
+ ],
+ "#ifdef FENIX86_BUILD\n    if (fixed_mip)\n        lod_per_span_part = 0;\n",
+ [
+  955,
+  956
+ ],
+ "    /* Span gradients are consumed only in the perspective refinement\n     * below. A fixed mip has no per-triangle logarithm to compute. */\n    if (lod_per_span_part) {\n        for (uint8_t tmu = 0; tmu < 2; tmu++) {\n            if (!(params->textureMode[tmu] & TEXTUREMODE_TPERSP_ST) ||\n                (tmu == 1 && !voodoo->dual_tmus)) continue;\n            triangle_lod_base[tmu] = voodoo_triangle_lod_base(params, tmu);\n            lod_bias[tmu]          = voodoo_lod_bias(params, tmu);\n",
+ [
+  982,
+  983
+ ],
+ [
+  990,
+  990
+ ],
+ [
+  928,
+  984
+ ],
+ "    /* The imported recompiler rotates before testing the mask. */\n    if (voodoo->use_recompiler &&\n        (params->fbzMode & (FBZ_STIPPLE | FBZ_STIPPLE_PATT)) != FBZ_STIPPLE)\n",
+ [
+  986,
+  1160
+ ],
+ "#ifdef FENIX86_BUILD\n            if (modulated) {\n                const int step = state->xdir;\n                int n = (x2 - x) * step + 1;\n                state->pixel_count += n;\n                state->texel_count += n * texels;\n                uint64_t fw = state->w;\n                uint32_t cr = state->ir, cg = state->ig, cb = state->ib;\n                const uint64_t ds = (uint64_t)params->tmu[0].dSdX * step;\n                const uint64_t dt = (uint64_t)params->tmu[0].dTdX * step;\n                const uint64_t dw = (uint64_t)params->tmu[0].dWdX * step;\n                const uint64_t span_recip = fixed_mip && !dw && state->tmu0_w ?\n                    (1ULL << 48) / (uint64_t)state->tmu0_w : 0;\n                do {\n                    int biased = (int)voodoo_w_depth(fw) + (int16_t)params->zaColor;\n                    uint16_t z = CLAMP16(biased);\n                    if (z >= aux_mem[x]) {\n                        count.depth_fail++;\n",
+ [
+  1300,
+  1300
+ ],
+ "                        if (fixed_mip) {\n                            uint32_t s, t;\n                            uint64_t reciprocal = dw && state->tmu0_w ?\n                                (1ULL << 48) / (uint64_t)state->tmu0_w : span_recip;\n                            perspective_coordinates(state->tmu0_s, state->tmu0_t, reciprocal, &s, &t);\n                            state->tex_s = (int32_t)s;\n                            state->tex_t = (int32_t)t;\n                            state->lod = state->lod_min[0] >> 8;\n                            voodoo_get_texture(voodoo, params, state, 0, x);\n",
+ [
+  1281,
+  1281
+ ],
+ [
+  1272,
+  1272
+ ],
+ [
+  1283,
+  1283
+ ],
+ "                        unsigned tr = state->tex_r[0], tg = state->tex_g[0], tb = state->tex_b[0];\n                        if (tr == params->chromaKey_r && tg == params->chromaKey_g && tb == params->chromaKey_b) {\n                            count.chroma_fail++;\n",
+ [
+  1281,
+  1281
+ ],
+ "                            unsigned rr = (tr * (CLAMP((int32_t)cr >> 12) + 1)) >> 8;\n                            unsigned gg = (tg * (CLAMP((int32_t)cg >> 12) + 1)) >> 8;\n                            unsigned bb = (tb * (CLAMP((int32_t)cb >> 12) + 1)) >> 8;\n                            fb_mem[x] = (dither_rb[rr][real_y & 3][x & 3] << 11) |\n                                        (dither_g[gg][real_y & 3][x & 3] << 5) |\n                                         dither_rb[bb][real_y & 3][x & 3];\n                            aux_mem[x] = z;\n                            count.pixels_out++;\n",
+ [
+  1283,
+  1284
+ ],
+ "                    cr += (uint32_t)params->dRdX * step;\n                    cg += (uint32_t)params->dGdX * step;\n                    cb += (uint32_t)params->dBdX * step;\n                    fw += (uint64_t)params->dWdX * step;\n                    state->tmu0_s += ds;\n                    state->tmu0_t += dt;\n                    state->tmu0_w += dw;\n                    x += step;\n                } while (--n);\n                state->w = fw;\n                state->ir = cr;\n                state->ig = cg;\n                state->ib = cb;\n                continue;\n",
+ [
+  1115,
+  1115
+ ],
+ [
+  1166,
+  1166
+ ],
+ [
+  1161,
+  1170
+ ],
+ "                /* Use the same scanline totals as the compiled spans.\n                 * The two workers otherwise write adjacent board counters\n                 * for every pixel, including rejected fragments. */\n                state->pixel_count++;\n                state->texel_count += texels;\n",
+ [
+  1174,
+  1208
+ ],
+ "                    w_depth = voodoo_w_depth(state->w);\n",
+ [
+  1208,
+  1208
+ ],
+ [
+  1221,
+  1227
+ ],
+ "                            const bool pass = state->stipple & 0x80000000u;\n                            state->stipple = voodoo_stipple_rotate(state->stipple, 1);\n                            if (!pass)\n",
+ [
+  1226,
+  1226
+ ],
+ [
+  1232,
+  1249
+ ],
+ "                        DEPTH_TEST_COUNT(((params->fbzMode & FBZ_DEPTH_SOURCE) ? (params->zaColor & 0xffff) : new_depth),\n                                         RASTER_COUNTER(depth_fail, fbiZFuncFail));\n",
+ [
+  1251,
+  1335
+ ],
+ "                        RASTER_COUNTER(chroma_fail, fbiChromaFail)++;\n",
+ [
+  1337,
+  1524
+ ],
+ "                        ALPHA_TEST_COUNT(src_a, RASTER_COUNTER(alpha_fail, fbiAFuncFail));\n",
+ [
+  1526,
+  1580
+ ],
+ "                RASTER_COUNTER(pixels_out, fbiPixelsOut)++;\n",
+ [
+  1582,
+  1616
+ ],
+ "        RASTER_COUNTER(pixels_in, fbiPixelsIn) += state->pixel_count;\n",
+ [
+  1618,
+  1658
+ ],
+ "#undef RASTER_COUNTER\n#ifdef FENIX86_BUILD\n    *counters = count;\n",
+ [
+  1691,
+  1691
+ ],
+ [
+  1659,
+  1661
+ ],
+ "#ifdef FENIX86_BUILD\nvoodoo_triangle_counted(voodoo_t *voodoo, voodoo_params_t *params, int odd_even,\n                        VoodooRasterCounters *counters)\n",
+ [
+  1829,
+  1829
+ ],
+ [
+  1662,
+  1662
+ ],
+ [
+  1691,
+  1691
+ ],
+ [
+  1663,
+  1674
+ ],
+ "#ifndef FENIX86_BUILD\n",
+ [
+  1675,
+  1675
+ ],
+ [
+  1691,
+  1692
+ ],
+ [
+  1677,
+  1788
+ ],
+ "#ifdef FENIX86_BUILD\n    voodoo_half_triangle(voodoo, params, &state, vertexAy_adjusted, vertexCy_adjusted, odd_even, counters);\n",
+ [
+  1829,
+  1829
+ ],
+ [
+  1789,
+  1789
+ ],
+ [
+  1803,
+  1803
+ ],
+ [
+  1790,
+  1791
+ ],
+ "#ifdef FENIX86_BUILD\nvoid voodoo_triangle_commit(voodoo_t *voodoo, const VoodooRasterCounters *even,\n                            const VoodooRasterCounters *odd)\n",
+ [
+  1794,
+  1794
+ ],
+ "    voodoo->fbiPixelsIn += even->pixels_in + odd->pixels_in;\n    voodoo->fbiPixelsOut += even->pixels_out + odd->pixels_out;\n    voodoo->fbiChromaFail += even->chroma_fail + odd->chroma_fail;\n    voodoo->fbiZFuncFail += even->depth_fail + odd->depth_fail;\n    voodoo->fbiAFuncFail += even->alpha_fail + odd->alpha_fail;\n    ++voodoo->tri_count;\n",
+ [
+  1790,
+  1791
+ ],
+ "void voodoo_triangle(voodoo_t *voodoo, voodoo_params_t *params, int odd_even)\n",
+ [
+  1794,
+  1794
+ ],
+ "    VoodooRasterCounters count;\n    const VoodooRasterCounters zero = {0};\n    voodoo_triangle_counted(voodoo, params, odd_even, &count);\n    voodoo_triangle_commit(voodoo, &count, &zero);\n",
+ [
+  1790,
+  1790
+ ],
+ [
+  1803,
+  1803
+ ],
+ [
+  1805,
+  1805
+ ],
+ [
+  1792,
+  1862
+ ],
+ "#if defined VOODOO_PORT_SYNCHRONOUS\n",
+ [
+  1883,
+  1885
+ ],
+ "    voodoo_port_triangle(voodoo, params);\n",
+ [
+  1829,
+  1829
+ ],
+ [
+  1863,
+  1892
+ ],
+ [
+  1835,
+  1835
+ ],
+ [
+  1837,
+  1837
+ ]
+]

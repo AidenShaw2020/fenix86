@@ -1,0 +1,549 @@
+[
+ [
+  1,
+  1
+ ],
+ "// limited exception, tag word and extended-precision arithmetic support\n",
+ [
+  3,
+  8
+ ],
+ [
+  27,
+  27
+ ],
+ [
+  24,
+  24
+ ],
+ [
+  9,
+  26
+ ],
+ [
+  28,
+  39
+ ],
+ "\t\t\tint shift = __builtin_clzll(mant80);\n",
+ [
+  41,
+  127
+ ],
+ [
+  9,
+  9
+ ],
+ "\tdouble numeric;\n\tF80 raw;\n\tbool cached, dirty;\n#ifdef FENIX86_CLASSIC_VMX\n    bool present;\n",
+ [
+  126,
+  126
+ ],
+ "} FpuRegister;\n",
+ [
+  127,
+  128
+ ],
+ "\tFpuNativeStore *native_store;\n",
+ [
+  129,
+  131
+ ],
+ "\tFpuRegister st[8];\n",
+ [
+  136,
+  161
+ ],
+ "void fpu_set_native_store(FPU *fpu, FpuNativeStore *store)\n",
+ [
+  163,
+  163
+ ],
+ "\tif (fpu) fpu->native_store = store;\n",
+ [
+  160,
+  161
+ ],
+ "static FpuRegister *fpreg(FPU *fpu, unsigned i)\n",
+ [
+  163,
+  163
+ ],
+ "\treturn &fpu->st[(fpu->top + i) & 7];\n",
+ [
+  160,
+  163
+ ],
+ "\tFpuRegister *reg = fpreg(fpu, i);\n\tif (!reg->cached) {\n\t\treg->numeric = fromf80(reg->raw);\n\t\treg->cached = true;\n",
+ [
+  169,
+  169
+ ],
+ "\treturn reg->numeric;\n",
+ [
+  171,
+  174
+ ],
+ "\tFpuRegister *reg = fpreg(fpu, i);\n\t/* fpraw regenerates the extended value when the numeric value is dirty. */\n#ifdef FENIX86_CLASSIC_VMX\n    reg->present = true;\n",
+ [
+  126,
+  126
+ ],
+ "\treg->numeric = val;\n\treg->cached = reg->dirty = true;\n",
+ [
+  122,
+  123
+ ],
+ "static void fppushreg(FPU *fpu, FpuRegister value)\n",
+ [
+  119,
+  119
+ ],
+ [
+  183,
+  183
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n    value.present = true;\n",
+ [
+  126,
+  126
+ ],
+ "\t*fpreg(fpu, 0) = value;\n",
+ [
+  122,
+  123
+ ],
+ [
+  181,
+  183
+ ],
+ [
+  185,
+  187
+ ],
+ "static void fpxchg(FPU *fpu, unsigned i)\n",
+ [
+  189,
+  189
+ ],
+ "\tFpuRegister value = *fpreg(fpu, i);\n\t*fpreg(fpu, i) = *fpreg(fpu, 0);\n\t*fpreg(fpu, 0) = value;\n",
+ [
+  192,
+  193
+ ],
+ "static F80 fpraw(const FpuRegister *reg)\n",
+ [
+  195,
+  195
+ ],
+ "\treturn reg->dirty ? tof80(reg->numeric) : reg->raw;\n",
+ [
+  192,
+  193
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n/* FXSAVE slots are logical ST(i), the abridged tag bits are physical. */\nvoid classic_fpu_export(FPU *f, uint8_t *area)\n",
+ [
+  195,
+  195
+ ],
+ "    uint16_t status=getsw(f);\n    memcpy(area,&f->cw,2);\n    memcpy(area+2,&status,2);\n    area[4]=0;\n    for (unsigned i=0;i<8;i++) {\n        FpuRegister *r=fpreg(f,i);\n        if (r->present) area[4]|=1u<<((i+f->top)&7);\n        F80 raw=fpraw(r);\n        memcpy(area+32+16*i,&raw,10);\n    }\n",
+ [
+  192,
+  192
+ ],
+ "void classic_fpu_import(FPU *f, const uint8_t *area)\n",
+ [
+  195,
+  195
+ ],
+ "    uint16_t status;\n    memcpy(&f->cw,area,2);\n    memcpy(&status,area+2,2);\n    setsw(f,status);\n    for (unsigned i=0;i<8;i++) {\n        FpuRegister *r=fpreg(f,i);\n        r->present=(area[4]>>((i+f->top)&7))&1;\n        memcpy(&r->raw,area+32+16*i,10);\n        r->cached=r->dirty=false;\n    }\n",
+ [
+  192,
+  192
+ ],
+ [
+  126,
+  127
+ ],
+ "/* An x87 register can represent every signed 64-bit integer exactly. */\nstatic F80 integer80(uint64_t bits)\n",
+ [
+  119,
+  119
+ ],
+ "\tif (!bits)\n\t\treturn (F80){0};\n\tconst bool negative = (bits >> 63) != 0;\n\tuint64_t magnitude = negative ? 0 - bits : bits;\n\tconst unsigned shift = __builtin_clzll(magnitude);\n\tmagnitude <<= shift;\n\treturn (F80){ .mant0 = (uint32_t)magnitude, .mant1 = magnitude >> 32,\n\t\t      .high = (uint16_t)((negative ? 0x8000 : 0) | (BIAS80 + 63 - shift)) };\n",
+ [
+  122,
+  123
+ ],
+ "/* Preserve integral raw values on the way back to a signed integer store. */\nstatic bool raw_integer64(F80 raw, uint64_t *bits)\n",
+ [
+  119,
+  119
+ ],
+ "\tconst int exponent = (raw.high & 0x7fff) - BIAS80;\n\tconst bool negative = (raw.high & 0x8000) != 0;\n\tconst uint64_t mantissa = (uint64_t)raw.mant1 << 32 | raw.mant0;\n\tif (!mantissa && (raw.high & 0x7fff) == 0) {\n\t\t*bits = 0;\n\t\treturn true;\n",
+ [
+  97,
+  97
+ ],
+ "\tif (exponent < 0 || exponent > 63 || !(mantissa >> 63))\n",
+ [
+  198,
+  198
+ ],
+ "\tconst unsigned shift = 63 - exponent;\n\tconst uint64_t magnitude = mantissa >> shift;\n\tif ((magnitude << shift) != mantissa ||\n\t    magnitude > UINT64_C(0x7fffffffffffffff) + negative)\n",
+ [
+  198,
+  198
+ ],
+ "\t*bits = negative ? 0 - magnitude : magnitude;\n",
+ [
+  200,
+  202
+ ],
+ [
+  188,
+  189
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n    fpreg(fpu,0)->present = false;\n",
+ [
+  126,
+  126
+ ],
+ [
+  190,
+  216
+ ],
+ "static bool fploadf80(void *cpu, int seg, uword addr, F80 *res)\n",
+ [
+  218,
+  218
+ ],
+ "\treturn cpu_load32(cpu, seg, addr, &res->mant0) &&\n\t       cpu_load32(cpu, seg, addr + 4, &res->mant1) &&\n\t       cpu_load16(cpu, seg, addr + 8, &res->high);\n",
+ [
+  215,
+  216
+ ],
+ "/* The legacy environment records two bits per physical register, while\n * the 80-bit payload is stored in logical stack order. */\nstatic u16 fptags(FPU *fpu)\n",
+ [
+  218,
+  218
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n\tu16 tags = 0;\n\tfor (unsigned i = 0; i < 8; ++i) {\n\t\tconst FpuRegister *r = &fpu->st[i];\n\t\tunsigned tag = 3;\n\t\tif (r->present) {\n\t\t\tF80 v = fpraw(r);\n\t\t\tunsigned exp = v.high & 0x7fff;\n\t\t\tif (!exp && !v.mant0 && !v.mant1)\n\t\t\t\ttag = 1;\n\t\t\telse if (!exp || exp == 0x7fff || !(v.mant1 >> 31))\n\t\t\t\ttag = 2;\n\t\t\telse\n\t\t\t\ttag = 0;\n",
+ [
+  96,
+  96
+ ],
+ "\t\ttags |= tag << (2 * i);\n",
+ [
+  97,
+  97
+ ],
+ "\treturn tags;\n",
+ [
+  103,
+  103
+ ],
+ "\t(void)fpu;\n\treturn 0;\n",
+ [
+  126,
+  126
+ ],
+ [
+  122,
+  123
+ ],
+ "static bool fprestore(FPU *fpu, void *cpu, int seg, uword addr, bool opsz16, bool payload)\n",
+ [
+  119,
+  119
+ ],
+ "\tu16 cw, sw;\n\tunsigned stride = opsz16 ? 2 : 4;\n\tif (!cpu_load16(cpu, seg, addr, &cw) || !cpu_load16(cpu, seg, addr + stride, &sw))\n",
+ [
+  198,
+  198
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n\tu16 tags;\n\tif (!cpu_load16(cpu, seg, addr + 2 * stride, &tags))\n",
+ [
+  198,
+  198
+ ],
+ [
+  126,
+  126
+ ],
+ "\tF80 raw[8];\n\tif (payload) {\n\t\tfor (unsigned i = 0; i < 8; ++i)\n\t\t\tif (!fploadf80(cpu, seg, addr + 7 * stride + 10 * i, &raw[i]))\n",
+ [
+  465,
+  465
+ ],
+ [
+  460,
+  460
+ ],
+ "\t/* Commit only after every guest read succeeded. */\n\tfpu->cw = cw;\n\tsetsw(fpu, sw);\n\tfor (unsigned i = 0; i < 8; ++i) {\n\t\tif (payload)\n\t\t\t*fpreg(fpu, i) = (FpuRegister){ .raw = raw[i] };\n#ifdef FENIX86_CLASSIC_VMX\n\t\tunsigned index = (fpu->top + i) & 7;\n\t\tfpu->st[index].present = ((tags >> (2 * index)) & 3) != 3;\n",
+ [
+  126,
+  126
+ ],
+ [
+  97,
+  97
+ ],
+ [
+  200,
+  202
+ ],
+ [
+  230,
+  247
+ ],
+ "static bool fploadi64(void *cpu, int seg, uword addr, uint64_t *res)\n",
+ [
+  249,
+  254
+ ],
+ "\t*res = (uint64_t)v2 << 32 | v1;\n",
+ [
+  258,
+  315
+ ],
+ "static bool fpstoref80(void *cpu, int seg, uword addr, F80 f80)\n",
+ [
+  317,
+  317
+ ],
+ [
+  319,
+  358
+ ],
+ "static bool fpstorei64(FPU *fpu, void *cpu, int seg, uword addr, int rc)\n",
+ [
+  360,
+  360
+ ],
+ "\tFpuRegister *reg = fpreg(fpu, 0);\n\tuint64_t v;\n\tif (reg->dirty || !raw_integer64(reg->raw, &v)) {\n\t\tconst double val = fpround(fpget(fpu, 0), rc);\n\t\tv = val < 9223372036854775808.0 && val >= -9223372036854775808.0 ?\n\t\t    (uint64_t)(int64_t)val : UINT64_C(0x8000000000000000);\n",
+ [
+  378,
+  378
+ ],
+ [
+  363,
+  449
+ ],
+ "\tif (fpu->native_store && (op == 1 || op == 5) && (group == 2 || group == 3))\n\t\treturn fpu->native_store(cpu, op == 5, group == 3, seg, addr);\n",
+ [
+  450,
+  488
+ ],
+ "\t\t\treturn fprestore(fpu, cpu, seg, addr, opsz16, false);\n",
+ [
+  505,
+  515
+ ],
+ "\t\t\t\tif(!cpu_store16(cpu, seg, addr + 4, fptags(fpu)))\n",
+ [
+  515,
+  515
+ ],
+ [
+  518,
+  523
+ ],
+ "\t\t\t\tif(!cpu_store32(cpu, seg, addr + 8, fptags(fpu)))\n",
+ [
+  523,
+  523
+ ],
+ [
+  526,
+  572
+ ],
+ "\t\t\tF80 raw;\n\t\t\tif (!fploadf80(cpu, seg, addr, &raw))\n",
+ [
+  574,
+  574
+ ],
+ "\t\t\tfppushreg(fpu, (FpuRegister){ .raw = raw });\n",
+ [
+  577,
+  582
+ ],
+ "\t\t\tif (!fpstoref80(cpu, seg, addr, fpraw(fpreg(fpu, 0)))) {\n",
+ [
+  585,
+  610
+ ],
+ "\t\t\tif (!fpstorei64(fpu, cpu, seg, addr, 3)) {\n",
+ [
+  613,
+  632
+ ],
+ "\t\tcase 4: // FRSTOR\n\t\t\treturn fprestore(fpu, cpu, seg, addr, opsz16, true);\n",
+ [
+  668,
+  678
+ ],
+ "\t\t\t\tif(!cpu_store16(cpu, seg, addr + 4, fptags(fpu)))\n",
+ [
+  678,
+  678
+ ],
+ [
+  681,
+  687
+ ],
+ "\t\t\t\tif(!cpu_store32(cpu, seg, addr + 8, fptags(fpu)))\n",
+ [
+  687,
+  687
+ ],
+ [
+  690,
+  692
+ ],
+ "\t\t\t\tif (!fpstoref80(cpu, seg, start, fpraw(fpreg(fpu, j))))\n",
+ [
+  689,
+  689
+ ],
+ [
+  706,
+  709
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n                memset(fpu->st,0,sizeof(fpu->st));\n",
+ [
+  1006,
+  1006
+ ],
+ [
+  710,
+  760
+ ],
+ "\t\t\tuint64_t bits;\n\t\t\tif (!fploadi64(cpu, seg, addr, &bits))\n",
+ [
+  762,
+  762
+ ],
+ "\t\t\tfppushreg(fpu, (FpuRegister){ .numeric = (int64_t)bits,\n\t\t\t\t\t\t      .raw = integer80(bits), .cached = true });\n",
+ [
+  765,
+  778
+ ],
+ "\t\t\tif (!fpstorei64(fpu, cpu, seg, addr, rc)) {\n",
+ [
+  782,
+  806
+ ],
+ "\t(void)fpu;\n",
+ [
+  807,
+  812
+ ],
+ "\tdefault: assert(false); return false;\n",
+ [
+  814,
+  844
+ ],
+ "\t\t\tfppushreg(fpu, *fpreg(fpu, i));\n",
+ [
+  847,
+  848
+ ],
+ "\t\t\tfpxchg(fpu, i);\n",
+ [
+  847,
+  847
+ ],
+ [
+  854,
+  856
+ ],
+ "\t\t\t*fpreg(fpu, i) = *fpreg(fpu, 0);\n",
+ [
+  859,
+  1081
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n                memset(fpu->st,0,sizeof(fpu->st));\n",
+ [
+  1006,
+  1006
+ ],
+ [
+  1082,
+  1109
+ ],
+ [
+  1111,
+  1112
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n\t\t\tfpreg(fpu, i)->present = false;\n",
+ [
+  1212,
+  1212
+ ],
+ [
+  1198,
+  1198
+ ],
+ [
+  1115,
+  1115
+ ],
+ "\t\t\tfpxchg(fpu, i);\n",
+ [
+  1114,
+  1114
+ ],
+ [
+  1121,
+  1121
+ ],
+ "\t\t\t*fpreg(fpu, i) = *fpreg(fpu, 0);\n",
+ [
+  1120,
+  1120
+ ],
+ [
+  1125,
+  1125
+ ],
+ "\t\t\t*fpreg(fpu, i) = *fpreg(fpu, 0);\n",
+ [
+  1128,
+  1166
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n\t\t\tfpreg(fpu, i)->present = false;\n",
+ [
+  1212,
+  1212
+ ],
+ [
+  1197,
+  1198
+ ],
+ [
+  1115,
+  1115
+ ],
+ "\t\t\tfpxchg(fpu, i);\n",
+ [
+  1114,
+  1114
+ ],
+ [
+  1177,
+  1177
+ ],
+ [
+  1125,
+  1125
+ ],
+ "\t\t\t*fpreg(fpu, i) = *fpreg(fpu, 0);\n",
+ [
+  1128,
+  1129
+ ],
+ [
+  1185,
+  1212
+ ]
+]

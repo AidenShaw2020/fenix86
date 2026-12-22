@@ -1,0 +1,251 @@
+[
+  [
+    1,
+    23
+  ],
+  "#include <stdint.h>\n#include <string.h>\n#include <stdlib.h>\n",
+  [
+    27,
+    27
+  ],
+  "#include <stdatomic.h>\n#include <stdio.h>\n\nvoid *pcmalloc(long size);\n\nstatic uint16_t le16_to_cpu(uint16_t x)\n{\n    return x;\n}\n\nstatic uint16_t cpu_to_le16(uint16_t x)\n{\n    return x;\n}\n",
+  [
+    29,
+    119
+  ],
+  "#define NE2000_PMEM_SIZE    (32*1024)\n#define NE2000_PMEM_START   (16*1024)\n#define NE2000_PMEM_END     (NE2000_PMEM_SIZE+NE2000_PMEM_START)\n#define NE2000_MEM_SIZE     NE2000_PMEM_END\n",
+  [
+    124,
+    124
+  ],
+  "struct NE2000State {\n    uint8_t cmd;\n    uint32_t start;\n    uint32_t stop;\n    uint8_t boundary;\n    uint8_t tsr;\n    uint8_t tpsr;\n    uint16_t tcnt;\n    uint16_t rcnt;\n    uint32_t rsar;\n    uint8_t rsr;\n    uint8_t rxcr;\n    _Atomic uint8_t isr;\n    uint8_t dcfg;\n    uint8_t imr;\n    uint8_t phys[6]; /* mac address */\n    uint8_t curpag;\n    uint8_t mult[8]; /* multicast mask array */\n    int irq;\n    void *pic;\n    void (*set_irq)(void *pic, int irq, int level);\n    int isa_io_base;\n    void *vc;\n    uint8_t macaddr[6];\n    uint8_t mem[NE2000_MEM_SIZE];\n    /* One boot-capable ISA PnP logical device, fixed 300h / IRQ3. */\n    uint8_t pnp_state, pnp_key_pos, pnp_key, pnp_reg, pnp_csn;\n    uint8_t pnp_active, pnp_check;\n    uint16_t pnp_read_port, pnp_serial_pos, pnp_resource_pos;\n    uint8_t pnp_serial[9];\n};\n\nenum { PNP_WAIT_KEY, PNP_SLEEP, PNP_ISOLATE, PNP_CONFIG };\n\n/* PNP80D6 = NE2000 Compatible. ISA PnP wire order is defined in 1.0a,\n * table 2 (vendor/product bytes), not a native-endian integer ID.\n * Full I/O descriptor with min=max: our decoder uses all 16 address bits.\n * LDN flags: boot-capable (DOS defaults active) and I/O range check.\n * End-tag checksum zero is explicitly permitted by the specification. */\nstatic const uint8_t ne2000_pnp_resources[] = {\n    0x0a, 0x10, 0x00,                    /* PnP 1.0, vendor revision 0 */\n    0x15, 0x41, 0xd0, 0x80, 0xd6, 0x03, /* LDN 0: PNP80D6 */\n    0x47, 0x01, 0x00, 0x03, 0x00, 0x03, 0x01, 0x20,\n    0x22, 0x08, 0x00,                    /* IRQ3, positive edge */\n    0x79, 0x00\n};\n\nstatic uint8_t pnp_lfsr(uint8_t v, unsigned bit)\n{\n    return (v >> 1) | (((v ^ (v >> 1) ^ bit) & 1) << 7);\n}\n\nstatic void ne2000_reset(NE2000State *s)\n",
+  [
+    126,
+    128
+  ],
+  "    atomic_store_explicit(&(s->isr), ENISR_RESET, memory_order_relaxed);\n    memcpy(s->mem, s->macaddr, 6);\n",
+  [
+    131,
+    142
+  ],
+  "    int isr, sisr;\n    sisr = atomic_load_explicit(&(s->isr), memory_order_relaxed);\n    isr = s->pnp_active ? (sisr & s->imr) & 0x7f : 0;\n",
+  [
+    145,
+    146
+  ],
+  "           isr ? 1 : 0, sisr, s->imr);\n",
+  [
+    148,
+    148
+  ],
+  "    s->set_irq(s->pic, s->irq, (isr != 0));\n",
+  [
+    150,
+    190
+  ],
+  "static int ne2000_can_receive(void *opaque)\n",
+  [
+    192,
+    192
+  ],
+  "    NE2000State *s = opaque;\n",
+  [
+    194,
+    201
+  ],
+  "static void ne2000_receive(void *opaque, const uint8_t *buf, int size)\n",
+  [
+    203,
+    203
+  ],
+  "    NE2000State *s = opaque;\n",
+  [
+    206,
+    214
+  ],
+  "    if (size > MAX_ETH_FRAME_SIZE)\n        return;\n",
+  [
+    215,
+    216
+  ],
+  "        return;\n",
+  [
+    218,
+    225
+  ],
+  "                return;\n",
+  [
+    227,
+    229
+  ],
+  "                return;\n",
+  [
+    231,
+    232
+  ],
+  "                return;\n",
+  [
+    234,
+    241
+  ],
+  "            return;\n",
+  [
+    243,
+    292
+  ],
+  "    atomic_fetch_or_explicit(&(s->isr), ENISR_RX, memory_order_release);\n",
+  [
+    294,
+    294
+  ],
+  "}\n/*\n * The host's side of the wire.\n *\n * Upstream this file could talk to a tap device or to slirp, both of which\n * want an operating system underneath.  Here there is none: the frames go\n * straight to the Ethernet adapter the board has and come back from it, so\n * all that is left of that machinery is a pair of function pointers the host\n * fills in.  See platform/circle/pc/hal.cpp.\n */\nstatic NE2000Host ne2000_host;\n",
+  [
+    295,
+    295
+  ],
+  "uint32_t get_uticks();\n\n/*\n * When to ask the adapter next, and how long it has been quiet.\n *\n * Asking is not free: on the Pi each ReceiveFrame() is a blocking USB bulk\n * transfer, 77 us whether or not a frame comes back.  Asked on every\n * pc_step(), measured with Windows 95 idling on a network that had nothing\n * for it, that was 1.1 s of every 10 - more than the display cost.  So an\n * adapter that answered empty is left alone for twice as long each time, up\n * to NE2000_POLL_GAP_MAX, and one that delivered a frame, or that has just\n * been handed one to send, is asked again at once: a reply is usually on its\n * way.  A few milliseconds of added latency on an idle link is nothing next\n * to a tenth of the machine.\n */\n#define NE2000_POLL_GAP_MIN   250u\n#define NE2000_POLL_GAP_MAX  8000u\nstatic uint32_t ne2000_poll_at, ne2000_poll_gap;\n\nconst NE2000Host *ne2000_boot_host(NE2000State *card, uint8_t mac[6])\n{\n    if (!card || !ne2000_host_attached()) return NULL;\n    memcpy(mac, card->macaddr, 6);\n    return &ne2000_host;\n}\n\nint ne2000_host_attached(void)\n{\n    return ne2000_host.send && ne2000_host.poll;\n}\n\nvoid ne2000_set_host(const NE2000Host *host)\n{\n    if (host) ne2000_host = *host;\n    else      memset(&ne2000_host, 0, sizeof ne2000_host);\n}\n\nstatic int qemu_send_packet(const uint8_t *buf, int size)\n{\n    const int result = ne2000_host.send ? ne2000_host.send(ne2000_host.ctx, buf, size) : NE2000_TX_NO_CARRIER;\n    ne2000_poll_gap = 0;\n    ne2000_poll_at = get_uticks();\n    return result;\n}\n\n/*\n * Frames the adapter has for us, handed to the card while it has room.\n *\n * Called from the emulator's own step, so this runs between guest\n * instructions rather than behind the guest's back.  The count is a limit on\n * how long a busy network may keep the machine stopped here.\n */\nvoid ne2000_step(NE2000State *s)\n{\n    /* Two kilobytes because the host may write a whole frame buffer of its\n     * own size into this whatever the frame's length; Circle's is 1600. */\n    uint8_t frame[2048];\n\n    if (!s->pnp_active || !ne2000_host.poll) return;\n    if (!ne2000_can_receive(s)) return;\n    const uint32_t now = get_uticks();\n    if ((int32_t)(now - ne2000_poll_at) < 0) return;\n\n    int got = 0;\n    for (int i = 0; i < 8 && ne2000_can_receive(s); i++) {\n        const int len = ne2000_host.poll(ne2000_host.ctx, frame, sizeof frame);\n        if (len <= 0) break;\n        ne2000_receive(s, frame, len);\n        got++;\n    }\n    if (got)\n        ne2000_poll_gap = 0;\n    else if (ne2000_poll_gap < NE2000_POLL_GAP_MIN)\n        ne2000_poll_gap = NE2000_POLL_GAP_MIN;\n    else if (ne2000_poll_gap < NE2000_POLL_GAP_MAX)\n        ne2000_poll_gap *= 2;\n    ne2000_poll_at = now + ne2000_poll_gap;\n}\n\n/*\n * The card answers to the adapter's own address.\n *\n * A USB Ethernet adapter accepts what is addressed to itself, so a guest with\n * an address of its own would never hear an answer.  There is no second stack\n * here to collide with it - Circle's own is not started - so the simplest\n * bridge is also the right one: the guest is the adapter.\n */\nvoid ne2000_set_mac(NE2000State *s, const uint8_t mac[6])\n{\n    memcpy(s->macaddr, mac, 6);\n    ne2000_reset(s);\n",
+  [
+    297,
+    311
+  ],
+  "            atomic_fetch_and_explicit(&(s->isr), ~ENISR_RESET, memory_order_relaxed);\n",
+  [
+    313,
+    315
+  ],
+  "                atomic_fetch_or_explicit(&(s->isr), ENISR_RDC, memory_order_release);\n",
+  [
+    317,
+    324
+  ],
+  "                const int result = index + s->tcnt <= NE2000_PMEM_END ?\n                    qemu_send_packet(s->mem + index, s->tcnt) : NE2000_TX_REJECTED;\n                /* The DP8390 records lost carrier without aborting transmission. */\n                const int complete = result > 0 || result == NE2000_TX_NO_CARRIER;\n                s->tsr = complete ? ENTSR_PTX : ENTSR_FU;\n                if (result == NE2000_TX_NO_CARRIER)\n                    s->tsr |= ENTSR_CRS;\n                atomic_fetch_or_explicit(&(s->isr), complete ? ENISR_TX : ENISR_TX_ERR,\n                                         memory_order_release);\n",
+  [
+    331,
+    379
+  ],
+  "            atomic_fetch_and_explicit(&(s->isr), ~(val & 0x7f), memory_order_relaxed);\n",
+  [
+    381,
+    414
+  ],
+  "            ret = atomic_load_explicit(&(s->isr), memory_order_acquire);\n",
+  [
+    416,
+    416
+  ],
+  "        case EN0_RSARLO:\n            ret = s->rsar & 0x00ff;\n            break;\n        case EN0_RSARHI:\n            ret = s->rsar >> 8;\n            break;\n",
+  [
+    423,
+    440
+  ],
+  "        case EN0_RTL8029ID0:\n            ret = 0x50;\n            break;\n        case EN0_RTL8029ID1:\n            ret = 0x43;\n            break;\n        case EN3_CONFIG0:\n            ret = 0;\t\t/* 10baseT media */\n            break;\n        case EN3_CONFIG2:\n            ret = 0x40;\t\t/* 10baseT active */\n            break;\n        case EN3_CONFIG3:\n            ret = 0x40;\t\t/* Full duplex */\n            break;\n",
+  [
+    456,
+    485
+  ],
+  "#if 0\n",
+  [
+    486,
+    494
+  ],
+  "#endif\n",
+  [
+    495,
+    516
+  ],
+  "#if 0\n",
+  [
+    517,
+    526
+  ],
+  "#endif\n",
+  [
+    527,
+    538
+  ],
+  "        atomic_fetch_or_explicit(&(s->isr), ENISR_RDC, memory_order_release);\n",
+  [
+    540,
+    585
+  ],
+  "#if 0\n",
+  [
+    586,
+    612
+  ],
+  "#endif\n",
+  [
+    613,
+    625
+  ],
+  "typedef struct NICInfo {\n    uint8_t macaddr[6];\n    const char *model;\n    const char *name;\n//    VLANState *vlan;\n//    VLANClientState *vc;\n    void *private;\n    int used;\n} NICInfo;\n\nNE2000State *isa_ne2000_init(int base, int irq,\n                             void *pic,\n                             void (*set_irq)(void *pic, int irq, int level))\n",
+  [
+    627,
+    627
+  ],
+  "    NE2000State *s;\n",
+  [
+    629,
+    629
+  ],
+  "    s = pcmalloc(sizeof(NE2000State));\n    memset(s, 0, sizeof(NE2000State));\n    atomic_init(&(s->isr), 0);\n\n    s->isa_io_base = base;\n    s->irq = irq;\n    s->pic = pic;\n    s->set_irq = set_irq;\n    s->pnp_key = 0x6a;\n    s->pnp_active = 1;\n    memcpy(s->pnp_serial, (uint8_t[]){0x41,0xd0,0x80,0xd6,1,0,0,0}, 8);\n    uint8_t checksum = 0x6a;\n    for (int bit = 0; bit < 64; bit++)\n        checksum = pnp_lfsr(checksum, (s->pnp_serial[bit/8] >> (bit%8)) & 1);\n    s->pnp_serial[8] = checksum;\n    /* A locally administered address until the host says what the adapter's\n     * own one is; see ne2000_set_mac(). */\n    const static uint8_t macaddr[6] = {0x52, 0x54, 0x00, 0x78, 0x9a, 0xbc};\n    memcpy(s->macaddr, macaddr, 6);\n\n    ne2000_reset(s);\n\n//    s->vc = nd->vc = qemu_new_vlan_client(nd->vlan, nd->model, nd->name,\n//                                          ne2000_receive, ne2000_can_receive,\n//                                          isa_ne2000_cleanup, s);\n\n//    qemu_format_nic_info_str(s->vc, s->macaddr);\n    return s;\n",
+  [
+    634,
+    635
+  ],
+  "/* ISA PnP 1.0a, sections 3/4 and appendix A. Written from the protocol:\n * no dependency on a Windows-specific driver or registry configuration. */\nstatic void ne2000_pnp_write(NE2000State *s, uint8_t value)\n{\n    if (s->pnp_state == PNP_WAIT_KEY) return;\n    if (s->pnp_reg == 2) {\n        if (value & 1) {\n            s->cmd = E8390_STOP | E8390_NODMA;\n            s->imr = 0; s->rcnt = 0; s->pnp_active = 1; s->pnp_check = 0;\n            ne2000_reset(s); ne2000_update_irq(s);\n        }\n        if (value & 4) s->pnp_csn = 0;\n        if (value & 2) {\n            s->pnp_state = PNP_WAIT_KEY;\n            s->pnp_key_pos = 0; s->pnp_key = 0x6a;\n        }\n        return;\n",
+  [
+    663,
+    663
+  ],
+  "    if (s->pnp_reg == 3) {\n        s->pnp_serial_pos = s->pnp_resource_pos = 0;\n        s->pnp_state = value != s->pnp_csn ? PNP_SLEEP :\n                       value ? PNP_CONFIG : PNP_ISOLATE;\n        return;\n",
+  [
+    675,
+    675
+  ],
+  "    if (s->pnp_reg == 0 && (s->pnp_state == PNP_SLEEP || s->pnp_state == PNP_ISOLATE)) {\n        s->pnp_read_port = ((unsigned)value << 2) | 3;\n        return;\n    }\n    if (s->pnp_state == PNP_ISOLATE) {\n        if (s->pnp_reg == 6 && s->pnp_serial_pos == 144 && value) {\n            s->pnp_csn = value; s->pnp_state = PNP_CONFIG;\n            printf(\"ne2000: ISA PnP PNP80D6 assigned CSN %u\\n\", value);\n        }\n        return;\n    }\n    if (s->pnp_state != PNP_CONFIG) return;\n    switch (s->pnp_reg) {\n    case 6: s->pnp_csn = value; break;\n    case 0x30:\n        s->pnp_active = value & 1;\n        ne2000_update_irq(s);\n        printf(\"ne2000: ISA PnP %s, I/O 0300-031f IRQ3\\n\",\n               s->pnp_active ? \"active\" : \"inactive\");\n        break;\n    case 0x31: s->pnp_check = value & 3; break;\n    /* LDN=0 and the only supported resource assignments are fixed.\n     * Writes of the advertised values succeed; other values are ignored. */\n    default: break;\n    }\n",
+  [
+    699,
+    700
+  ],
+  "static uint8_t ne2000_pnp_read(NE2000State *s)\n",
+  [
+    702,
+    702
+  ],
+  "    if (s->pnp_reg == 1 && s->pnp_state == PNP_ISOLATE) {\n        unsigned pos = s->pnp_serial_pos;\n        if (pos >= 144) return 0xff;\n        s->pnp_serial_pos++;\n        if (s->pnp_serial_pos == 144) s->pnp_resource_pos = 9;\n        return ((s->pnp_serial[pos/16] >> ((pos/2)%8)) & 1) ?\n               ((pos & 1) ? 0xaa : 0x55) : 0;\n    }\n    if (s->pnp_state != PNP_CONFIG) return 0xff;\n    switch (s->pnp_reg) {\n    case 4: {\n        unsigned pos = s->pnp_resource_pos;\n        if (pos < 9) { s->pnp_resource_pos++; return s->pnp_serial[pos]; }\n        if (pos - 9 < sizeof(ne2000_pnp_resources)) {\n            s->pnp_resource_pos++; return ne2000_pnp_resources[pos - 9];\n        }\n        return 0xff;\n    }\n    case 5: return 1;\n    case 6: return s->pnp_csn;\n    case 0x30: return s->pnp_active;\n    case 0x31: return s->pnp_check;\n    case 0x60: return s->isa_io_base >> 8;\n    case 0x61: return s->isa_io_base & 0xff;\n    case 0x70: return s->irq;\n    case 0x71: return 2; /* positive edge */\n    case 0x74: case 0x75: return 4; /* no ISA DMA */\n    default: return 0;\n    }\n",
+  [
+    706,
+    707
+  ],
+  "int ne2000_isa_read(NE2000State *s, unsigned port, int width, uint32_t *value)\n",
+  [
+    717,
+    717
+  ],
+  "    if (!s) return 0;\n    if (width == 1 && s->pnp_read_port && port == s->pnp_read_port &&\n        (s->pnp_state == PNP_ISOLATE || s->pnp_state == PNP_CONFIG)) {\n        *value = ne2000_pnp_read(s); return 1;\n    }\n    if (port < (unsigned)s->isa_io_base || port >= (unsigned)s->isa_io_base + 32)\n        return 0;\n    *value = width == 1 ? 0xff : 0xffff;\n    if (!s->pnp_active) {\n        if (s->pnp_check & 2) {\n            *value = (s->pnp_check & 1) ? 0x55 : 0xaa;\n            if (width == 2) *value *= 0x101;\n",
+  [
+    746,
+    746
+  ],
+  "        return 1;\n",
+  [
+    747,
+    747
+  ],
+  "    unsigned off = port - s->isa_io_base;\n    if (off < 16 && width == 1) *value = ne2000_ioport_read(s, port);\n    else if (off == 16) *value = ne2000_asic_ioport_read(s, port);\n    else if (off == 31 && width == 1) *value = ne2000_reset_ioport_read(s, port);\n    return 1;\n",
+  [
+    750,
+    751
+  ],
+  "int ne2000_isa_write(NE2000State *s, unsigned port, int width, uint32_t value)\n",
+  [
+    753,
+    753
+  ],
+  "    if (!s) return 0;\n    if (width == 1 && port == 0x279) {\n        if (s->pnp_state == PNP_WAIT_KEY) {\n            if (value == s->pnp_key) {\n                s->pnp_key = pnp_lfsr(s->pnp_key, 0);\n                if (++s->pnp_key_pos == 32) s->pnp_state = PNP_SLEEP;\n            } else { s->pnp_key_pos = 0; s->pnp_key = 0x6a; }\n        } else s->pnp_reg = value;\n        return 1;\n    }\n    if (width == 1 && port == 0xa79) { ne2000_pnp_write(s, value); return 1; }\n    if (port < (unsigned)s->isa_io_base || port >= (unsigned)s->isa_io_base + 32)\n        return 0;\n    if (!s->pnp_active) return 1;\n    unsigned off = port - s->isa_io_base;\n    if (off < 16 && width == 1) ne2000_ioport_write(s, port, value);\n    else if (off == 16) ne2000_asic_ioport_write(s, port, value);\n    else if (off == 31 && width == 1) ne2000_reset_ioport_write(s, port, value);\n    return 1;\n",
+  [
+    759,
+    759
+  ]
+]

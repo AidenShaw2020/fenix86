@@ -1,0 +1,80 @@
+name: Hardware compatibility
+description: Report a working PC, partial support or a startup problem.
+title: "[Hardware] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports from working machines are welcome. Use the installer’s **Hardware test** and **Debug** menus when available.
+        This issue is public. Remove serial numbers, UUIDs, MAC and IP addresses, names and personal paths before sharing screenshots or log excerpts.
+  - type: input
+    id: machine
+    attributes:
+      label: Computer or motherboard model
+      placeholder: ASUS Eee PC 1005HA
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Fenix86 release or commit
+      placeholder: v0.1.0-alpha.3
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall result
+      options:
+        - Worked for the tests performed
+        - Partially working
+        - Failed to boot
+        - Other failure
+    validations:
+      required: true
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: Firmware mode
+      options:
+        - Legacy BIOS or CSM
+        - UEFI IA-32
+        - UEFI x64
+        - UEFI (architecture unknown)
+        - Unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: media
+    attributes:
+      label: Boot method
+      multiple: true
+      options:
+        - Installer USB
+        - Live USB
+        - Installed system
+        - PXE
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: System details
+      description: Include firmware version, CPU, RAM, GPU, storage controller and other relevant devices. Debug → Computer Info can help.
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and results
+      description: What did you try? Include the last screen reached, what worked, and any expected versus observed behavior.
+      placeholder: |
+        Hardware test results (pass, fail, skipped or unavailable)
+        Guest OS, video mode and renderer, if used
+        Steps to reproduce any issue and exact error text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Optional diagnostic excerpts
+      description: Debug → Export all saves results in LOGS on the USB drive. Share only relevant, redacted excerpts.

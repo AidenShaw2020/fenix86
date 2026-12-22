@@ -1,0 +1,354 @@
+[
+ [
+  1,
+  24
+ ],
+ "#include \"glide_state_cache.h\"\n",
+ [
+  25,
+  28
+ ],
+ "#include \"glide_lfb_lock.h\"\n",
+ [
+  29,
+  102
+ ],
+ "/* Gen8 implements the render interface scissor without geometry clipping. */\nstatic int v9x_glide_native_scissor;\nstatic v9x_u32 v9x_glide_scissor_generation;\n",
+ [
+  103,
+  110
+ ],
+ "static V9X_GLIDE_LFB_LOCK v9x_glide_lfb_lock_state;\n",
+ [
+  112,
+  157
+ ],
+ "#define V9X_GLIDE_PROF_VERTEX  7u   /* vertex setup, conversion and culling */\n#define V9X_GLIDE_PROF_QUEUE   8u   /* clip and queue; includes forced submits */\n#define V9X_GLIDE_PROF_FLIPWAIT 9u  /* first back-buffer write after a flip */\n#define V9X_GLIDE_PROF_LOST    10u  /* DirectDraw texture residency query */\n#define V9X_GLIDE_PROF_COUNT   11u\n",
+ [
+  159,
+  163
+ ],
+ "static v9x_u32 v9x_glide_prof_lost_calls;\n",
+ [
+  164,
+  338
+ ],
+ "        wsprintfA(text, \"census   vertex/queue(Mc): vertex=%lu queue=%lu flipwait=%lu\",\n                  mc[V9X_GLIDE_PROF_VERTEX], mc[V9X_GLIDE_PROF_QUEUE],\n                  mc[V9X_GLIDE_PROF_FLIPWAIT]);\n",
+ [
+  338,
+  338
+ ],
+ "        wsprintfA(text, \"census   texture-lost(Mc): cycles=%lu calls=%lu\",\n                  mc[V9X_GLIDE_PROF_LOST], v9x_glide_prof_lost_calls);\n",
+ [
+  338,
+  338
+ ],
+ "        v9x_glide_prof_lost_calls = 0ul;\n",
+ [
+  339,
+  367
+ ],
+ "#ifdef __WATCOMC__\n/* No CRT import: clear whole words, then the remaining bytes. CLD also\n * makes the local helper independent of the application's direction flag. */\nstatic void v9x_glide_zero_words(void *block, unsigned int words);\n#pragma aux v9x_glide_zero_words = \"xor eax,eax\" \"cld\" \"rep stosd\" parm [edi] [ecx] modify exact [eax edi ecx];\n#endif\n",
+ [
+  367,
+  371
+ ],
+ "#ifdef __WATCOMC__\n    v9x_glide_zero_words(block, bytes >> 2);\n    i = bytes & ~3u;\n#else\n    i = 0u;\n#endif\n    for (; i < bytes; ++i) {\n",
+ [
+  373,
+  384
+ ],
+ "    i = 0u;\n    while (bytes >= 16u) {\n        if (x[i] != y[i] || x[i + 1u] != y[i + 1u] ||\n            x[i + 2u] != y[i + 2u] || x[i + 3u] != y[i + 3u]) {\n",
+ [
+  387,
+  388
+ ],
+ "        i += 4u;\n        bytes -= 16u;\n",
+ [
+  389,
+  389
+ ],
+ "    while (bytes >= 4u) {\n",
+ [
+  386,
+  388
+ ],
+ "        ++i;\n        bytes -= 4u;\n",
+ [
+  389,
+  647
+ ],
+ [
+  649,
+  649
+ ],
+ [
+  648,
+  648
+ ],
+ "    v9x_glide_prof_add(V9X_GLIDE_PROF_FLIPWAIT, v9x_glide_rdtsc_low() - start);\n",
+ [
+  649,
+  835
+ ],
+ "static int v9x_glide_surface_lost_timed(void *surface)\n",
+ [
+  840,
+  840
+ ],
+ [
+  1167,
+  1167
+ ],
+ "    int lost = v9x_glide_hwtex_lost(surface);\n",
+ [
+  1169,
+  1169
+ ],
+ "    v9x_glide_prof_add(V9X_GLIDE_PROF_LOST, v9x_glide_rdtsc_low() - start);\n    ++v9x_glide_prof_lost_calls;\n    return lost;\n",
+ [
+  1160,
+  1161
+ ],
+ [
+  836,
+  854
+ ],
+ "            !v9x_glide_surface_lost_timed(entry->surface)) {\n",
+ [
+  856,
+  881
+ ],
+ "            if (v9x_glide_surface_lost_timed(entry->surface)) {\n",
+ [
+  883,
+  1139
+ ],
+ "    V9X_GLIDE_DRAW_SETUP whole;\n",
+ [
+  1141,
+  1142
+ ],
+ "    unsigned int inside;\n",
+ [
+  1283,
+  1286
+ ],
+ [
+  1289,
+  1289
+ ],
+ "    if (v9x_glide_native_scissor &&\n        v9x_glide_device_generation() == v9x_glide_scissor_generation) {\n        if (setup->state.scissor_left >= setup->state.scissor_right ||\n            setup->state.scissor_top >= setup->state.scissor_bottom) {\n            ++v9x_glide_culled;\n",
+ [
+  1772,
+  1773
+ ],
+ "        v9x_glide_queue(setup, texture, level, triangle, 1ul);\n",
+ [
+  1765,
+  1766
+ ],
+ "    whole = *setup;\n",
+ [
+  1756,
+  1756
+ ],
+ [
+  1144,
+  1146
+ ],
+ [
+  1151,
+  1154
+ ],
+ "    /* Keep the inside triangle in the caller's storage until queue copies\n     * it. Converting each window edge once also avoids per-vertex integer\n     * conversions. Crossing triangles retain the full clipper below. */\n    left = (float)setup->state.scissor_left;\n    top = (float)setup->state.scissor_top;\n    right = (float)setup->state.scissor_right;\n    bottom = (float)setup->state.scissor_bottom;\n    for (inside = 0u; inside < 3u; ++inside) {\n        if (triangle[inside].sx < left ||\n            triangle[inside].sx > right ||\n            triangle[inside].sy < top ||\n            triangle[inside].sy > bottom) {\n",
+ [
+  940,
+  941
+ ],
+ [
+  948,
+  948
+ ],
+ "    if (inside == 3u) {\n        v9x_glide_queue(&whole, texture, level, triangle, 1ul);\n",
+ [
+  1157,
+  1158
+ ],
+ "    count = v9x_glide_clip_rect(triangle, left, top, right, bottom, pieces);\n",
+ [
+  1155,
+  1162
+ ],
+ "static int v9x_glide_prepare(const V9X_GLIDE_DRAW_SETUP **setup,\n",
+ [
+  1164,
+  1168
+ ],
+ "    static V9X_GLIDE_STATE_CACHE cache;\n",
+ [
+  1169,
+  1169
+ ],
+ "    *setup = v9x_glide_state_cached(&cache, &v9x_glide_state);\n    v9x_glide_note_unrecognized(*setup);\n    if (!(*setup)->textured) {\n",
+ [
+  1173,
+  1175
+ ],
+ "    } else if (!v9x_glide_texture_bind(*setup, texture, level)) {\n",
+ [
+  1177,
+  1186
+ ],
+ "    const V9X_GLIDE_DRAW_SETUP *setup;\n",
+ [
+  1188,
+  1191
+ ],
+ [
+  1231,
+  1232
+ ],
+ [
+  1193,
+  1195
+ ],
+ [
+  1236,
+  1236
+ ],
+ "    v9x_glide_vertex_setup(setup, &vs);\n",
+ [
+  1197,
+  1202
+ ],
+ "        v9x_glide_prof_add(V9X_GLIDE_PROF_VERTEX, v9x_glide_rdtsc_low() - start);\n",
+ [
+  1203,
+  1204
+ ],
+ "    v9x_glide_prof_add(V9X_GLIDE_PROF_VERTEX, v9x_glide_rdtsc_low() - start);\n",
+ [
+  1236,
+  1236
+ ],
+ "    v9x_glide_queue_clipped(setup, &texture, &level, v);\n    v9x_glide_prof_add(V9X_GLIDE_PROF_QUEUE, v9x_glide_rdtsc_low() - start);\n",
+ [
+  1239,
+  1240
+ ],
+ [
+  1208,
+  1209
+ ],
+ "    const V9X_GLIDE_DRAW_SETUP *setup;\n",
+ [
+  1211,
+  1219
+ ],
+ "    v9x_glide_vertex_setup(setup, &vs);\n",
+ [
+  1221,
+  1223
+ ],
+ "    v9x_glide_queue_clipped(setup, &texture, &level, &v[0]);\n    v9x_glide_queue_clipped(setup, &texture, &level, &v[3]);\n",
+ [
+  1226,
+  1390
+ ],
+ "    v9x_glide_native_scissor = 0;\n",
+ [
+  1391,
+  1393
+ ],
+ "    v9x_glide_lfb_lock_state.buffer_plus_one = 0ul;\n    v9x_glide_lfb_lock_state.owners = 0ul;\n",
+ [
+  1394,
+  1429
+ ],
+ "    if (v9x_glide_lfb_lock_state.buffer_plus_one != 0ul) {\n        return v9x_glide_lfb_lock_share(&v9x_glide_lfb_lock_state,\n                                       type, buffer, write_mode, origin, info)\n            ? V9X_GLIDE_TRUE : V9X_GLIDE_FALSE;\n",
+ [
+  1429,
+  1437
+ ],
+ "    if (v9x_glide_device_is_open() &&\n",
+ [
+  1439,
+  1446
+ ],
+ "        /* Glide permits a write owner alongside a read owner. Map writable\n         * from the start so DirectDraw sees writes made through either. */\n        if (v9x_glide_device_lock(buffer, 0, &pixels, &pitch)) {\n",
+ [
+  1450,
+  1453
+ ],
+ "            v9x_glide_lfb_lock_save(&v9x_glide_lfb_lock_state, type, buffer, info);\n",
+ [
+  1454,
+  1467
+ ],
+ "    if (v9x_glide_device_is_open() &&\n",
+ [
+  1469,
+  1489
+ ],
+ [
+  1491,
+  1496
+ ],
+ "                    v9x_glide_lfb_lock_save(&v9x_glide_lfb_lock_state,\n                                            type, buffer, info);\n",
+ [
+  1497,
+  1509
+ ],
+ "                v9x_glide_lfb_lock_save(&v9x_glide_lfb_lock_state,\n                                        type, buffer, info);\n",
+ [
+  1510,
+  1526
+ ],
+ "    int released;\n",
+ [
+  1523,
+  1523
+ ],
+ [
+  1527,
+  1530
+ ],
+ "    if (v9x_glide_lfb_lock_state.buffer_plus_one != 0ul) {\n        released = v9x_glide_lfb_lock_release(&v9x_glide_lfb_lock_state,\n                                             type, buffer);\n        if (released != 2) {\n            return released == 1 ? V9X_GLIDE_TRUE : V9X_GLIDE_FALSE;\n",
+ [
+  1539,
+  1540
+ ],
+ [
+  1531,
+  1541
+ ],
+ "    if (v9x_glide_lfb_lock_state.buffer_plus_one != 0ul) {\n        v9x_glide_device_unlock(v9x_glide_lfb_lock_state.buffer_plus_one - 1ul);\n        v9x_glide_lfb_lock_state.buffer_plus_one = 0ul;\n",
+ [
+  1540,
+  1540
+ ],
+ [
+  1546,
+  1671
+ ],
+ "    int ok;\n    const V9X_R3D_ABI_DESCRIBE *description;\n",
+ [
+  1672,
+  1679
+ ],
+ "    ok = v9x_glide_device_open(window, width, height, color_buffers,\n                                aux_buffers);\n    description = v9x_glide_device_description();\n    if (ok && description != 0 &&\n        description->engine == V9X_R3D_ABI_ENGINE_GEN8) {\n        v9x_glide_native_scissor = 1;\n        v9x_glide_scissor_generation = description->generation;\n",
+ [
+  1675,
+  1675
+ ],
+ "    v9x_glide_log3(\"device: native-scissor=%lu generation=%lu reserved=%lu\",\n                   (v9x_u32)v9x_glide_native_scissor,\n                   v9x_glide_scissor_generation, 0ul);\n",
+ [
+  1181,
+  1183
+ ],
+ [
+  1684,
+  1913
+ ]
+]

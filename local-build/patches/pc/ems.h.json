@@ -1,0 +1,15 @@
+[
+ [
+  1,
+  18
+ ],
+ "/* Physical base of EMS storage in PSRAM \u2014 must match ems.c.inl */\n#define EMS_PSRAM_OFFSET ((EMU_MEM_SIZE_MB * 1024 - 2048ul) << 10)\n#define EMS_BASE_PTR     ((uint8_t *)0x11000000 + EMS_PSRAM_OFFSET)\n",
+ [
+  18,
+  18
+ ],
+ [
+  24,
+  123
+ ]
+]

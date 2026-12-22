@@ -1,0 +1,479 @@
+[
+ [
+  1,
+  1
+ ],
+ " * X86Pi - i386 PC emulator\n",
+ [
+  3,
+  11
+ ],
+ "#include \"osd.h\"\n#include \"uikeys.h\"\n",
+ [
+  13,
+  13
+ ],
+ "#include \"blockdev.h\"\n",
+ [
+  14,
+  15
+ ],
+ "#include \"image_media.h\"\n",
+ [
+  16,
+  18
+ ],
+ [
+  20,
+  25
+ ],
+ "    , MENU_USB_CONFIRM\n",
+ [
+  26,
+  39
+ ],
+ "#ifdef WYSE_BUILD\n#define MAX_FILES        96\n#define MAX_FILENAME_LEN 256\n#else\n",
+ [
+  40,
+  41
+ ],
+ "#endif\n",
+ [
+  42,
+  56
+ ],
+ "static char browser_path[MAX_FILENAME_LEN]; /* empty = original 386/ source */\nstatic bool source_hold[IMAGE_MEDIA_COUNT];\nstatic int claim_source;\nstatic char menu_error[64];\n",
+ [
+  58,
+  66
+ ],
+ "#ifdef WYSE_BUILD\n#define VISIBLE_DRIVES (DRIVE_TOTAL - 1)\nstatic bool drive_hidden(int drive) { return drive == DRIVE_ATA0_0; }\n#else\n#define VISIBLE_DRIVES DRIVE_TOTAL\nstatic bool drive_hidden(int drive) { (void)drive; return false; }\n#endif\n#define MENU_H      (8 + VISIBLE_DRIVES + 1 + IMAGE_MEDIA_COUNT)\n",
+ [
+  68,
+  82
+ ],
+ "static void enter_source(int source);\nstatic void draw_usb_confirm(void);\nstatic bool file_is_iso(const char *filename);\nstatic void update_reboot_needed(void) {\n    reboot_required=false;\n    for (int i=2;i<DRIVE_TOTAL;i++) {\n",
+ [
+  350,
+  350
+ ],
+ "        int cd=ata_is_cdrom(i-2);\n        if (!cd || (pending_filename[i][0] && !file_is_iso(pending_filename[i]) &&\n                    strncmp(pending_filename[i],\"usb:ucd\",7))) reboot_required=true;\n",
+ [
+  369,
+  369
+ ],
+ [
+  380,
+  381
+ ],
+ "/* Read and cleared by the kernel loop, which owns resetting the guest. */\nbool diskui_reset_requested_flag;\nbool g_usb_hd_ejected_by_user;\n",
+ [
+  381,
+  381
+ ],
+ "static void format_drive_target(const char *name, char *out, size_t cap) {\n    if (!name || !name[0]) {\n        snprintf(out, cap, \"[empty]\");\n        return;\n",
+ [
+  377,
+  377
+ ],
+ "    if (strncmp(name, \"usb:ufd\", 7) == 0) {\n        snprintf(out, cap, \"USB floppy %s\", name + 7);\n        return;\n",
+ [
+  377,
+  377
+ ],
+ "    if (strncmp(name, \"usb:ucd\", 7) == 0) {\n        snprintf(out, cap, \"USB CD-ROM %s\", name + 7);\n        return;\n",
+ [
+  377,
+  377
+ ],
+ "    if (strncmp(name, \"usb:uhd\", 7) == 0) {\n        uint64_t mb = blk_host_size_mb(name + 4);\n        if (mb >= 10240)\n            snprintf(out, cap, \"USB disk %s (%llu GB)\", name + 7, (unsigned long long)((mb + 512) / 1024));\n        else if (mb > 0)\n            snprintf(out, cap, \"USB disk %s (%llu MB)\", name + 7, (unsigned long long)mb);\n        else\n            snprintf(out, cap, \"USB disk %s\", name + 7);\n        return;\n",
+ [
+  377,
+  377
+ ],
+ "    int source=image_media_path_source(name);\n    if (source>=0) {\n        snprintf(out,cap,\"USB%d:%s\",source+1,name+2); return;\n",
+ [
+  377,
+  377
+ ],
+ "    snprintf(out, cap, \"%s\", name);\n",
+ [
+  380,
+  382
+ ],
+ [
+  85,
+  104
+ ],
+ "/* The extension, or NULL.  Circle has no such routine of its own, and the\n * toolchain's header declares the C library one as a C++ overload pair,\n * so it cannot simply be supplied in the compatibility layer. */\nstatic const char *file_ext(const char *name)\n{\n    const char *dot = 0;\n    for (; *name; ++name) if (*name == '.') dot = name;\n    return dot;\n",
+ [
+  103,
+  106
+ ],
+ "    const char *ext = file_ext(filename);\n",
+ [
+  108,
+  114
+ ],
+ "    /* A CD image only makes sense on the ATA channels. */\n    if (strcasecmp(ext, \".iso\") == 0) return drive_idx >= 2;\n",
+ [
+  116,
+  118
+ ],
+ "    /*\n     * \".bin\" is deliberately not accepted.  The system and video BIOS live\n     * in this same directory under that extension, so offering it put\n     * bios.bin at the top of the list of things to put in drive A - and\n     * mounting the machine's own firmware as a floppy is not a mistake\n     * worth making easy.\n     */\n",
+ [
+  120,
+  141
+ ],
+ "    browser_path[0]=menu_error[0]=0;\n",
+ [
+  142,
+  145
+ ],
+ "    menu_error[0]=0;\n",
+ [
+  147,
+  147
+ ],
+ "    if (drive_hidden(selected_row)) selected_row=0;\n",
+ [
+  148,
+  154
+ ],
+ "    for (int source=0;source<IMAGE_MEDIA_COUNT;source++) if (source_hold[source]) {\n        if (!image_media_end(IMAGE_MEDIA_FIRST+source)) {\n            snprintf(menu_error,sizeof(menu_error),\"USB flush failed; medium stays owned by monitor\");\n            menu_state=MENU_MAIN; draw_main_menu(); return;\n",
+ [
+  199,
+  199
+ ],
+ "        source_hold[source]=false;\n",
+ [
+  206,
+  206
+ ],
+ [
+  155,
+  172
+ ],
+ "/*\n * Every redraw builds the whole picture again: the OSD keeps a list of the\n * panels drawn since it was last cleared, OSD_MAX_PANELS long, and the panel\n * drawn last owns its cells.  Drawn over the previous picture, each cursor\n * move added another copy of the panel; once the list was full the main menu\n * coming back from the file browser was not added at all, and the browser's\n * stale panel kept the FDD-1 row (its top edge) until the menu was opened\n * again.\n",
+ [
+  9,
+  9
+ ],
+ "static void draw_main_panel(void);\n",
+ [
+  10,
+  10
+ ],
+ [
+  173,
+  173
+ ],
+ [
+  149,
+  149
+ ],
+ "    draw_main_panel();\n",
+ [
+  152,
+  153
+ ],
+ "static void draw_main_panel(void) {\n",
+ [
+  153,
+  153
+ ],
+ [
+  176,
+  181
+ ],
+ "        if (drive_hidden(i)) continue;\n",
+ [
+  182,
+  182
+ ],
+ "#ifdef WYSE_BUILD\n        if (i > DRIVE_ATA0_0) y--;\n#endif\n",
+ [
+  183,
+  187
+ ],
+ "        /* What is actually in the slot, rather than what the table guessed.\n         * An ATA slot holds a CD-ROM as readily as a disk - the USB CD drive\n         * is the secondary master - and calling it a disk is simply wrong. */\n        const char *type = drive_table[i].type_name;\n        if (i >= DRIVE_ATA0_0 && ata_is_cdrom((uint8_t)(i - DRIVE_ATA0_0)))\n            type = \"CD-ROM\";\n        snprintf(line, sizeof(line), \"[%-7s] %-10s\", drive_table[i].label, type);\n",
+ [
+  189,
+  192
+ ],
+ "            char formatted[40];\n",
+ [
+  193,
+  193
+ ],
+ "            format_drive_target(filename, formatted, sizeof(formatted));\n            strncpy(truncated, formatted, 23);\n",
+ [
+  195,
+  208
+ ],
+ "    int notify_y = MENU_Y + 3 + VISIBLE_DRIVES;\n",
+ [
+  210,
+  212
+ ],
+ "    if (menu_error[0]) osd_print_center(notify_y,menu_error,OSD_ATTR(OSD_WHITE,OSD_RED));\n    for (int source=0;source<IMAGE_MEDIA_COUNT;source++) {\n        if (!image_media_available(source)) continue;\n        char state[64];\n        snprintf(state,sizeof(state),\"USB %d: %s\",source+1,\n                 image_media_owned(source)?\"Monitor - image files\":\"USB disk for DOS / Windows\");\n        osd_print(MENU_X+2,notify_y+1+source,state,OSD_ATTR_HIGHLIGHT);\n",
+ [
+  212,
+  214
+ ],
+ "    int action_y = MENU_Y + 5 + VISIBLE_DRIVES + IMAGE_MEDIA_COUNT;\n",
+ [
+  216,
+  230
+ ],
+ [
+  149,
+  149
+ ],
+ "    draw_main_panel();\n",
+ [
+  153,
+  153
+ ],
+ [
+  233,
+  250
+ ],
+ "        /* \"usb:ufd1\" reads as nothing at all in a list of file names. */\n        char shown[MAX_FILENAME_LEN + 24];\n        if (strncmp(file_list[file_idx],\"@usb:\",5)==0) {\n            int source=file_list[file_idx][5]-'1';\n            snprintf(shown,sizeof(shown),\"[ USB %d - browse images (%s) ]\",source+1,\n                     image_media_owned(source)?\"Monitor\":\"System\");\n        } else if (!strcmp(file_list[file_idx],\"..\"))\n            snprintf(shown,sizeof(shown),\"[..] Parent / other media\");\n        else if (file_list[file_idx][0]=='/')\n            snprintf(shown,sizeof(shown),\"[%.42s]\",file_list[file_idx]+1);\n        else if (strncmp(file_list[file_idx], \"usb:ufd\", 7) == 0)\n            snprintf(shown, sizeof shown, \"USB floppy drive %s\",\n                     file_list[file_idx] + 7);\n        else if (strncmp(file_list[file_idx], \"usb:ucd\", 7) == 0)\n            snprintf(shown, sizeof shown, \"USB CD-ROM drive %s\",\n                     file_list[file_idx] + 7);\n        else if (strncmp(file_list[file_idx], \"usb:uhd\", 7) == 0) {\n            uint64_t mb = blk_host_size_mb(file_list[file_idx] + 4);\n            if (mb > 0)\n                snprintf(shown, sizeof shown, \"USB disk %s (%llu MB)\",\n                         file_list[file_idx] + 7, (unsigned long long)mb);\n            else\n                snprintf(shown, sizeof shown, \"USB disk %s\",\n                         file_list[file_idx] + 7);\n        } else\n            snprintf(shown, sizeof shown, \"%.46s\", file_list[file_idx]);\n        osd_print(FILE_X + 4, y, shown, attr);\n",
+ [
+  252,
+  261
+ ],
+ "        osd_print_center(FILE_Y + FILE_H / 2, \"No disk images or external media found\", OSD_ATTR_DISABLED);\n",
+ [
+  263,
+  280
+ ],
+ "    if (browser_path[0]) {\n        strcpy(file_list[file_count++],\"..\");\n        if (f_opendir(&dir,browser_path)==FR_OK) {\n            while (file_count<MAX_FILES && f_readdir(&dir,&fno)==FR_OK && fno.fname[0]) {\n                if (!strcmp(fno.fname,\".\") || !strcmp(fno.fname,\"..\")) continue;\n                if (fno.fattrib&AM_DIR) {\n                    if (strlen(fno.fname)+2>MAX_FILENAME_LEN) continue;\n                    snprintf(file_list[file_count++],MAX_FILENAME_LEN,\"/%s\",fno.fname);\n                } else {\n                    const char *ext=file_ext(fno.fname);\n                    if (ext && ext_accepted_for_drive(ext,drive_idx))\n                        snprintf(file_list[file_count++],MAX_FILENAME_LEN,\"%s\",fno.fname);\n",
+ [
+  416,
+  416
+ ],
+ [
+  429,
+  429
+ ],
+ "            f_closedir(&dir);\n",
+ [
+  368,
+  368
+ ],
+ "        selected_file=file_scroll_offset=0;\n        return;\n",
+ [
+  369,
+  370
+ ],
+ "#ifdef WYSE_BUILD\n    if (fs_default_backend() != FS_NETFS) {\n        /* Expose the bundled driver CD without browsing the firmware partition. */\n        const char driver_cd[] = \"drivers.iso\";\n        if (fs_default_backend() == FS_FAT &&\n            ext_accepted_for_drive(\".iso\", drive_idx) &&\n            f_stat(\"386/drivers.iso\", &fno) == FR_OK &&\n            !(fno.fattrib & AM_DIR) && fno.fsize) {\n            strcpy(file_list[file_count++], driver_cd);\n",
+ [
+  368,
+  368
+ ],
+ "        goto external_sources;\n",
+ [
+  369,
+  369
+ ],
+ "#endif\n    res = f_opendir(&dir, \"SD:/386\");\n    if (res != FR_OK) goto external_sources;\n",
+ [
+  370,
+  370
+ ],
+ [
+  285,
+  290
+ ],
+ "        const char *ext = file_ext(fno.fname);\n",
+ [
+  292,
+  301
+ ],
+ "external_sources:\n    for (int source=0;source<IMAGE_MEDIA_COUNT && file_count<MAX_FILES;source++)\n        if (image_media_available(source))\n            snprintf(file_list[file_count++],MAX_FILENAME_LEN,\"@usb:%d\",source+1);\n",
+ [
+  302,
+  314
+ ],
+ "    /*\n     * The drive itself, above the images.\n     *\n     * A USB floppy that the host has enumerated is offered as \"usb:\", which\n     * is what insertdisk() understands; it goes first because it is the one\n     * entry that is not a file and would otherwise be lost among them.  Only\n     * for the floppy drives, which are the only ones that can have one.\n     */\n",
+ [
+  89,
+  89
+ ],
+ "        /* There may be more than one drive, so each is offered by the name\n         * the host knows it by rather than assuming the first. */\n        for (int n = 2; n >= 1; n--) {\n            char which[8];\n            snprintf(which, sizeof which, \"ufd%d\", n);\n            if (!blk_host_available(which) || file_count >= MAX_FILES)\n                continue;\n            for (int i = file_count; i > 0; i--)\n                strcpy(file_list[i], file_list[i - 1]);\n            snprintf(file_list[0], MAX_FILENAME_LEN, \"usb:%s\", which);\n",
+ [
+  297,
+  298
+ ],
+ [
+  91,
+  91
+ ],
+ "        for (int n = 2; n >= 1; n--) {\n            char which[8];\n            snprintf(which, sizeof which, \"ucd%d\", n);\n            if (!blk_host_available(which) || file_count >= MAX_FILES)\n                continue;\n            for (int i = file_count; i > 0; i--)\n                strcpy(file_list[i], file_list[i - 1]);\n            snprintf(file_list[0], MAX_FILENAME_LEN, \"usb:%s\", which);\n",
+ [
+  297,
+  300
+ ],
+ [
+  315,
+  324
+ ],
+ "    const char *chosen=file_list[selected_file];\n    if (!strncmp(chosen,\"@usb:\",5)) {\n        claim_source=chosen[5]-'1';\n        if (image_media_owned(claim_source)) enter_source(claim_source);\n        else { menu_state=MENU_USB_CONFIRM; draw_usb_confirm(); }\n        return;\n",
+ [
+  313,
+  313
+ ],
+ "    if (!strcmp(chosen,\"..\")) {\n        char *slash=strrchr(browser_path,'/');\n        if (!slash || slash<=browser_path+2) browser_path[0]=0;\n        else *slash=0;\n        scan_disk_images(selected_row); draw_file_browser(); return;\n",
+ [
+  313,
+  313
+ ],
+ "    if (chosen[0]=='/') {\n        if (strlen(browser_path)+strlen(chosen)>=sizeof(browser_path)) return;\n        if (browser_path[strlen(browser_path)-1]=='/') browser_path[strlen(browser_path)-1]=0;\n        strcat(browser_path,chosen);\n        scan_disk_images(selected_row); draw_file_browser(); return;\n",
+ [
+  313,
+  314
+ ],
+ [
+  326,
+  326
+ ],
+ "    if (browser_path[0]) {\n        int n=snprintf(pending_filename[drive_idx],MAX_FILENAME_LEN,\"%s%s%s\",browser_path,\n                       browser_path[strlen(browser_path)-1]=='/'?\"\":\"/\",chosen);\n        if (n>=MAX_FILENAME_LEN) { pending_filename[drive_idx][0]=0; return; }\n    } else strncpy(pending_filename[drive_idx],chosen,MAX_FILENAME_LEN-1);\n",
+ [
+  328,
+  330
+ ],
+ "    update_reboot_needed();\n",
+ [
+  330,
+  330
+ ],
+ [
+  333,
+  335
+ ],
+ "static void draw_usb_confirm(void) {\n",
+ [
+  149,
+  149
+ ],
+ "    draw_main_panel();\n    osd_draw_box(FILE_X,FILE_Y,FILE_W,FILE_H,OSD_ATTR_BORDER);\n    osd_fill(FILE_X+1,FILE_Y+1,FILE_W-2,FILE_H-2,' ',OSD_ATTR_NORMAL);\n    osd_print_center(FILE_Y,\" USB media ownership \",OSD_ATTR_HIGHLIGHT);\n    osd_print(FILE_X+2,FILE_Y+2,\"Close files on this USB disk in DOS / Windows.\",OSD_ATTR_NORMAL);\n    osd_print(FILE_X+2,FILE_Y+4,\"In Windows, Stop it via Unplug or Eject Hardware.\",OSD_ATTR_NORMAL);\n    osd_print(FILE_X+2,FILE_Y+6,\"The monitor will take exclusive access for images.\",OSD_ATTR_NORMAL);\n    osd_print(FILE_X+2,FILE_Y+8,\"Last image closed: disk returns to the system.\",OSD_ATTR_NORMAL);\n    osd_print(FILE_X+2,FILE_Y+11,\"Enter: take disk    Esc: cancel\",OSD_ATTR_HIGHLIGHT);\n",
+ [
+  152,
+  152
+ ],
+ "static void enter_source(int source) {\n    int vol=IMAGE_MEDIA_FIRST+source;\n    if (!source_hold[source]) {\n        vol=image_media_begin(source);\n        if (vol<0) {\n            snprintf(menu_error,sizeof(menu_error),\"Cannot take USB disk or mount FAT filesystem\");\n            menu_state=MENU_MAIN; draw_main_menu(); return;\n",
+ [
+  199,
+  199
+ ],
+ "        source_hold[source]=true;\n",
+ [
+  206,
+  206
+ ],
+ "    snprintf(browser_path,sizeof(browser_path),\"%d:/\",vol);\n    scan_disk_images(selected_row); menu_state=MENU_FILE_BROWSER; draw_file_browser();\n",
+ [
+  228,
+  229
+ ],
+ [
+  337,
+  341
+ ],
+ "    update_reboot_needed();\n",
+ [
+  341,
+  341
+ ],
+ [
+  344,
+  349
+ ],
+ "        if (drive_hidden(i) || !pending_changed[i]) continue;\n",
+ [
+  351,
+  354
+ ],
+ "                if (!ejectdisk(i,true)) goto change_failed;\n",
+ [
+  356,
+  356
+ ],
+ "                const char *old = ata_get_filename(i - 2);\n                if (old && strncmp(old, \"usb:uhd\", 7) == 0)\n                    g_usb_hd_ejected_by_user = true;\n                if (!ejectdisk(i-2,false)) goto change_failed;\n",
+ [
+  358,
+  361
+ ],
+ "                if (!insertdisk(i,true,false,pending_filename[i])) goto change_failed;\n",
+ [
+  363,
+  364
+ ],
+ "                if (strncmp(pending_filename[i], \"usb:uhd\", 7) == 0)\n                    g_usb_hd_ejected_by_user = false;\n                bool is_cdrom = file_is_iso(pending_filename[i]) ||\n                                strncmp(pending_filename[i], \"usb:ucd\", 7) == 0;\n                if (!insertdisk(ata_index,false,is_cdrom,pending_filename[i])) goto change_failed;\n",
+ [
+  367,
+  368
+ ],
+ "        pending_changed[i]=false;\n",
+ [
+  369,
+  372
+ ],
+ "    /* Swapping a hard disk under a running DOS is not something the guest\n     * can be expected to survive, so those changes take effect on a reset.\n     * Floppies are designed to be changed while the machine runs and take\n     * effect immediately. */\n    bool reboot=reboot_required;\n",
+ [
+  379,
+  379
+ ],
+ "    if (menu_state==MENU_CLOSED && reboot) diskui_reset_requested_flag=true;\n    return;\nchange_failed:\n    snprintf(menu_error,sizeof(menu_error),\"Image change failed; check media, space or busy drive\");\n",
+ [
+  344,
+  346
+ ],
+ [
+  321,
+  321
+ ],
+ [
+  383,
+  392
+ ],
+ "                    do { selected_row = (selected_row > 0) ? selected_row - 1 : MAIN_MENU_ROWS - 1;\n                    } while (drive_hidden(selected_row));\n",
+ [
+  394,
+  397
+ ],
+ "                    do { selected_row = (selected_row < MAIN_MENU_ROWS - 1) ? selected_row + 1 : 0;\n                    } while (drive_hidden(selected_row));\n",
+ [
+  399,
+  410
+ ],
+ "                        browser_path[0]=0;\n",
+ [
+  411,
+  424
+ ],
+ "                case KEY_C:\n                    if (!drive_hidden(DRIVE_ATA0_0)) { selected_row = DRIVE_ATA0_0; draw_main_menu(); }\n",
+ [
+  420,
+  420
+ ],
+ [
+  426,
+  431
+ ],
+ "        case MENU_USB_CONFIRM:\n            if (keycode==KEY_ENTER) enter_source(claim_source);\n            else if (keycode==KEY_ESC) { menu_state=MENU_FILE_BROWSER; draw_file_browser(); }\n",
+ [
+  430,
+  430
+ ],
+ [
+  432,
+  480
+ ],
+ [
+  480,
+  480
+ ]
+]

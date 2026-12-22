@@ -1,0 +1,38 @@
+[
+ [
+  1,
+  1322
+ ],
+ "IFDEF V9X_MEMORY_SHY_DIAG\n; DDK GET_VDD_BANK contract: EDX=ECX explicitly disables background VGA\n; four-plane virtualization when the miniVDD supplies no bank switching.\n; This differs from a null dispatch entry returning no allocation at all.\nBeginProc MiniVDD_MemoryShyBank\n",
+ [
+  4356,
+  4356
+ ],
+ "    xor     ah, ah\n",
+ [
+  4325,
+  4325
+ ],
+ "EndProc MiniVDD_MemoryShyBank\n",
+ [
+  4323,
+  4323
+ ],
+ [
+  4326,
+  4326
+ ],
+ [
+  1323,
+  6306
+ ],
+ "IFDEF V9X_MEMORY_SHY_DIAG\n    MiniVDDDispatch GET_VDD_BANK, MemoryShyBank\n",
+ [
+  6322,
+  6323
+ ],
+ [
+  6308,
+  6487
+ ]
+]

@@ -1,0 +1,11 @@
+[
+ [
+  1,
+  186
+ ],
+ "    /* WGPU skips diagnostic sampling; actual mutex operations stay active. */\n    if (v9x_hal->engine.engine_type == V9X_DD_ENGINE_TYPE_WYSE_GEN8) {\n",
+ [
+  185,
+  218
+ ]
+]

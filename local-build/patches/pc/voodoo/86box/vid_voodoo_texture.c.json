@@ -1,0 +1,25 @@
+[
+ [
+  1,
+  20
+ ],
+ [
+  22,
+  23
+ ],
+ "#include \"../voodoo_port.h\"\n",
+ [
+  35,
+  603
+ ],
+ "    voodoo_port_texture_decoded(voodoo, tmu, c, texture_offset[lod_min], texture_offset[lod_max + 1]);\n",
+ [
+  604,
+  715
+ ],
+ "    voodoo_port_texture_written(voodoo);\n",
+ [
+  716,
+  717
+ ]
+]

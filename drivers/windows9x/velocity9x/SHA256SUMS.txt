@@ -1,0 +1,2 @@
+75f77776c4f4c11d0327bcca7385cb065d4a5814a7320d2e4a00c70632a47aea  velocity9x-wysedos-g5k-src.zip
+018420411dd5ff77205589031d137424d2c6ed5ae764ffabd33a888e1744ac57  velocity9x-wysedos-g5k-driver.zip

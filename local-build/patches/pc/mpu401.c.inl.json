@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  8
+ ],
+ "#include \"gmsynth.h\"\n",
+ [
+  9,
+  138
+ ],
+ "    /* With a SoundFont loaded the bytes go to it, parsed there. */\n    if (gmsynth_active()) {\n        gmsynth_byte(value);\n",
+ [
+  136,
+  171
+ ]
+]

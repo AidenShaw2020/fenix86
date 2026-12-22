@@ -1,0 +1,1524 @@
+[
+ [
+  1,
+  25
+ ],
+ "#include \"audiodiag.h\"\n",
+ [
+  26,
+  26
+ ],
+ "#include <pico/time.h>\n",
+ [
+  27,
+  31
+ ],
+ "#include \"i8259.h\"\n#include <hardware/sync.h>\n#include \"sblog.h\"\n",
+ [
+  32,
+  32
+ ],
+ [
+  1,
+  1
+ ],
+ " * Decode the frame at the read pointer, then move the pointer - see\n * sb16_getsample().  The RP2350 build switched this on from its CMake file;\n * the Circle Makefile never defined it, so the Pi decoded the byte after the\n * one it had paid for, and whenever playback caught up with the DMA that byte\n * was one the DMA had not written yet: whatever the 4 KB ring held a lap\n * earlier.  Prehistorik 2 catches up at every block, and it crackled.\n",
+ [
+  23,
+  23
+ ],
+ "#ifndef SB16_DECODE_BEFORE_ADVANCE\n#define SB16_DECODE_BEFORE_ADVANCE 1\n",
+ [
+  37,
+  38
+ ],
+ [
+  1,
+  1
+ ],
+ " * Does the guest talk to the card at all?\n",
+ [
+  3,
+  3
+ ],
+ " * The refill and rate counters below only move once a transfer has been\n * programmed, so they cannot tell \"the game never found the card\" from \"the\n * game found it and the DMA is broken\".  These do: one counts every DSP\n * command byte the guest writes, the other every DSP reset it performs, which\n * is how detection starts.  They live in the PSRAM diagnostic block, so they\n * cost no SRAM and nothing on any path that does not touch 0x22x.\n",
+ [
+  23,
+  23
+ ],
+ [
+  1,
+  1
+ ],
+ " * The Sound Blaster diagnostics get a page of their own.\n",
+ [
+  3,
+  3
+ ],
+ " * They used to sit in NJ_V6_STOP's page at 0xa8000 at slots 924..1051, and\n * everything from slot 1024 up is 0xa9000 - which is the JIT's block-exit\n * ring.  The DMA and interrupt counters were therefore reading the JIT's\n * data, which is how \"SB_read_DMA entered 1, dma_cmd issued 3, IRQs raised\n * 1\" came to look like a plausible measurement of a card that had in fact\n * done something else entirely.  0xaa000 is empty and 128 slots is far more\n * than this needs.\n",
+ [
+  23,
+  23
+ ],
+ [
+  1,
+  1
+ ],
+ " * The diagnostic block lives in ordinary memory, not at a fixed address.\n",
+ [
+  3,
+  3
+ ],
+ " * This used to be a literal pointer to 0x110aa000, which is PSRAM on the\n * RP2350 and something else entirely everywhere else.  On a Raspberry Pi\n * that address is plain RAM belonging to whatever happened to be allocated\n * there, so the twenty-nine accesses below were reading and - worse -\n * incrementing words inside someone else's data.\n",
+ [
+  3,
+  3
+ ],
+ " * Two of the reads decide how the card is configured:\n",
+ [
+  3,
+  3
+ ],
+ " *   s->ver = SB_DIAG[SB_DIAG_VER] ? ... : 0x0405;\n *   s->irq = SB_DIAG[SB_DIAG_IRQ_SEL] ? ... : irq;\n",
+ [
+  3,
+  3
+ ],
+ " * They exist so a debugger can force a version or an interrupt without\n * rebuilding.  Reading uninitialised memory, the second one produced a\n * thirty-two bit number for an interrupt line, i8259_set_irq() indexed\n * s->pics[irq >> 3] with it, and the board took a data abort on an address\n * about 4.7 GB up - which is what made every attempt to use the Sound\n * Blaster kill the machine outright.\n",
+ [
+  3,
+  3
+ ],
+ " * A zeroed array keeps both overrides working the way they were meant to:\n * zero means \"not forced\", so the constructor's own arguments win.\n",
+ [
+  23,
+  23
+ ],
+ "#define SB_DIAG_WORDS 1024u             /* SB_RING(880) + SB_RING_N(128) fits */\nstatic volatile uint32_t sb_diag_block[SB_DIAG_WORDS];\n#define SB_DIAG sb_diag_block\n#define SB_DIAG_WRITES 0\n#define SB_DIAG_RESETS 1\n#define SB_DIAG_READS 2\n#define SB_DIAG_LASTCMD 3\n/* 928..943: writes by port offset, 944..959: reads by port offset.  A poll\n * loop is invisible in a single \"last command\" but obvious as soon as the\n * offsets it hammers are counted separately. */\n#define SB_DIAG_WPORT 4\n#define SB_DIAG_RPORT 20\n#define SB_DIAG_DACFREQ 36\n#define SB_DIAG_TIMECONST 37\n#define SB_DIAG_DACSAMP 38\n#define SB_DIAG_DACDROP 39\n",
+ [
+  1,
+  1
+ ],
+ " * The DSP conversation in order, for the host tools.  Totals say the guest\n * talked to the card; only the order says where a handshake went wrong, and\n * Sierra's SNDBLAST.DRV gives up after ten writes with no message beyond\n * \"Unable to initialize your music hardware.\"\n",
+ [
+  23,
+  23
+ ],
+ [
+  1,
+  1
+ ],
+ " * The DSP conversation from the moment the host arms it, not the last few\n * events before it was read.  A driver that gives up carries on doing\n * nothing, so a wrap-around ring holds only silence; what decides the\n * failure is the opening handshake.  Zero the head from the probe just\n * before launching, and recording stops when the ring is full.\n",
+ [
+  23,
+  23
+ ],
+ "#define SB_RING_HEAD 872\n#define SB_RING      880     /* 880..1007: port<<16 | val<<8 | isread */\n#define SB_RING_N    128\n/* Did the DMA engine ever call us, and did we ever ask it to? */\n#define SB_DIAG_DMACB 116   /* SB_read_DMA entered */\n#define SB_DIAG_DMACMD 117   /* dma_cmd8/dma_cmd issued */\n#define SB_DIAG_IRQ 118   /* interrupts raised */\n#define SB_DIAG_HOLD 119   /* last dma_running value */\n/* Where the block-completion interrupt actually went, and what the PIC did\n * with it.  Reading the guest's own interrupt vector at the moment of the\n * raise is the only way to tell \"the driver had not hooked yet\" from \"the\n * driver had hooked and the interrupt never reached it\". */\n#define SB_DIAG_IVT5 120   /* guest IVT[0x0d] when the block IRQ fired */\n#define SB_DIAG_IRQUS 121   /* how long the block was held back, us */\n#define SB_DIAG_ACKS 122   /* reads of base+0x0e after that raise */\n#define SB_DIAG_PICPRE 123   /* master PIC before the raise */\n#define SB_DIAG_PICPOST 124   /* master PIC after it */\n#define SB_DIAG_PICNOW 125   /* master PIC, refreshed from sb16_poll() */\n#define SB_DIAG_CMDUS 126   /* us from the 0x14 command to the raise */\n#define SB_DIAG_BLKIRQ 127   /* block-completion raises */\n/* IRQ 0..7's vectors (INT 08h..0Fh) as they stood at that instant: which\n * one, if any, the driver had actually hooked. */\n#define SB_DIAG_IVT     128   /* 128..135 */\n/* A block ended while the previous block's interrupt was still owed, so\n * the older one was overwritten; and interrupts raised by the 250 ms\n * fallback rather than by playback reaching the block end. */\n#define SB_DIAG_OWEDLOST 140\n#define SB_DIAG_FALLBACK 141\n",
+ [
+  1,
+  1
+ ],
+ " * The DSP version the card reports to command 0xe1, overridable from a debug\n * probe so a driver that refuses one can be tried against another without a\n * reflash.  Zero means the built-in value.\n",
+ [
+  23,
+  23
+ ],
+ "#define SB_DIAG_VER     152\n",
+ [
+  1,
+  1
+ ],
+ " * The interrupt line the card is wired to, overridable from a debug probe.\n",
+ [
+  3,
+  3
+ ],
+ " * The board is an SB16, whose factory line is IRQ 5, and mixer register 0x80\n * advertises that correctly - a guest that programs 0x80 moves the card and\n * this emulator follows it.  What this slot is for is the other direction:\n * several games end up believing the card is on IRQ 7, which is the original\n * Sound Blaster's factory line and the fallback a failed autodetection lands\n * on, and the only way to tell \"the game wants 7\" from \"the game never saw 5\"\n * is to try both against the same game.  PSRAM survives a reset, so a poke\n * plus a reset is a whole experiment with no reflash.  Zero means IRQ 5.\n",
+ [
+  3,
+  3
+ ],
+ " * Whatever is set here has to match the I- field of BLASTER in autoexec.bat,\n * or a driver that reads the environment goes one way and the card the other.\n",
+ [
+  23,
+  23
+ ],
+ "#define SB_DIAG_IRQ_SEL 153\n",
+ [
+  24,
+  24
+ ],
+ [
+  1,
+  1
+ ],
+ " * Hand the recorded conversation to the host.\n",
+ [
+  3,
+  3
+ ],
+ " * A driver that decides there is no card has seen one of these answers and\n * given up, and which one it was is the whole question - the totals cannot\n * show it and the order can.  Returns how many entries were filled and\n * empties the ring, so a caller can print it once and then watch for the\n * next attempt.\n",
+ [
+  23,
+  23
+ ],
+ "unsigned sb16_take_ring(uint32_t *out, unsigned max)\n",
+ [
+  134,
+  134
+ ],
+ "    unsigned n = SB_DIAG[SB_RING_HEAD];\n    if (n > SB_RING_N) n = SB_RING_N;\n    if (n > max) n = max;\n    for (unsigned i = 0; i < n; i++) out[i] = SB_DIAG[SB_RING + i];\n    SB_DIAG[SB_RING_HEAD] = 0;\n    return n;\n",
+ [
+  136,
+  137
+ ],
+ "static inline void sb_ring_note(unsigned port, unsigned val, unsigned isread)\n",
+ [
+  139,
+  139
+ ],
+ "    const uint32_t h = SB_DIAG[SB_RING_HEAD];\n    if (h >= SB_RING_N) return;\n    SB_DIAG[SB_RING + h] = (port << 16) | ((val & 0xffu) << 8) | isread;\n    SB_DIAG[SB_RING_HEAD] = h + 1u;\n",
+ [
+  141,
+  142
+ ],
+ [
+  142,
+  142
+ ],
+ "#if defined(BUILD_ESP32)\n",
+ [
+  34,
+  83
+ ],
+ "    /*\n     * Creative ADPCM.  bits is 0 (linear PCM), 4, 3 for the 2.6-bit scheme,\n     * or 2; next_* arm the mode for the dma_cmd8() that follows, so every\n     * ordinary transfer clears it without each call site having to.\n     */\n    int adpcm_bits;\n    int adpcm_haveref;\n    int adpcm_next_bits;\n    int adpcm_next_ref;\n    uint8_t adpcm_ref;\n    int adpcm_step;\n",
+ [
+  84,
+  120
+ ],
+ "#ifdef FENIX86_BUILD\n    uint32_t dma_playback_bytes;\n",
+ [
+  54,
+  54
+ ],
+ "    uint32_t silent_tick, silent_fraction;\n    bool silent_clock;\n    /* Direct DAC (DSP command 0x10): when the previous sample arrived,\n     * and the rate they are arriving at.  See sb16_direct_dac(). */\n    uint32_t dac_win_us;      /* start of the current measuring window */\n    uint32_t dac_win_n;       /* samples taken in it */\n    uint32_t dac_freq;        /* what the consumer is being told to play at */\n    uint8_t  dac_hold;        /* filling: the consumer must not advance yet */\n",
+ [
+  121,
+  123
+ ],
+ "    /* Deadline for the DSP 0x80 silence period, in time_us_32() units.\n     * QEMU arms a QEMUTimer here; this port has no timer infrastructure, so\n     * the deadline is polled from pc_step() instead - see sb16_poll(). */\n    uint32_t aux_deadline_us;\n    int      aux_pending;\n",
+ [
+  123,
+  123
+ ],
+ "    /* The block-completion interrupt, held back until the block would\n     * actually have finished playing; see where left_till_irq reaches zero. */\n    /*\n     * The block-completion interrupt waits for the play pointer, not the copy\n     * pointer: a real card raises it when the DAC has clocked the block out.\n     * irq_fallback_us is a guard for a guest that stops consuming - without it\n     * a paused stream would owe an interrupt for ever.\n     */\n    unsigned int irq_at_q;\n    int          irq_await_play;\n    uint32_t     irq_fallback_us;\n    /*\n     * One owed interrupt per finished block, in order.\n     *\n     * A single slot was not enough.  With auto-init DMA the card runs\n     * ahead of the player by the lead - 2048 bytes, about 93 ms at the\n     * 22 kHz Windows 95 plays at - while a block is shorter than that,\n     * 1376 bytes or 62 ms.  Every block end moved the one target to the\n     * new end of the queue before playback had reached the old one, and\n     * pushed the fallback deadline on with it, so the interrupt never\n     * came at all: the driver was never told to refill, and the card\n     * went round the same buffer for ever.  That was the looping sample\n     * in Windows, Doom II, Heretic, Hexen and Heroes, with the FM music\n     * playing on.  Each block now keeps its own position and deadline,\n     * and the next is raised once the guest has acknowledged the last.\n     */\n#define SB_OWED_N 8\n    unsigned int owed_at[SB_OWED_N];\n    uint32_t     owed_due_us[SB_OWED_N];\n    uint8_t      owed_bit[SB_OWED_N];\n    unsigned     owed_head, owed_tail;\n    int          owed_unacked;\n    uint32_t cmd_us;          /* when the last DSP command byte was written */\n    int      irq_watch;       /* count acknowledges from here on */\n    uint32_t picnow_us;       /* next refresh of the live PIC snapshot */\n    volatile uint8_t irq_raise_pending;   /* core 1 asked for a rising edge */\n    /* When playback last stopped, and whether a single-cycle block ending is\n     * what stopped it; see sb16_frames_ready(). */\n    volatile uint32_t stop_us;\n    volatile uint8_t  stop_single;\n",
+ [
+  123,
+  123
+ ],
+ [
+  125,
+  132
+ ],
+ "/* FRANK_SB16_DIAG_V8_10_1: defined further down, next to write_audio(). */\nvoid sb16_diag_playback_start(void);\n",
+ [
+  132,
+  132
+ ],
+ "/* All interrupt raises and drops funnel through here so the diagnostic trace\n * shows them in order with the DSP command and the DMA run that caused them -\n * which is the only way to tell \"the card never interrupted\" apart from \"the\n * guest never got the interrupt\". */\nstatic inline void sb_set_irq(SB16State *s, int level)\n",
+ [
+  134,
+  134
+ ],
+ "    frank_diag_ev(FRANK_EV_IRQ, (uint8_t)s->irq, 0, (uint32_t)level);\n",
+ [
+  137,
+  137
+ ],
+ "    /*\n     * The interrupt controller belongs to core 0, and only core 0 may touch\n     * it.\n     *\n     * Every other interrupt source in this machine - the PIT, the keyboard,\n     * the IDE channels, the RTC - is driven from pc_step(), so the 8259's\n     * IRR, ISR and last_irr are private to core 0.  The Sound Blaster is the\n     * exception: the block-completion interrupt is raised from\n     * sb16_getsample(), which runs in the 44.1 kHz timer callback on core 1.\n     * Nothing guards those registers, so that raise could land in the middle\n     * of core 0 acknowledging an interrupt - pic_intack() clears IRR, sets\n     * ISR and hands back a vector - and the guest then took a far transfer\n     * through the wrong interrupt vector.\n     *\n     * That is what breaks Supaplex, and the two shapes it takes are just the\n     * same bad transfer seen from either side of a memory manager: with\n     * EMM386 loaded the V86 monitor catches the runaway and the program\n     * restarts to its copy-protection screen, and without it the guest runs\n     * into unwritten memory and spins on #UD - measured at twenty-two million\n     * of them.  It is only the Sound Blaster because it is the only device\n     * that interrupts from the other core, and it is intermittent because it\n     * is a race.\n     *\n     * Core 1 therefore only ever *asks*, and pc_step() does the raising.  It\n     * only ever asks for a rising edge - lowering happens when the guest\n     * acknowledges at base+0x0e, which is core 0 by definition - so a single\n     * flag loses nothing.\n     */\n    if (level && get_core_num() != 0) {\n        s->irq_raise_pending = 1;\n        __dmb();\n",
+ [
+  1165,
+  1165
+ ],
+ [
+  1172,
+  1172
+ ],
+ "    if (level) SB_DIAG[SB_DIAG_IRQ]++;\n    sblog_note(SBLOG_IRQ, (uint8_t)level);\n    s->set_irq(s->pic, s->irq, level);\n",
+ [
+  1175,
+  1176
+ ],
+ [
+  1,
+  1
+ ],
+ " * How far the DMA engine may run ahead of what core 1 has actually played.\n",
+ [
+  3,
+  3
+ ],
+ " * Expressed as a span of time rather than a byte count, because that is what\n * the hardware constraint is: a real card moves one DMA byte per sample\n * period, so the transfer - and therefore the block-completion interrupt -\n * is paced by the sample clock and by nothing else.  Twenty milliseconds\n * rides out the core 0 stalls that matter here (FatFS issues eight ~475 us\n * reads for one cluster) while staying well short of the block sizes games\n * actually use, so a block still takes a block's worth of time to finish.\n",
+ [
+  23,
+  23
+ ],
+ [
+  1,
+  1
+ ],
+ " * How far the DMA may read ahead of what has actually been played.\n",
+ [
+  3,
+  3
+ ],
+ " * This was 20 ms, which is less than the machine's own worst pause: measured\n * on The Last Eichhof, the longest interval between two DMA refills was\n * 76.6 ms and a single SD card read alone takes up to 13.6 ms, so the ring\n * ran dry 442 times in ten seconds - the \"music plays but is not clean\" and\n * the stutter while a game loads are the same starvation.\n",
+ [
+  3,
+  3
+ ],
+ " * The look-ahead can only be raised because the block-completion interrupt no\n * longer fires when the bytes are *copied*; see irq_at_q below.  While it did,\n * a large look-ahead swallowed a whole block in one call and Tyrian 2000\n * queued the next one twenty-five times too fast.\n",
+ [
+  23,
+  23
+ ],
+ "#define SB16_LEAD_MS 100\n",
+ [
+  24,
+  24
+ ],
+ [
+  1,
+  1
+ ],
+ " * How far before the end of a single-cycle block its completion interrupt is\n * owed, so the guest has time to arm the next one while the tail still plays.\n * See where irq_at_q is set.\n",
+ [
+  23,
+  23
+ ],
+ "#define SB16_IRQ_HEAD_MS 20\n",
+ [
+  24,
+  24
+ ],
+ "/* The single-cycle cushion, capped at half a block; see sb16_lead_bytes(). */\n#define SB16_LEAD_SINGLE_MS 32\n",
+ [
+  24,
+  24
+ ],
+ [
+  1,
+  1
+ ],
+ " * Creative ADPCM, the compression the DSP's 0x16/0x74/0x76 command families\n * carry.  It was never implemented here: those commands were empty stubs, so\n * a game that used them programmed a transfer, got one block, and never heard\n * anything again.  The Last Eichhof is the case that found it - its in-game\n * sound is auto-init 2.6-bit ADPCM (command 0x7f), which is why the music\n * stopped the moment the intro ended.\n",
+ [
+  3,
+  3
+ ],
+ " * Tables and bit order follow the Sound Blaster decoder in DOSBox-X, which is\n * the reference implementation everything else is checked against.\n",
+ [
+  23,
+  23
+ ],
+ "static const int8_t adpcm_scale4[64] = {\n     0,  1,  2,  3,  4,  5,  6,  7,  0, -1, -2, -3, -4, -5, -6, -7,\n     1,  3,  5,  7,  9, 11, 13, 15, -1, -3, -5, -7, -9,-11,-13,-15,\n     2,  6, 10, 14, 18, 22, 26, 30, -2, -6,-10,-14,-18,-22,-26,-30,\n     4, 12, 20, 28, 36, 44, 52, 60, -4,-12,-20,-28,-36,-44,-52,-60\n",
+ [
+  131,
+  131
+ ],
+ "static const uint8_t adpcm_adj4[64] = {\n      0, 0, 0, 0, 0, 16, 16, 16,   0, 0, 0, 0, 0, 16, 16, 16,\n    240, 0, 0, 0, 0, 16, 16, 16, 240, 0, 0, 0, 0, 16, 16, 16,\n    240, 0, 0, 0, 0, 16, 16, 16, 240, 0, 0, 0, 0, 16, 16, 16,\n    240, 0, 0, 0, 0,  0,  0,  0, 240, 0, 0, 0, 0,  0,  0,  0\n",
+ [
+  131,
+  131
+ ],
+ "static const int8_t adpcm_scale3[40] = {\n     0,  1,  2,  3,  0, -1, -2, -3,\n     1,  3,  5,  7, -1, -3, -5, -7,\n     2,  6, 10, 14, -2, -6,-10,-14,\n     4, 12, 20, 28, -4,-12,-20,-28,\n     5, 15, 25, 35, -5,-15,-25,-35\n",
+ [
+  131,
+  131
+ ],
+ "static const uint8_t adpcm_adj3[40] = {\n      0, 0, 0, 8,   0, 0, 0, 8,\n    248, 0, 0, 8, 248, 0, 0, 8,\n    248, 0, 0, 8, 248, 0, 0, 8,\n    248, 0, 0, 8, 248, 0, 0, 8,\n    248, 0, 0, 0, 248, 0, 0, 0\n",
+ [
+  131,
+  131
+ ],
+ "static const int8_t adpcm_scale2[24] = {\n     0,  1,  0, -1,  1,  3, -1,  -3,\n     2,  6, -2, -6,  4, 12, -4, -12,\n     8, 24, -8,-24, 16, 48,-16, -48\n",
+ [
+  131,
+  131
+ ],
+ "static const uint8_t adpcm_adj2[24] = {\n      0, 4,   0, 4,\n    248, 4, 248, 4,\n    248, 4, 248, 4,\n    248, 4, 248, 4,\n    248, 4, 248, 4,\n    248, 0, 248, 0\n",
+ [
+  131,
+  132
+ ],
+ "static uint8_t sb16_adpcm_decode (SB16State *s, unsigned code)\n",
+ [
+  134,
+  134
+ ],
+ "    const int8_t *scale;\n    const uint8_t *adj;\n    int limit, samp, ref;\n",
+ [
+  137,
+  137
+ ],
+ "    switch (s->adpcm_bits) {\n    case 4:  scale = adpcm_scale4; adj = adpcm_adj4; limit = 63; break;\n    case 3:  scale = adpcm_scale3; adj = adpcm_adj3; limit = 39; break;\n    default: scale = adpcm_scale2; adj = adpcm_adj2; limit = 23; break;\n",
+ [
+  157,
+  157
+ ],
+ [
+  159,
+  159
+ ],
+ "    samp = (int)code + s->adpcm_step;\n    if (samp < 0) samp = 0;\n    else if (samp > limit) samp = limit;\n",
+ [
+  159,
+  159
+ ],
+ "    ref = (int)s->adpcm_ref + scale[samp];\n    s->adpcm_ref = (uint8_t)(ref < 0 ? 0 : (ref > 255 ? 255 : ref));\n    s->adpcm_step = (s->adpcm_step + adj[samp]) & 0xff;\n    return s->adpcm_ref;\n",
+ [
+  158,
+  159
+ ],
+ "/* Decoded samples per compressed byte. */\nstatic inline int sb16_adpcm_spb (const SB16State *s)\n",
+ [
+  161,
+  161
+ ],
+ "    return s->adpcm_bits == 4 ? 2 : (s->adpcm_bits == 3 ? 3 : 4);\n",
+ [
+  158,
+  159
+ ],
+ "static int sb16_lead_bytes (SB16State *s)\n",
+ [
+  161,
+  161
+ ],
+ "    /*\n     * How far ahead of the DAC the transfer may run.\n     *\n     * Single-cycle playback used to be held to eight milliseconds, because a\n     * driver can edit the buffer it is already playing - Teenagent's\n     * half-buffer mixer writes into the half the card has passed - and\n     * reading far ahead takes a snapshot that hides those edits.\n     *\n     * Eight milliseconds is too little to survive the gap between one block\n     * and the next. Tyrian 2000 plays single-cycle 384-byte blocks and\n     * starved on about a third of all rendered frames, which is heard as a\n     * grainy rasp over the effects: measured at 130000 starved frames in ten\n     * seconds, with the ring hitting empty.\n     *\n     * The cushion is bigger now, but capped at half the block, which is the\n     * invariant the half-buffer case actually needs: whatever a driver is\n     * still writing into the half behind the card, this has not read it yet.\n     * For Tyrian that is 192 bytes, and starvation goes to nought.\n     */\n    int lead_ms = s->dma_auto ? SB16_LEAD_MS : SB16_LEAD_SINGLE_MS;\n    int lead = (s->bytes_per_second / 1000) * lead_ms;\n    if (!s->dma_auto && s->block_size > 0 && lead > s->block_size / 2)\n        lead = s->block_size / 2;\n    if (lead < 64) lead = 64;\n    if (lead > AUDIO_BUF_LEN / 2) lead = AUDIO_BUF_LEN / 2;\n    return lead & ~s->align;\n",
+ [
+  158,
+  159
+ ],
+ [
+  133,
+  134
+ ],
+ "    /*\n     * Capture 016 measured sb16_dma_gap_max_us = 17.4 s on a 36 s window,\n     * because Draci historie plays short effects and the \"gap\" spanned the\n     * silence between two of them.  A gap is only meaningful inside one\n     * continuous playback episode, so restart the clock whenever playback\n     * begins.\n     */\n    if (i && !s->active_out) sb16_diag_playback_start();\n    if (!i && s->active_out) {\n        s->stop_us = time_us_32();\n        s->stop_single = !s->dma_auto;\n",
+ [
+  157,
+  157
+ ],
+ [
+  135,
+  202
+ ],
+ "    SB_DIAG[SB_DIAG_DMACMD]++;\n    SB_DIAG[SB_DIAG_HOLD] = (uint32_t)hold;\n",
+ [
+  203,
+  220
+ ],
+ "    sb_set_irq(s, 1);\n",
+ [
+  222,
+  239
+ ],
+ "    /* Whatever the previous transfer was, this one is compressed only if the\n     * command that called us just armed it. */\n    s->adpcm_bits = s->adpcm_next_bits;\n    s->adpcm_haveref = s->adpcm_next_ref;\n    s->adpcm_step = 0;\n    s->adpcm_next_bits = 0;\n    s->adpcm_next_ref = 0;\n",
+ [
+  237,
+  237
+ ],
+ [
+  240,
+  271
+ ],
+ "    frank_diag_ev(FRANK_EV_DSP_CMD, 0x14, (uint16_t)s->block_size,\n                  (uint32_t)s->freq);\n",
+ [
+  272,
+  285
+ ],
+ "    /*\n     * Drop anything older than the look-ahead before a new single-shot block.\n     *\n     * This used to discard the whole pending buffer, which was only necessary\n     * because an unpaced transfer could leave up to 4 KB of stale audio\n     * queued.  With the DMA paced by playback the buffer never holds more than\n     * SB16_LEAD_MS of audio, and that much is not stale - it is what a real\n     * card would still be clocking out of the previous block - so discarding\n     * it only puts a gap between two blocks a game meant to run back to back.\n     * The clamp stays as a guard for a game that reprograms the rate\n     * mid-stream, where the queued lead is suddenly worth more milliseconds\n     * than it was when it was queued.\n     */\n",
+ [
+  287,
+  287
+ ],
+ "        int lead = sb16_lead_bytes (s);\n        if ((int)(s->audio_q - s->audio_p) > lead) {\n            s->audio_p = s->audio_q - lead;\n",
+ [
+  342,
+  342
+ ],
+ [
+  346,
+  346
+ ],
+ [
+  355,
+  355
+ ],
+ "    /* Probe: the ring when a block is armed, and what it was armed with. */\n    sblog_note(0x40000u | ((s->audio_q - s->audio_p) & 0xffffu), 1);\n    sblog_note(0x50000u | ((uint32_t)s->freq & 0xffffu), 0);\n    sblog_note(0x60000u | ((uint32_t)s->block_size & 0xffffu), 0);\n",
+ [
+  291,
+  296
+ ],
+ "    s->adpcm_bits = 0;\n    s->adpcm_haveref = 0;\n    frank_diag_ev(FRANK_EV_DSP_CMD, cmd, (uint16_t)dma_len, (uint32_t)d0);\n",
+ [
+  297,
+  370
+ ],
+ "    /*\n     * Drop anything older than the look-ahead before a new single-shot block.\n     *\n     * This used to discard the whole pending buffer, which was only necessary\n     * because an unpaced transfer could leave up to 4 KB of stale audio\n     * queued.  With the DMA paced by playback the buffer never holds more than\n     * SB16_LEAD_MS of audio, and that much is not stale - it is what a real\n     * card would still be clocking out of the previous block - so discarding\n     * it only puts a gap between two blocks a game meant to run back to back.\n     * The clamp stays as a guard for a game that reprograms the rate\n     * mid-stream, where the queued lead is suddenly worth more milliseconds\n     * than it was when it was queued.\n     */\n",
+ [
+  372,
+  372
+ ],
+ "        int lead = sb16_lead_bytes (s);\n        if ((int)(s->audio_q - s->audio_p) > lead) {\n            s->audio_p = s->audio_q - lead;\n",
+ [
+  353,
+  355
+ ],
+ [
+  376,
+  398
+ ],
+ [
+  1,
+  1
+ ],
+ " * DSP command 0x10, Direct DAC output.\n",
+ [
+  3,
+  3
+ ],
+ " * The sample used to be fetched and thrown away, so a game that plays this\n * way got silence from the Sound Blaster while its FM music kept working -\n * exactly what Elder Body does.  Measured: 985 211 writes to the command port\n * in 45 seconds, one single read of the data port, and every DMA counter\n * still at zero.  That is not a transfer, it is the guest handing over one\n * sample at a time.\n",
+ [
+  3,
+  3
+ ],
+ " * There is no programmed rate to play them back at - the game sets the tempo\n * by how fast it writes - so the rate is measured from the arrivals.  An\n * eighth-weighted average keeps one late sample from moving it, and the clamp\n * keeps a stall from producing an absurd frequency.  Playing at the rate they\n * arrive reproduces what the guest actually produced per second of real time,\n * which is the best that can be done when the emulator is not running at the\n * speed the game assumed.\n",
+ [
+  23,
+  23
+ ],
+ "static void sb16_direct_dac (SB16State *s, uint8_t sample)\n",
+ [
+  134,
+  134
+ ],
+ "    const uint32_t now = time_us_32();\n",
+ [
+  137,
+  137
+ ],
+ "    /*\n     * Measure over a window, not per sample.\n     *\n     * The first version recomputed the rate from every gap between two\n     * samples and handed the result straight to the resampler.  Each gap is\n     * around 115 us and the emulator's own jitter is a large fraction of\n     * that, so the source rate moved constantly and the output was audibly\n     * rough.  Measured on Elder Body: samples really arrive at 8671 Hz, the\n     * per-sample estimate wandered between 8453 and 8541, and nothing was\n     * being dropped - so the distortion was the moving rate, not the buffer.\n     *\n     * 512 samples is about 60 ms, long enough to average the jitter out and\n     * short enough to follow a game that changes rate.\n     */\n    if (!s->dac_win_us) {\n        s->dac_win_us = now;\n        s->dac_win_n = 0;\n        s->dac_hold = 1;              /* fill before playing anything */\n",
+ [
+  157,
+  157
+ ],
+ "    s->dac_win_n++;\n    const uint32_t win = now - s->dac_win_us;\n    if (s->dac_win_n >= 512u && win > 1000u) {\n        uint32_t f = (uint32_t)(((uint64_t)s->dac_win_n * 1000000u) / win);\n",
+ [
+  159,
+  159
+ ],
+ "        /*\n         * Then hold the buffer near half full.  The guest delivers in bursts\n         * - it runs at whatever speed the emulator gives it - so a rate that\n         * is merely correct on average still lets the buffer drift to empty\n         * or full, and both are heard.  A 1.5% nudge is below the threshold\n         * where pitch is noticeable and is enough to keep it centred.\n         */\n        const unsigned level = s->audio_q - s->audio_p;\n        if (level > (AUDIO_BUF_LEN * 3u) / 4u) f += f / 64u;\n        else if (level < AUDIO_BUF_LEN / 4u)   f -= f / 64u;\n",
+ [
+  159,
+  159
+ ],
+ "        if (f < 4000u)  f = 4000u;\n        if (f > (uint32_t)SOUND_FREQUENCY) f = SOUND_FREQUENCY;\n        s->dac_freq = f;\n        s->dac_win_us = now;\n        s->dac_win_n = 0;\n",
+ [
+  157,
+  157
+ ],
+ "    if (!s->dac_freq) s->dac_freq = 8000u;\n",
+ [
+  159,
+  159
+ ],
+ [
+  240,
+  240
+ ],
+ [
+  242,
+  243
+ ],
+ [
+  885,
+  885
+ ],
+ "    s->freq = (int)s->dac_freq;\n",
+ [
+  888,
+  888
+ ],
+ "    /*\n     * Hold the consumer off until there is a cushion.\n     *\n     * Without one the buffer sat at a single sample: the consumer at 44.1 kHz\n     * took each sample as soon as it was written, so what came out was not a\n     * steady 8.6 kHz stream but a copy of however irregularly the emulator\n     * happened to hand the guest its time slices.  That irregularity is what\n     * was heard as distortion - the rate was right on average and nothing was\n     * being dropped.\n     *\n     * 1024 samples is about 120 ms at these rates, enough to ride out the\n     * emulator's jitter and short enough not to be noticed as lag on a sound\n     * effect.  Playback stops again if it ever drains, rather than limping\n     * along on an empty buffer.\n     */\n    {\n        const unsigned lvl = s->audio_q - s->audio_p;\n        if (s->dac_hold) {\n            if (lvl >= 1024u) s->dac_hold = 0;\n        } else if (lvl == 0u) {\n            s->dac_hold = 1;\n",
+ [
+  873,
+  875
+ ],
+ "    SB_DIAG[SB_DIAG_DACFREQ] = s->dac_freq;\n    SB_DIAG[SB_DIAG_TIMECONST] = (uint32_t)(s->audio_q - s->audio_p);\n    SB_DIAG[SB_DIAG_DACSAMP]++;\n    if ((unsigned)(s->audio_q - s->audio_p) < AUDIO_BUF_LEN) {\n        s->audio_buf[s->audio_q % AUDIO_BUF_LEN] = sample;\n        s->audio_q++;\n    } else {\n        SB_DIAG[SB_DIAG_DACDROP]++;\n",
+ [
+  874,
+  874
+ ],
+ [
+  377,
+  379
+ ],
+ [
+  379,
+  379
+ ],
+ [
+  399,
+  499
+ ],
+ "        /*\n         * ADPCM.  0x16/0x74/0x76 and their Reference variants take a two-byte\n         * length and run once; 0x1f/0x7d/0x7f are auto-init and take none,\n         * reusing the block size command 0x48 set.  The mode is armed here and\n         * consumed by dma_cmd8().\n         */\n        case 0x16:              /* DMA DAC, 2-bit ADPCM */\n        case 0x17:              /* ...with reference */\n        case 0x74:              /* DMA DAC, 4-bit ADPCM */\n        case 0x75:              /* ...with reference */\n",
+ [
+  512,
+  512
+ ],
+ "        case 0x77:              /* ...with reference */\n",
+ [
+  513,
+  513
+ ],
+ [
+  516,
+  517
+ ],
+ "        case 0x1f:              /* auto-init 2-bit ADPCM, reference */\n            s->adpcm_next_bits = 2;\n            s->adpcm_next_ref = 1;\n",
+ [
+  460,
+  462
+ ],
+ "        case 0x7d:              /* auto-init 4-bit ADPCM, reference */\n            s->adpcm_next_bits = 4;\n            s->adpcm_next_ref = 1;\n",
+ [
+  460,
+  462
+ ],
+ "        case 0x7f:              /* auto-init 2.6-bit ADPCM, reference */\n            s->adpcm_next_bits = 3;\n            s->adpcm_next_ref = 1;\n",
+ [
+  460,
+  462
+ ],
+ [
+  536,
+  583
+ ],
+ [
+  780,
+  780
+ ],
+ "             * The minor version is pushed first and the major second, and\n             * that is not a mistake: dsp_out_data() pushes onto a stack -\n             * out_data[len++] here and out_data[--len] on the read - so the\n             * last one pushed is the first one the guest sees.  A card\n             * holding 0x0405 therefore answers 04h then 05h, which is DSP\n             * 4.05 and what an SB16 reports.\n             *\n             * Written down because it reads backwards and invites a fix:\n             * swapping these two lines on the strength of Creative's\n             * \"major first, minor second\" makes the card announce 5.04\n             * instead, and a part with that version never existed.\n",
+ [
+  786,
+  786
+ ],
+ [
+  584,
+  615
+ ],
+ "            sb_set_irq(s, 1);\n",
+ [
+  617,
+  765
+ ],
+ "            sb16_direct_dac (s, (uint8_t)d0);\n",
+ [
+  767,
+  795
+ ],
+ "        case 0x16: case 0x17:\n        case 0x74: case 0x75:\n        case 0x76: case 0x77:\n            /* The odd command of each pair carries a reference byte. */\n            s->adpcm_next_bits = (s->cmd == 0x16 || s->cmd == 0x17) ? 2\n                               : (s->cmd == 0x74 || s->cmd == 0x75) ? 4 : 3;\n            s->adpcm_next_ref = s->cmd & 1;\n",
+ [
+  770,
+  772
+ ],
+ [
+  803,
+  811
+ ],
+ "                s->mixer_regs[0x82] |= 1;\n",
+ [
+  812,
+  812
+ ],
+ "                    sb_set_irq(s, 1);\n",
+ [
+  814,
+  814
+ ],
+ "                    /* Arm the deadline instead of dropping the request on\n                     * the floor, which is what the missing timer used to\n                     * mean: any silence period longer than a millisecond\n                     * simply never interrupted. */\n                    s->aux_deadline_us = time_us_32() +\n                                         (uint32_t)(ticks / 1000);\n                    s->aux_pending = 1;\n",
+ [
+  816,
+  839
+ ],
+ "            i8257_dma_write_memory(s->isa_dma, s->dma, &(s->e2_valadd),\n                                   (int)i8257_dma_get_pos(s->isa_dma, s->dma), 1);\n            /* One real DMA cycle, so the channel has to move with it:\n             * this command exists so a driver can find the DMA channel by\n             * watching the count register change. */\n            i8257_dma_advance(s->isa_dma, s->dma, 1);\n",
+ [
+  841,
+  894
+ ],
+ "    s->irq_await_play = 0;\n    s->owed_head = s->owed_tail = 0;\n    s->owed_unacked = 0;\n    sb_set_irq(s, 0);\n",
+ [
+  896,
+  896
+ ],
+ "        sb_set_irq(s, 1);\n        sb_set_irq(s, 0);\n",
+ [
+  899,
+  901
+ ],
+ "    /*\n     * A reset also cancels an interrupt that DSP command 0x80 armed but has\n     * not delivered yet.  Leaving it armed is what broke Supaplex: its\n     * BLASTER.SND resets the DSP several times while probing the card, and a\n     * deadline that survives one of those fires afterwards with\n     * mixer_regs[0x82] already cleared.  The driver acknowledges at\n     * base+0x0e, that acknowledge is gated on the very bit the reset wiped,\n     * so the interrupt line is never lowered - and because the 8259 is edge\n     * triggered, no further Sound Blaster interrupt is ever delivered.  The\n     * card goes deaf and the driver waits for a completion that cannot come.\n     */\n    s->aux_pending = 0;\n",
+ [
+  902,
+  929
+ ],
+ "    frank_diag_ev(FRANK_EV_DSP_W, (uint8_t)iport, 0, val);\n    SB_DIAG[SB_DIAG_WRITES]++;\n    if (iport == 0x6) SB_DIAG[SB_DIAG_RESETS]++;\n    else if (iport == 0xc) {\n        SB_DIAG[SB_DIAG_LASTCMD] = val;\n        s->cmd_us = time_us_32();\n",
+ [
+  899,
+  899
+ ],
+ "    if ((unsigned)iport < 16u) SB_DIAG[SB_DIAG_WPORT + iport]++;\n    sb_ring_note((unsigned)iport, val, 0);\n",
+ [
+  900,
+  900
+ ],
+ [
+  930,
+  1008
+ ],
+ "    SB_DIAG[SB_DIAG_READS]++;\n    { SB16State *sd = opaque;\n      int rp = (int)(nport - sd->port);\n      if ((unsigned)rp < 16u) SB_DIAG[SB_DIAG_RPORT + rp]++;\n      if (rp == 0x0e && sd->irq_watch) SB_DIAG[SB_DIAG_ACKS]++; }\n",
+ [
+  1009,
+  1056
+ ],
+ "            s->owed_unacked = 0;\n            sb_set_irq(s, 0);\n",
+ [
+  1058,
+  1065
+ ],
+ "            s->owed_unacked = 0;\n            sb_set_irq(s, 0);\n",
+ [
+  1067,
+  1077
+ ],
+ "    frank_diag_ev(FRANK_EV_DSP_R, (uint8_t)iport, 0, (uint32_t)retval);\n    /* The value matters as much as the port: a detection gives up on what it\n     * read back, and a ring that records only \"a read happened\" cannot say\n     * which answer it disliked. */\n    sb_ring_note((unsigned)iport, (unsigned)retval, 1);\n",
+ [
+  1078,
+  1084
+ ],
+ [
+  1,
+  1
+ ],
+ " * Finish a DSP 0x80 silence period.\n",
+ [
+  3,
+  3
+ ],
+ " * Command 0x80 asks the card to output silence for a given number of samples\n * and to raise its interrupt when that period is over.  QEMU arms a timer for\n * it; this port has no timer infrastructure, so the arm was left behind as a\n * `dolog(\"TODO: aux_ts\")` and every silence period longer than a millisecond\n * simply never interrupted.\n",
+ [
+  3,
+  3
+ ],
+ " * That is not an obscure corner.  It is exactly how Tyrian 2000 tests the\n * card's interrupt line: it asks for 17 samples of silence - 1.5 ms at the\n * 11025 Hz default - waits for IRQ5, spins some 65000 times on the status\n * port, gives up after 200 ms, resets the DSP and tries once more, and then\n * refuses the card with \"ERROR 253: Sound Effects disabled\" even though\n * playback itself works perfectly.\n",
+ [
+  3,
+  3
+ ],
+ " * Polling a deadline from pc_step() costs a compare per step and lands within\n * one emulation step, about 2.3 ms - the same order as the period being\n * timed, and far inside any driver's timeout.\n",
+ [
+  23,
+  23
+ ],
+ "void sb16_poll (SB16State *s)\n",
+ [
+  134,
+  134
+ ],
+ "    /* Raise on core 0 what core 1 asked for.  pc_step() calls this, so this\n     * is the right side of the machine to be touching the 8259 from. */\n    if (s->irq_raise_pending) {\n        s->irq_raise_pending = 0;\n        __dmb();\n        sblog_note(SBLOG_IRQ, 1);\n",
+ [
+  897,
+  897
+ ],
+ [
+  899,
+  900
+ ],
+ "    /* The block-completion interrupts, each once its samples have been\n     * played and the one before it acknowledged - or, for a guest that\n     * has stopped consuming or answering, once its own deadline passes. */\n    const unsigned ot = s->owed_tail % SB_OWED_N;\n    const int owed_played = s->owed_head != s->owed_tail &&\n        (int)(s->audio_p - s->owed_at[ot]) >= 0;\n    const int owed_late = s->owed_head != s->owed_tail &&\n        (int32_t)(time_us_32() - s->owed_due_us[ot]) >= 0;\n    if ((owed_played && !s->owed_unacked) || owed_late) {\n        if (!owed_played) SB_DIAG[SB_DIAG_FALLBACK]++;\n        s->owed_tail++;\n        s->irq_await_play = s->owed_head != s->owed_tail;\n        s->mixer_regs[0x82] |= s->owed_bit[ot];\n        /* An unanswered line is dropped first so this is an edge. */\n        if (s->owed_unacked) sb_set_irq(s, 0);\n        s->owed_unacked = 1;\n        SB_DIAG[SB_DIAG_CMDUS] = time_us_32() - s->cmd_us;\n        SB_DIAG[SB_DIAG_PICPRE] = i8259_debug_master(s->pic);\n        s->irq_watch = 1;\n        SB_DIAG[SB_DIAG_ACKS] = 0;\n        SB_DIAG[SB_DIAG_BLKIRQ]++;\n        /* Probe: the ring when the completion interrupt goes out. */\n        sblog_note(0x40000u | ((s->audio_q - s->audio_p) & 0xffffu), 2);\n        sb_set_irq(s, 1);\n        SB_DIAG[SB_DIAG_PICPOST] = i8259_debug_master(s->pic);\n",
+ [
+  899,
+  900
+ ],
+ "    /* Refresh the live PIC word only while a probe is outstanding, and only\n     * a few times a second: this runs from pc_step(), so an unconditional\n     * PSRAM write here costs one on every emulated step and stalls the\n     * machine to a standstill. */\n    if (s->irq_watch && (int32_t)(time_us_32() - s->picnow_us) >= 0) {\n        s->picnow_us = time_us_32() + 50000u;\n        SB_DIAG[SB_DIAG_PICNOW] = i8259_debug_master(s->pic);\n",
+ [
+  899,
+  900
+ ],
+ "    if (!s->aux_pending) {\n",
+ [
+  1165,
+  1165
+ ],
+ [
+  1172,
+  1172
+ ],
+ "    if ((int32_t)(time_us_32() - s->aux_deadline_us) < 0) {\n",
+ [
+  1165,
+  1165
+ ],
+ [
+  1172,
+  1172
+ ],
+ "    s->aux_pending = 0;\n",
+ [
+  1630,
+  1630
+ ],
+ "    /* Raise the status bit together with the line: the acknowledge path at\n     * base+0x0e refuses to lower an interrupt whose bit is clear, so one\n     * raised without it could never be dismissed. */\n    s->mixer_regs[0x82] |= 1;\n    sb_set_irq (s, 1);\n",
+ [
+  1633,
+  1634
+ ],
+ [
+  1085,
+  1114
+ ],
+ "/* A bus reset: the DSP stops whatever it was playing and the mixer comes back\n * to its defaults, as on power-up. */\nvoid sb16_power_on(SB16State *s)\n",
+ [
+  1116,
+  1116
+ ],
+ "    s->silent_clock = false;\n    s->silent_fraction = 0;\n    reset(s);\n    reset_mixer(s);\n",
+ [
+  1120,
+  1121
+ ],
+ [
+  1115,
+  1123
+ ],
+ "    frank_diag_ev(FRANK_EV_MIX_W, (uint8_t)((SB16State *)opaque)->mixer_nreg,\n                  0, val);\n",
+ [
+  1124,
+  1193
+ ],
+ [
+  1,
+  1
+ ],
+ " * FRANK_SB16_DIAG_V8_10_1\n",
+ [
+  3,
+  3
+ ],
+ " * sb16_starves counts 44.1 kHz mixer ticks that found the ring empty, and it\n * cannot distinguish 7000 isolated one-sample clicks from a handful of long\n * dropouts.  Only the second is audible as stutter, and the two have opposite\n * causes, so the raw count has never been actionable.\n",
+ [
+  3,
+  3
+ ],
+ " * starve_runs / starve_max split it: runs is how many separate dropouts there\n * were, max is the longest one in mixer samples (divide by 44.1 for ms).\n",
+ [
+  3,
+  3
+ ],
+ " * The producer side is measured symmetrically.  refills and refill_bytes say\n * whether data is arriving at all and at what rate; gap_max_us is the longest\n * interval between two refills, which is a direct measure of how long core 0\n * went without servicing the DMA - the same quantity adlib_gap_max_us reports\n * for the OPL, and in capture 012 that was 18 ms.\n",
+ [
+  3,
+  3
+ ],
+ " * freq / fmtcode / rate are the missing denominators.  AUDIO_BUF_LEN is 4096\n * bytes, but that is 186 ms of 22 kHz 8-bit mono and only 23 ms of 44 kHz\n * 16-bit stereo.  Without the stream format no capture can say whether an\n * 18 ms core 0 gap is harmless or fatal, which is why the existing starve\n * count could never be diagnosed.\n",
+ [
+  23,
+  23
+ ],
+ "/* Whether the transfer is happening at all, and how much of it: the buffer\n * being permanently empty says nothing about whether the controller never\n * called, called and copied nothing, or copied into the wrong place. */\nuint32_t g_sb16_dma_calls, g_sb16_dma_bytes;\n",
+ [
+  24,
+  24
+ ],
+ [
+  1,
+  1
+ ],
+ " * What the stream actually is, and a look at the bytes themselves.\n",
+ [
+  3,
+  3
+ ],
+ " * \"Quiet and noisy\" is what a correct stream decoded under the wrong format\n * sounds like, and what a correct format fed the wrong bytes sounds like, so\n * the parameters and the data have to be looked at together.\n",
+ [
+  23,
+  23
+ ],
+ "uint32_t g_sb16_dbg_freq, g_sb16_dbg_fmt, g_sb16_dbg_stereo, g_sb16_dbg_bits;\nuint8_t  g_sb16_dbg_bytes[32];\nuint32_t g_sb16_dbg_have;\n",
+ [
+  24,
+  24
+ ],
+ "uint32_t g_sb16_starve_runs;\nuint32_t g_sb16_starve_max;\nuint32_t g_sb16_refills;\nuint32_t g_sb16_refill_bytes;\nuint32_t g_sb16_gap_max_us;\nuint32_t g_sb16_rate;\nuint32_t g_sb16_freq;\nuint32_t g_sb16_fmtcode;      /* fmt | stereo << 8 */\nstatic uint32_t sb16_run_len;\nstatic uint32_t sb16_last_fill_us;\n",
+ [
+  24,
+  24
+ ],
+ "void sb16_diag_playback_start(void)\n",
+ [
+  134,
+  134
+ ],
+ "    sb16_last_fill_us = time_us_32();\n",
+ [
+  136,
+  137
+ ],
+ "void sb16_diag_snapshot(uint32_t *out)\n",
+ [
+  139,
+  139
+ ],
+ "    out[0] = g_sb16_starve_runs;  g_sb16_starve_runs = 0;\n    out[1] = g_sb16_starve_max;   g_sb16_starve_max = 0;\n    out[2] = g_sb16_refills;      g_sb16_refills = 0;\n    out[3] = g_sb16_refill_bytes; g_sb16_refill_bytes = 0;\n    out[4] = g_sb16_gap_max_us;   g_sb16_gap_max_us = 0;\n    /* Stream parameters are state, not events: reported, never cleared. */\n    out[5] = g_sb16_rate;\n    out[6] = g_sb16_freq;\n    out[7] = g_sb16_fmtcode;\n    sb16_last_fill_us = time_us_32();\n    sb16_run_len = 0;\n",
+ [
+  141,
+  142
+ ],
+ [
+  142,
+  142
+ ],
+ [
+  1194,
+  1199
+ ],
+ "#if defined(BUILD_ESP32)\n",
+ [
+  1201,
+  1221
+ ],
+ "        if (copied > 0) g_sb16_dma_bytes += (uint32_t)copied;\n",
+ [
+  1222,
+  1225
+ ],
+ "        if (s->adpcm_bits) {\n",
+ [
+  780,
+  780
+ ],
+ "             * One compressed byte becomes two, three or four samples, so the\n             * ring's free space is the budget and `len` counts the DMA bytes\n             * actually consumed - which is what the block and terminal-count\n             * accounting above is denominated in.\n",
+ [
+  786,
+  786
+ ],
+ "            const int spb = sb16_adpcm_spb (s);\n            unsigned int n = len / (unsigned)spb;\n            if ((unsigned int)copied < n) n = (unsigned int)copied;\n            for (unsigned int i = 0; i < n; i++) {\n                const uint8_t b = tmpbuf[i];\n                if (s->adpcm_haveref) {\n                    /* The first byte of the block is the initial sample. */\n                    s->adpcm_haveref = 0;\n                    s->adpcm_ref = b;\n                    s->adpcm_step = 0;\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] = b;\n                    continue;\n",
+ [
+  816,
+  816
+ ],
+ "                switch (s->adpcm_bits) {\n                case 4:\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, (b >> 4) & 0xfu);\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, b & 0xfu);\n                    break;\n                case 3:\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, (b >> 5) & 0x7u);\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, (b >> 2) & 0x7u);\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, (b & 0x3u) << 1);\n                    break;\n                default:\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, (b >> 6) & 0x3u);\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, (b >> 4) & 0x3u);\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, (b >> 2) & 0x3u);\n                    s->audio_buf[s->audio_q++ % AUDIO_BUF_LEN] =\n                        sb16_adpcm_decode (s, b & 0x3u);\n                    break;\n",
+ [
+  816,
+  816
+ ],
+ [
+  826,
+  826
+ ],
+ "            len = n;\n            goto counted;\n",
+ [
+  873,
+  873
+ ],
+ [
+  1226,
+  1228
+ ],
+ "            /* Keep the loudest thirty-two bytes of the window rather than\n             * the first: the first are the silence a block starts with, and\n             * what is in question is whether the effects themselves arrive\n             * quiet or arrive loud and are made quiet here. */\n            if (len >= 32) {\n                int loudest = 0;\n                for (int i = 0; i < 32; i++) {\n                    const int d = (int)tmpbuf[i] - 128;\n                    const int a = d < 0 ? -d : d;\n                    if (a > loudest) loudest = a;\n",
+ [
+  996,
+  996
+ ],
+ "                if ((uint32_t)loudest > g_sb16_dbg_have) {\n                    for (int i = 0; i < 32; i++) g_sb16_dbg_bytes[i] = tmpbuf[i];\n                    g_sb16_dbg_have = (uint32_t)loudest;\n                g_sb16_dbg_freq = (uint32_t)s->freq;\n                g_sb16_dbg_fmt = (uint32_t)s->fmt;\n                g_sb16_dbg_stereo = (uint32_t)s->fmt_stereo;\n                g_sb16_dbg_bits = (uint32_t)s->adpcm_bits;\n",
+ [
+  996,
+  997
+ ],
+ [
+  1229,
+  1236
+ ],
+ [
+  780,
+  780
+ ],
+ "             * The bytes before the pointer that says they are there.\n             *\n             * This runs on core 0 and sb16_getsample() reads the ring on core\n             * 1, with nothing between the copy and the publish - so the\n             * consumer could see audio_q move while the bytes it now covers\n             * were still whatever a previous lap through the 4096-byte ring\n             * had left, and one of those, decoded, is a click.\n",
+ [
+  786,
+  786
+ ],
+ "            sblog_pcm(tmpbuf, len);\n            __dmb();\n",
+ [
+  1237,
+  1238
+ ],
+ "counted:\n",
+ [
+  1239,
+  1245
+ ],
+ "#if defined(BUILD_ESP32)\n",
+ [
+  1247,
+  1252
+ ],
+ [
+  1255,
+  1255
+ ],
+ "    if (net) {\n        const uint32_t now = time_us_32();\n        const uint32_t gap = now - sb16_last_fill_us;\n        sb16_last_fill_us = now;\n        g_sb16_refills++;\n        g_sb16_refill_bytes += (uint32_t)net;\n#ifdef FENIX86_BUILD\n        s->dma_playback_bytes += (uint32_t)net;\n",
+ [
+  1249,
+  1249
+ ],
+ "        if (gap > g_sb16_gap_max_us) g_sb16_gap_max_us = gap;\n        g_sb16_rate = (uint32_t)s->bytes_per_second;\n        g_sb16_freq = (uint32_t)s->freq;\n        g_sb16_fmtcode = (uint32_t)s->fmt |\n                         ((uint32_t)(s->fmt_stereo ? 1 : 0) << 8);\n",
+ [
+  1252,
+  1252
+ ],
+ [
+  1255,
+  1255
+ ],
+ [
+  1253,
+  1255
+ ],
+ "#if I8257_COUNT_IS_PLAY_POS\n",
+ [
+  1,
+  1
+ ],
+ " * Bytes taken from guest memory but not yet played.\n",
+ [
+  3,
+  3
+ ],
+ " * This is what the DMA count register has to subtract so that a guest\n * reading it sees the play cursor rather than the transfer cursor.  The\n * queue is bounded by sb16_lead_bytes(), so the correction is small and\n * never negative.\n",
+ [
+  23,
+  23
+ ],
+ "static int SB_queued_bytes (void *opaque, int nchan)\n",
+ [
+  134,
+  134
+ ],
+ [
+  219,
+  219
+ ],
+ "    (void) nchan;\n    return (int)(s->audio_q - s->audio_p);\n",
+ [
+  222,
+  224
+ ],
+ [
+  1256,
+  1257
+ ],
+ "    SB_DIAG[SB_DIAG_DMACB]++;\n    g_sb16_dma_calls++;\n",
+ [
+  1258,
+  1259
+ ],
+ "#if defined(WYSE_BUILD)\n    /* The completed block and its IRQ must remain associated with the DMA\n     * cursor until the guest services it. Otherwise a 512-frame audio batch\n     * frees several DSP blocks at once: we copy into the next block while\n     * the guest ISR is clearing/refilling it (Blood's Multivoc mixer).\n     * Keep DREQ owned by core 0 and retain the raw transfer cursor. */\n    if(s->dma_auto && (s->owed_unacked || s->owed_head!=s->owed_tail) &&\n       (int32_t)(time_us_32()-s->irq_fallback_us)<0) return dma_pos;\n",
+ [
+  1249,
+  1249
+ ],
+ [
+  1255,
+  1255
+ ],
+ "#if defined(WYSE_BUILD)\n    /* Only core 0 owns the DMA controller. Reject a request left over from\n     * a stopped single-cycle transfer rather than copying another block. */\n    if (!s->dma_running) return dma_pos;\n",
+ [
+  1249,
+  1249
+ ],
+ [
+  1255,
+  1255
+ ],
+ [
+  1261,
+  1271
+ ],
+ "    /*\n     * The previous call may have stopped exactly at terminal count and left\n     * the position there on purpose, so that the guest's current-count\n     * register would read 0xffff.  Wrap it here, on the way into the next\n     * pass, which is the only place where wrapping is unambiguous.\n     */\n    if (dma_len > 0 && dma_pos >= dma_len) {\n        dma_pos = 0;\n",
+ [
+  1270,
+  1272
+ ],
+ "        /*\n         * Pace the transfer by playback, not by a free-space figure nobody\n         * fills in.\n         *\n         * The other arm of this was `free = s->audio_free`, and\n         * sb16_audio_callback() - the only thing that ever assigns\n         * audio_free - is not called on this target at all.  So free was\n         * always zero, this returned before copying a byte, and the ring\n         * stayed empty for ever: measured on Tyrian 2000 as the DMA callback\n         * running 18688 times in ten seconds and copying nothing, with every\n         * one of 433978 rendered frames starved.  The card was detected, the\n         * game programmed it, and no sample ever reached the mixer.\n         *\n         * It was guarded the wrong way round.  The comment above it said\n         * \"RP2350/ESP32\" but the condition was `#if !defined(BUILD_ESP32)`,\n         * so every target that was not an ESP32 - including this one - took\n         * the branch that did nothing.\n         *\n         * What is kept is the version written against this very game.  It was\n         * `free = dma_len`: take the whole block in one call.  The\n         * block-completion interrupt then fired as soon as the bytes had been\n         * *copied*, not played.  Tyrian 2000 programs single-cycle 384-byte\n         * blocks at 10989 Hz - 34.9 ms of audio - and was getting its\n         * interrupt 1.4 ms later, so it queued the next block twenty-five\n         * times too fast, and dma_cmd8()'s single-shot flush then threw away\n         * the nine tenths of each block that had not been played yet.  What\n         * came out of the speakers was a rattle at the block rate, and the\n         * game's own timing check refused the card outright with \"ERROR 253:\n         * Sound Effects disabled\".\n         *\n         * Limiting the transfer to a fixed look-ahead makes audio_p the\n         * clock: the DMA can only advance as fast as the mixer consumes,\n         * which is what the card's sample clock does on real hardware.\n         */\n        free = sb16_lead_bytes (s) - (int)(s->audio_q - s->audio_p);\n        free &= ~s->align;\n",
+ [
+  1276,
+  1278
+ ],
+ [
+  1282,
+  1299
+ ],
+ "    frank_diag_ev(FRANK_EV_DMA_RUN, (uint8_t)nchan, (uint16_t)written,\n                  (uint32_t)dma_pos);\n    /*\n     * A transfer that ends exactly at the end of the buffer must be left\n     * AT the end, not folded back to zero.\n     *\n     * i8257_channel_run() stores what this returns in regs[n].now[COUNT] and\n     * declares terminal count when it equals the programmed length, and\n     * i8257_read_chan() reports the guest's current-count register as\n     * base[COUNT] - now[COUNT].  Real hardware counts down and reads 0xffff\n     * once the last byte has moved; folding the position to 0 instead makes\n     * that register read \"full\" and leaves the terminal-count status bit\n     * clear forever - because a single-cycle Sound Blaster block always ends\n     * exactly at the end of the buffer, the DSP block size and the DMA count\n     * being programmed to the same length.\n     *\n     * Dune II is the game that shows it.  Its IRQ5 handler decides whether\n     * the interrupt is really its own block completing by reading the DMA\n     * count register and comparing it against 0xffff; getting 0x3b80 back it\n     * concludes the transfer is still running and returns without reading\n     * base+0x0e.  The card's interrupt line therefore stays asserted, the\n     * edge-triggered 8259 can never see another Sound Blaster edge, and the\n     * one second of speech that had already been queued is the last digital\n     * audio of the session - while the FM music, which needs no DMA, plays\n     * on.  That is the whole \"only the first voice is heard\" symptom.\n     *\n     * The position is normalised back to zero on the way in instead (see\n     * above), which is what an auto-init transfer needs to keep going.\n     */\n    dma_pos += written;\n    while (dma_pos > dma_len)\n        dma_pos -= dma_len;\n",
+ [
+  1301,
+  1304
+ ],
+ "        /*\n         * Hold the interrupt back until the block would have finished playing\n         * on a real card.\n         *\n         * Raising it here is raising it instantly: the transfer is a memcpy,\n         * not a DAC running at the sample rate.  Sierra's SNDBLAST.DRV probes\n         * the card with a one-byte DMA block and waits for the interrupt, and\n         * an interrupt that arrives before the driver has hooked the vector is\n         * not merely early - the 8259 is edge triggered and the card holds its\n         * line high until the acknowledge at base+0x0e, so with nobody there\n         * to acknowledge it the line never falls and no further edge can ever\n         * be produced.  IRQ 5 is dead for the rest of the session.\n         *\n         * Measured on Jones: the transfer ran, one interrupt was raised, and\n         * the PIC afterwards read last_irr 0x30, irr 0x10, imr 0xd0 - the line\n         * high, unmasked and not pending.  The game reported \"Unable to\n         * initialize your music hardware\".\n         *\n         * The floor matters more than the exact figure: the block has to take\n         * long enough for the driver to finish arming.  The ceiling keeps\n         * streaming playback from gaining latency at every block boundary,\n         * where the pacing already comes from the lead limit above.\n         */\n",
+ [
+  1145,
+  1145
+ ],
+ "            uint32_t us = 1000u;\n            if (s->bytes_per_second > 0 && s->block_size > 0) {\n                uint64_t t = ((uint64_t)(uint32_t)s->block_size * 1000000u)\n                           / (uint32_t)s->bytes_per_second;\n                us = (uint32_t)(t < 1000u ? 1000u : (t > 5000u ? 5000u : t));\n",
+ [
+  1140,
+  1140
+ ],
+ [
+  780,
+  780
+ ],
+ "             * Raise it now.\n             *\n             * This used to hold the interrupt back by at least a\n             * millisecond, on the theory that Jones's driver was being\n             * interrupted before it had hooked its vector.  Measurement\n             * killed that theory - Jones hooks no vector at all and tests\n             * the DMA controller's terminal count instead - and the delay\n             * is worse than useless for every driver that *does* probe by\n             * interrupt: sb16_poll() runs from pc_step(), so the deadline\n             * is only examined once per emulation step, about 2.3 ms, and\n             * a probe that waits a few hundred microseconds per candidate\n             * IRQ has long given up by then.  A card whose IRQ 5 is never\n             * seen is exactly how a game ends up believing it is on IRQ 7.\n",
+ [
+  786,
+  786
+ ],
+ "            (void)us;\n",
+ [
+  780,
+  780
+ ],
+ "             * Owe the interrupt to the play pointer.  audio_q is where the\n             * copy has reached, so waiting for audio_p to pass it is waiting\n             * for the samples of this block to have been clocked out, which\n             * is when a real card raises it.  The fallback covers a guest\n             * that pauses or silences the stream: without it the interrupt\n             * would be owed for ever.\n",
+ [
+  786,
+  786
+ ],
+ [
+  780,
+  780
+ ],
+ "             * With a head start, because the machine arming the next block\n             * is not a 486.\n             *\n             * Owing the interrupt to the very end of the block is what a real\n             * card does, and on real hardware the driver answers it in\n             * microseconds so the next block is armed before the last sample\n             * has left.  Here the guest runs at a fraction of that speed and\n             * takes up to thirty-five milliseconds, measured, during which\n             * the card has nothing to play and the effect is heard to tear.\n             *\n             * So the interrupt is owed a little before the end and the tail\n             * goes on playing while the driver works.  A quarter of the block\n             * is the ceiling, which keeps this from becoming the fault it\n             * replaced - an interrupt that arrives while nine tenths of the\n             * block is still unplayed, which had Tyrian 2000 queueing blocks\n             * twenty-five times too fast - and the lead is the other, so that\n             * arming the next block cannot discard the tail this depends on.\n",
+ [
+  786,
+  786
+ ],
+ "            uint32_t head = 0;\n",
+ [
+  780,
+  780
+ ],
+ "             * Single-cycle only.  An auto-init transfer does not stop at the\n             * boundary, so there is no hole to cover - and its driver answers\n             * the interrupt by refilling the half the card has just left, so\n             * telling it early would have it writing into the half the card\n             * is still reading.  That is the fault the read-ahead cap exists\n             * to avoid; see sb16_lead_bytes().\n",
+ [
+  786,
+  786
+ ],
+ "            if (!s->dma_auto && s->bytes_per_second > 0) {\n                head = (uint32_t)(s->bytes_per_second / 1000) * SB16_IRQ_HEAD_MS;\n                const uint32_t quarter = (uint32_t)s->block_size / 4u;\n                if (head > quarter) head = quarter;\n                const uint32_t lead = (uint32_t)sb16_lead_bytes (s);\n                if (head > lead) head = lead;\n                head &= ~(uint32_t)s->align;\n",
+ [
+  761,
+  761
+ ],
+ "            if (s->owed_head - s->owed_tail >= SB_OWED_N) {\n                SB_DIAG[SB_DIAG_OWEDLOST]++;     /* guest far behind */\n",
+ [
+  1232,
+  1232
+ ],
+ "                const unsigned o = s->owed_head++ % SB_OWED_N;\n                /*\n                 * Auto-init is owed its interrupt as soon as the block\n                 * has been copied out of guest memory, not once it has\n                 * played.  The driver answers by refilling the half the\n                 * transfer has just left, and that half is already in\n                 * the ring, so it is free to be rewritten; what the\n                 * driver needs is time before the transfer comes round\n                 * to it again, which is then a whole block, as on a\n                 * real card.  Owed at play time it was a block minus\n                 * the lead - less than nothing at 100 ms of lead and\n                 * Windows 95's 62 ms blocks, and the card replayed the\n                 * stale half; and cutting the lead to fit left 8.7 ms of\n                 * cushion and a click at every refill.\n                 */\n                s->owed_at[o] = s->dma_auto ? s->audio_p : s->audio_q - head;\n                s->owed_due_us[o] = time_us_32() + 250000u;\n                s->owed_bit[o] = (nchan & 4) ? 2 : 1;\n",
+ [
+  1236,
+  1236
+ ],
+ "            s->irq_at_q = s->audio_q - head;\n            s->irq_await_play = 1;\n            s->irq_fallback_us = time_us_32() + 250000u;\n            SB_DIAG[SB_DIAG_IRQUS] = s->audio_q - s->audio_p;\n",
+ [
+  1238,
+  1238
+ ],
+ [
+  1306,
+  1518
+ ],
+ "            i = resample_u16s((int16_t *) stream, free / 2, SOUND_FREQUENCY,\n",
+ [
+  1520,
+  1522
+ ],
+ "            i = resample_u16m((int16_t *) stream, free / 2, SOUND_FREQUENCY,\n",
+ [
+  1524,
+  1531
+ ],
+ "            i = resample_u8s((int16_t *) stream, free / 2, SOUND_FREQUENCY,\n",
+ [
+  1533,
+  1534
+ ],
+ "            i = resample_u8m((int16_t *) stream, free / 2, SOUND_FREQUENCY,\n",
+ [
+  1536,
+  1544
+ ],
+ "#if defined(BUILD_ESP32)\n",
+ [
+  1546,
+  1587
+ ],
+ [
+  1,
+  1
+ ],
+ " * The card's interrupt bookkeeping as one line, for the exception dump:\n * enough to tell a guest that never got the block interrupt from one that\n * got it and never answered.\n",
+ [
+  23,
+  23
+ ],
+ "static SB16State *sb_diag_inst;\nint sb16_diag_line(char *out, int cap)\n",
+ [
+  134,
+  134
+ ],
+ "    SB16State *s = sb_diag_inst;\n    if (!s) return 0;\n    return snprintf(out, cap,\n        \"irq%d raised=%lu block=%lu acks=%lu owed-lost=%lu fallback=%lu | \"\n        \"cmd=%02lx auto=%d block=%d rate=%d dmacb=%lu dmacmd=%lu | \"\n        \"queued=%u owed=%d at=%d mixer82=%02x\",\n        s->irq, (unsigned long)SB_DIAG[SB_DIAG_IRQ],\n        (unsigned long)SB_DIAG[SB_DIAG_BLKIRQ], (unsigned long)SB_DIAG[SB_DIAG_ACKS],\n        (unsigned long)SB_DIAG[SB_DIAG_OWEDLOST], (unsigned long)SB_DIAG[SB_DIAG_FALLBACK],\n        (unsigned long)SB_DIAG[SB_DIAG_LASTCMD], s->dma_auto, s->block_size,\n        s->bytes_per_second, (unsigned long)SB_DIAG[SB_DIAG_DMACB],\n        (unsigned long)SB_DIAG[SB_DIAG_DMACMD],\n        s->audio_q - s->audio_p, (int)(s->owed_head - s->owed_tail),\n        (int)(s->owed_at[s->owed_tail % SB_OWED_N] - s->audio_p), s->mixer_regs[0x82]);\n",
+ [
+  136,
+  137
+ ],
+ [
+  1588,
+  1597
+ ],
+ "    sb_diag_inst = s;\n",
+ [
+  1598,
+  1599
+ ],
+ "    s->ver = SB_DIAG[SB_DIAG_VER] ? (uint16_t)SB_DIAG[SB_DIAG_VER] : 0x0405;\n",
+ [
+  1601,
+  1601
+ ],
+ "    s->irq = SB_DIAG[SB_DIAG_IRQ_SEL] ? (int)SB_DIAG[SB_DIAG_IRQ_SEL] : irq;\n",
+ [
+  1603,
+  1628
+ ],
+ "#if I8257_COUNT_IS_PLAY_POS\n    i8257_dma_set_queued_handler(s->isa_hdma, s->hdma, SB_queued_bytes);\n    i8257_dma_set_queued_handler(s->isa_dma, s->dma, SB_queued_bytes);\n",
+ [
+  1586,
+  1587
+ ],
+ [
+  1630,
+  1634
+ ],
+ "// call sb16_getsample SOUND_FREQUENCY times per second\n",
+ [
+  1,
+  1
+ ],
+ " * Playback starvation, sampled in the 44.1 kHz mixer callback on core 1.\n",
+ [
+  3,
+  3
+ ],
+ " * When active_out is set but the ring is empty, advance clamps to zero and the\n * previous sample is emitted again - the voice does not go silent, it sticks.\n * The ring is 4096 bytes but it is refilled incrementally by i8257_dma_run()\n * on core 0, so it runs near-empty rather than full and a core 0 stall shows\n * up here. minfill is the low-water mark of the same window.\n",
+ [
+  23,
+  23
+ ],
+ "uint32_t g_sb16_starves;\nuint32_t g_sb16_minfill = 0xffffffffu;\n",
+ [
+  24,
+  24
+ ],
+ [
+  1,
+  1
+ ],
+ " * Playback that tears.\n",
+ [
+  3,
+  3
+ ],
+ " * A single-cycle block ends, the card stops, and nothing comes out until the\n * guest arms the next one.  On real hardware that handover is microseconds;\n * here the guest is running at a fraction of the speed and the interrupt is\n * held back until the block has been clocked out entirely, so the gap is\n * whatever the driver takes to answer - and a run of those is heard as the\n * effect breaking up rather than as a click.\n",
+ [
+  3,
+  3
+ ],
+ " * So the gaps are counted where they are heard: in the mixer, as frames with\n * nothing to play, grouped into runs, with the runs that fall inside an\n * effect counted separately from the silence between two effects.\n",
+ [
+  23,
+  23
+ ],
+ "uint32_t g_sb16_gap_frames;     /* mixer frames with nothing to play */\nuint32_t g_sb16_gap_runs;       /* how many separate holes that was */\nuint32_t g_sb16_gap_short;      /* ...of which under 100 ms: inside an effect */\nuint32_t g_sb16_gap_worst;      /* the longest short one, in frames */\nstatic uint32_t sb16_gap_len;\n",
+ [
+  24,
+  24
+ ],
+ [
+  24,
+  24
+ ],
+ [
+  24,
+  24
+ ],
+ "void sb16_starve_snapshot(uint32_t *starves, uint32_t *minfill)\n",
+ [
+  134,
+  134
+ ],
+ "    *starves = g_sb16_starves; g_sb16_starves = 0;\n    *minfill = g_sb16_minfill; g_sb16_minfill = 0xffffffffu;\n",
+ [
+  136,
+  137
+ ],
+ "/* The last frame the DMA actually delivered; see the note at the end of\n * sb16_getsample(). */\nstatic int16_t sb16_last_l, sb16_last_r;\n",
+ [
+  137,
+  137
+ ],
+ [
+  1,
+  1
+ ],
+ " * The card's output is AC coupled, as a real one is: a capacitor in the line\n * out removes whatever constant level the samples sit at.  A first-order\n * high-pass at about 10 Hz, far below anything heard.\n",
+ [
+  3,
+  3
+ ],
+ " * It matters because DOS games do not centre their samples.  Prehistorik 2's\n * mixed buffer sits around -10000 of 32768, and every time a single-cycle\n * block ended the output fell from there to zero for the fraction of a\n * millisecond the guest took to arm the next one - a square wave at the\n * block rate, 43 Hz, loud over the music.  With the level removed and the\n * last sample held through the handover there is no step to hear, and a\n * held level at the end of an effect drains away instead of clicking.\n",
+ [
+  23,
+  23
+ ],
+ "static int32_t sb16_dc_x[2], sb16_dc_y[2];\n",
+ [
+  24,
+  24
+ ],
+ "static inline int sb16_dc_block(int ch, int32_t x)\n",
+ [
+  134,
+  134
+ ],
+ "    /* y = x - x' + R y', R = 1 - 2 pi 10 / 44100, y kept with 8 fraction bits */\n    const int32_t y = (x - sb16_dc_x[ch]) * 256 +\n                      (int32_t)(((int64_t)sb16_dc_y[ch] * 32721) >> 15);\n    sb16_dc_x[ch] = x;\n    sb16_dc_y[ch] = y;\n    const int32_t o = y >> 8;\n    return o > 32767 ? 32767 : o < -32768 ? -32768 : o;\n",
+ [
+  136,
+  137
+ ],
+ "static inline void sb16_out(int16_t l, int16_t r, int *r_v, int *l_v)\n",
+ [
+  139,
+  139
+ ],
+ "    *l_v += sb16_dc_block(0, l);\n    *r_v += sb16_dc_block(1, r);\n",
+ [
+  141,
+  142
+ ],
+ "#ifdef FENIX86_BUILD\nuint32_t sb16_dma_playback_progress(const SB16State *s)\n",
+ [
+  144,
+  144
+ ],
+ "    return s->dma_playback_bytes;\n",
+ [
+  141,
+  141
+ ],
+ [
+  190,
+  191
+ ],
+ "void sb16_pump_silent(SB16State *s)\n",
+ [
+  193,
+  193
+ ],
+ "    const unsigned queued = s->audio_q - s->audio_p;\n    if (!queued || s->bytes_per_second <= 0) {\n        s->silent_clock = false;\n        s->silent_fraction = 0;\n",
+ [
+  1165,
+  1165
+ ],
+ [
+  1172,
+  1173
+ ],
+ "    const uint32_t now = time_us_32();\n    const uint32_t elapsed = now - s->silent_tick;\n    s->silent_tick = now;\n    if (!s->silent_clock) {\n        s->silent_clock = true;\n",
+ [
+  1165,
+  1165
+ ],
+ [
+  1172,
+  1173
+ ],
+ "    const uint64_t scaled = (uint64_t)elapsed * (unsigned)s->bytes_per_second +\n                            s->silent_fraction;\n    const uint64_t bytes = scaled / 1000000u;\n    s->silent_fraction = (uint32_t)(scaled - bytes * 1000000u);\n    s->audio_p += bytes < queued ? (unsigned)bytes : queued;\n",
+ [
+  1175,
+  1176
+ ],
+ "uint32_t sb16_frames_ready(SB16State *s)\n",
+ [
+  1178,
+  1178
+ ],
+ "    if (s->bytes_per_second <= 0)\n        return 0xffffffffu;\n    const uint32_t fill = s->audio_q - s->audio_p;\n    if (fill > AUDIO_BUF_LEN) return 0xffffffffu;\n    if (!s->active_out && !fill) {\n        /*\n         * Between two single-cycle blocks.  The driver arms the next one as\n         * soon as it has taken the interrupt, and a real card never goes\n         * quiet in between; waiting a few milliseconds for it costs nothing\n         * but a little of the output queue, where not waiting is a hole at\n         * every block.  A stream that has really ended stops being waited\n         * for as soon as the time is up.\n         */\n        if (s->stop_single && (uint32_t)(time_us_32() - s->stop_us) < 15000u)\n            return 0;\n        return 0xffffffffu;\n",
+ [
+  1172,
+  1172
+ ],
+ "    return (uint32_t)(((uint64_t)fill * SOUND_FREQUENCY) / (uint32_t)s->bytes_per_second);\n",
+ [
+  1175,
+  1176
+ ],
+ "void sb16_getsample(SB16State *s, int* r_v, int* l_v) {\n    if (!s->active_out && s->audio_q == s->audio_p) {\n#if defined(CIRCLE_PC_STATS)\n        g_sb16_gap_frames++;\n        sb16_gap_len++;\n",
+ [
+  1190,
+  1190
+ ],
+ "        /* Between two blocks the DAC holds its last value. */\n        sb16_out(sb16_last_l, sb16_last_r, r_v, l_v);\n",
+ [
+  1165,
+  1165
+ ],
+ [
+  1172,
+  1172
+ ],
+ "#if defined(CIRCLE_PC_STATS)\n    if (sb16_gap_len) {\n        g_sb16_gap_runs++;\n        /* A tenth of a second is longer than any handover and shorter than\n         * the silence between two effects. */\n        if (sb16_gap_len < SOUND_FREQUENCY / 10) {\n            g_sb16_gap_short++;\n            if (sb16_gap_len > g_sb16_gap_worst)\n                g_sb16_gap_worst = sb16_gap_len;\n",
+ [
+  1170,
+  1170
+ ],
+ "        sb16_gap_len = 0;\n",
+ [
+  1172,
+  1172
+ ],
+ [
+  1158,
+  1158
+ ],
+ [
+  1161,
+  1161
+ ],
+ [
+  1494,
+  1494
+ ],
+ "    /* The other half of the handoff in write_audio(): having seen the\n     * pointer, do not let the reads of what it covers be hoisted above it. */\n    __dmb();\n",
+ [
+  1495,
+  1496
+ ],
+ "        sb16_out(sb16_last_l, sb16_last_r, r_v, l_v);\n",
+ [
+  1497,
+  1499
+ ],
+ "    if (s->active_out) {\n        if (len == 0) {\n            g_sb16_starves++;\n            if (sb16_run_len == 0) g_sb16_starve_runs++;\n            sb16_run_len++;\n            if (sb16_run_len > g_sb16_starve_max)\n                g_sb16_starve_max = sb16_run_len;\n",
+ [
+  1509,
+  1509
+ ],
+ "            sb16_run_len = 0;\n",
+ [
+  1513,
+  1513
+ ],
+ "        if (len < g_sb16_minfill) g_sb16_minfill = len;\n",
+ [
+  1498,
+  1499
+ ],
+ "    /* Direct DAC is still filling its cushion; see sb16_direct_dac(). */\n    if (s->dac_hold && !s->active_out) {\n        sb16_out(sb16_last_l, sb16_last_r, r_v, l_v);\n",
+ [
+  1497,
+  1499
+ ],
+ [
+  1646,
+  1646
+ ],
+ "    uint32_t step = ((uint32_t)s->freq << 16) / SOUND_FREQUENCY;\n",
+ [
+  1648,
+  1657
+ ],
+ [
+  1659,
+  1659
+ ],
+ "#if SB16_DECODE_BEFORE_ADVANCE\n    /*\n     * Decode where the read pointer is, then move it - not the other way\n     * round.\n     *\n     * audio_q is exclusive: the byte at audio_q is the next one the DMA\n     * will write, and until it does it still holds whatever was there a\n     * lap ago.  Advancing first means the frame decoded is always the one\n     * after the frame that was actually paid for, and when the advance\n     * lands exactly on audio_q - which it does every time the consumer\n     * catches the producer - what comes out is that stale byte from the\n     * previous lap through the 4096-byte ring.\n     *\n     * The buffer runs near-empty, because the lead is 8 ms for a\n     * single-cycle DSP command, so this is not rare.  On Teenagent it is\n     * once per DMA block: 104 starvation runs and 8229 empty ticks in a\n     * 12 s window is 8.7 runs/s against a block rate of 11236/1312 =\n     * 8.6/s, each run about 1.7 ms long.\n     *\n     * With nothing left to consume, hold the frame the pointer has just\n     * passed rather than the unwritten one it is sitting on.  That needs\n     * no extra state - the previous frame is still in the ring - which is\n     * what separates this from the rejected pcm-boundary patch, which\n     * also grew the struct, reordered the publish and added a barrier.\n     */\n    unsigned int p = s->audio_p;\n    if (len == 0 && p >= (unsigned)frame_size)\n        p -= (unsigned)frame_size;\n    p %= AUDIO_BUF_LEN;\n",
+ [
+  1658,
+  1658
+ ],
+ [
+  1279,
+  1279
+ ],
+ [
+  1658,
+  1660
+ ],
+ [
+  1586,
+  1586
+ ],
+ [
+  1661,
+  1681
+ ],
+ "#if !defined(WYSE_BUILD)\n",
+ [
+  1682,
+  1686
+ ],
+ [
+  1586,
+  1586
+ ],
+ "    /* On Wyse, control() keeps DREQ asserted until core 0 stops the DSP.\n     * Reasserting here on core 1 can race with that stop and resurrect it.\n     * Ring consumption frees space; core 0 refills it in pc_step(). */\n",
+ [
+  1587,
+  1587
+ ],
+ "    /*\n     * A byte the DMA has not delivered is not silence.\n     *\n     * The ring starts as zeroes, and zero in unsigned 8-bit PCM - which is\n     * what almost every DOS game uses - is the most negative sample there is,\n     * not the middle.  Decoding it gave -32768 on every frame the buffer was\n     * empty: full scale, held, which drove the whole mix into the clamp and\n     * buried the music behind it.  Tyrian 2000 was measured doing exactly\n     * that, with the card's own contribution pinned at 32768 while its\n     * effects were inaudible.\n     *\n     * So an empty buffer holds the last frame that was actually delivered,\n     * and before anything has been, that is silence.\n     */\n    if (len == 0) {\n        l = sb16_last_l;\n        r = sb16_last_r;\n    } else {\n        sb16_last_l = l;\n        sb16_last_r = r;\n",
+ [
+  1573,
+  1573
+ ],
+ [
+  1576,
+  1576
+ ],
+ "    /*\n     * Between two samples, not a staircase.\n     *\n     * Each sample used to be repeated until the next - at 8403 Hz, five\n     * output frames of the same value - and a staircase carries images of\n     * the whole signal above half its own rate, all the way up the audible\n     * band.  At 22 kHz those are faint; at the 8 kHz of Prehistorik 2's\n     * effects they are the loudest thing after the effect itself, heard as\n     * crackle and distortion.  A card has a filter after its DAC for this.\n     * Straight lines between samples, one sample late, take most of it away.\n     */\n    static int16_t ip_prev_l, ip_prev_r, ip_cur_l, ip_cur_r;\n    if (advance > 0) {\n        ip_prev_l = ip_cur_l; ip_prev_r = ip_cur_r;\n        ip_cur_l = l; ip_cur_r = r;\n",
+ [
+  1573,
+  1573
+ ],
+ "    if (step < 0x10000u) {\n        const int32_t f = (int32_t)phase;          /* towards the next, of 65536 */\n        l = (int16_t)(ip_prev_l + (((int64_t)(ip_cur_l - ip_prev_l) * f) >> 16));\n        r = (int16_t)(ip_prev_r + (((int64_t)(ip_cur_r - ip_prev_r) * f) >> 16));\n",
+ [
+  1573,
+  1573
+ ],
+ [
+  1576,
+  1576
+ ],
+ "    sb16_out(l, r, r_v, l_v);\n",
+ [
+  1575,
+  1575
+ ]
+]

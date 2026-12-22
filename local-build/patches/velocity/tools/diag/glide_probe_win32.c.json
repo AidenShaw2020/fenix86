@@ -1,0 +1,58 @@
+[
+ [
+  1,
+  156
+ ],
+ "                        DWORD expected);\n",
+ [
+  155,
+  155
+ ],
+ "static void glidp_shared_lock(DWORD buffer, int write_first)\n",
+ [
+  158,
+  158
+ ],
+ [
+  137,
+  138
+ ],
+ "    DWORD first[5];\n    DWORD second[5];\n    DWORD type = write_first ? 1ul : 0ul;\n    DWORD value = 0xFFFFFFFFul;\n    int shared = 0;\n    const char *key = write_first ? \"LfbWriteRead\" : \"LfbReadWrite\";\n",
+ [
+  141,
+  141
+ ],
+ "    first[0] = sizeof(first);\n    second[0] = sizeof(second);\n    if (lock(type, buffer, GLIDP_LFBWRITE_ANY, GLIDP_ORIGIN_UPPER, 0ul, first)) {\n        if (lock(type ^ 1ul, buffer, GLIDP_LFBWRITE_ANY,\n                  GLIDP_ORIGIN_UPPER, 0ul, second)) {\n            shared = first[1] == second[1] && first[2] == second[2];\n            *(WORD *)((BYTE *)second[1] + 20ul * second[2] + 40ul) = GLIDP_BLUE;\n            unlock(type ^ 1ul, buffer);\n            value = *(const WORD *)((const BYTE *)first[1] +\n                                    20ul * first[2] + 40ul);\n        }\n        unlock(type, buffer);\n",
+ [
+  150,
+  150
+ ],
+ "    if (!shared || value != GLIDP_BLUE) {\n",
+ [
+  163,
+  163
+ ],
+ "        glidp_text(key, \"FAIL mapping ownership or visibility\");\n    } else {\n        glidp_check(key, buffer, 20ul, 20ul, GLIDP_BLUE);\n",
+ [
+  164,
+  164
+ ],
+ [
+  168,
+  169
+ ],
+ [
+  156,
+  316
+ ],
+ "    glidp_shared_lock(GLIDP_BUFFER_FRONT, 0);\n    glidp_shared_lock(GLIDP_BUFFER_BACK, 1);\n",
+ [
+  317,
+  477
+ ],
+ "    WritePrivateProfileStringA(0, 0, 0, V9X_DIAG_GLIDP_INI);\n",
+ [
+  478,
+  479
+ ]
+]

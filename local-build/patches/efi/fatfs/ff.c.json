@@ -1,0 +1,1202 @@
+[
+ [
+  1,
+  1
+ ],
+ "/  FatFs - Generic FAT Filesystem Module  R0.15 w/patch1                      /\n",
+ [
+  3,
+  4
+ ],
+ "/ Copyright (C) 2022, ChaN, all right reserved.\n",
+ [
+  4,
+  4
+ ],
+ [
+  7,
+  32
+ ],
+ "#if FF_DEFINED != 80286\t/* Revision ID */\n",
+ [
+  34,
+  210
+ ],
+ "#define GPTH_Sign\t\t\t0\t\t/* GPT HDR: Signature (8-byte) */\n#define GPTH_Rev\t\t\t8\t\t/* GPT HDR: Revision (DWORD) */\n#define GPTH_Size\t\t\t12\t\t/* GPT HDR: Header size (DWORD) */\n#define GPTH_Bcc\t\t\t16\t\t/* GPT HDR: Header BCC (DWORD) */\n#define GPTH_CurLba\t\t\t24\t\t/* GPT HDR: This header LBA (QWORD) */\n#define GPTH_BakLba\t\t\t32\t\t/* GPT HDR: Another header LBA (QWORD) */\n#define GPTH_FstLba\t\t\t40\t\t/* GPT HDR: First LBA for partition data (QWORD) */\n#define GPTH_LstLba\t\t\t48\t\t/* GPT HDR: Last LBA for partition data (QWORD) */\n#define GPTH_DskGuid\t\t56\t\t/* GPT HDR: Disk GUID (16-byte) */\n#define GPTH_PtOfs\t\t\t72\t\t/* GPT HDR: Partition table LBA (QWORD) */\n#define GPTH_PtNum\t\t\t80\t\t/* GPT HDR: Number of table entries (DWORD) */\n#define GPTH_PteSize\t\t84\t\t/* GPT HDR: Size of table entry (DWORD) */\n#define GPTH_PtBcc\t\t\t88\t\t/* GPT HDR: Partition table BCC (DWORD) */\n#define SZ_GPTE\t\t\t\t128\t\t/* GPT PTE: Size of partition table entry */\n",
+ [
+  225,
+  226
+ ],
+ "#define GPTE_FstLba\t\t\t32\t\t/* GPT PTE: First LBA of partition (QWORD) */\n#define GPTE_LstLba\t\t\t40\t\t/* GPT PTE: Last LBA of partition (QWORD) */\n#define GPTE_Flags\t\t\t48\t\t/* GPT PTE: Partition flags (QWORD) */\n#define GPTE_Name\t\t\t56\t\t/* GPT PTE: Partition name */\n",
+ [
+  231,
+  241
+ ],
+ "#define LEAVE_FF(fs, res)\t{ unlock_volume(fs, res); return res; }\n",
+ [
+  243,
+  280
+ ],
+ "#if FF_FS_LOCK\n",
+ [
+  282,
+  285
+ ],
+ "\tFATFS* fs;\t\t/* Object ID 1, volume (NULL:blank entry) */\n",
+ [
+  287,
+  288
+ ],
+ "\tUINT ctr;\t\t/* Object open counter, 0:none, 0x01..0xFF:read mode open count, 0x100:write mode */\n",
+ [
+  290,
+  463
+ ],
+ "static FATFS *FatFs[FF_VOLUMES];\t/* Pointer to the filesystem objects (logical drives) */\n",
+ [
+  465,
+  467
+ ],
+ "static BYTE CurrVol;\t\t\t\t/* Current drive set by f_chdrive() */\n",
+ [
+  469,
+  472
+ ],
+ [
+  238,
+  238
+ ],
+ "static BYTE SysLock;\t\t\t\t/* System lock flag (0:no mutex, 1:unlocked, 2:locked) */\n",
+ [
+  241,
+  241
+ ],
+ [
+  241,
+  241
+ ],
+ [
+  246,
+  246
+ ],
+ [
+  475,
+  476
+ ],
+ "static const char *const VolumeStr[FF_VOLUMES] = {FF_VOLUME_STRS};\t/* Pre-defined volume ID */\n",
+ [
+  478,
+  565
+ ],
+ "static const BYTE* ExCvt;\t/* Ptr to SBCS up-case table Ct???[] (null:not used) */\nstatic const BYTE* DbcTbl;\t/* Ptr to DBCS code range table Dc???[] (null:not used) */\n",
+ [
+  567,
+  889
+ ],
+ [
+  885,
+  885
+ ],
+ "static int lock_volume (\t/* 1:Ok, 0:timeout */\n\tFATFS* fs,\t\t\t\t/* Filesystem object to lock */\n\tint syslock\t\t\t\t/* System lock required */\n",
+ [
+  892,
+  893
+ ],
+ "\tint rv;\n",
+ [
+  896,
+  897
+ ],
+ "#if FF_FS_LOCK\n\trv = ff_mutex_take(fs->ldrv);\t/* Lock the volume */\n\tif (rv && syslock) {\t\t\t/* System lock reqiered? */\n\t\trv = ff_mutex_take(FF_VOLUMES);\t/* Lock the system */\n\t\tif (rv) {\n\t\t\tSysLock = 2;\t\t\t\t/* System lock succeeded */\n",
+ [
+  1038,
+  1038
+ ],
+ "\t\t\tff_mutex_give(fs->ldrv);\t/* Failed system lock */\n",
+ [
+  1040,
+  1041
+ ],
+ [
+  551,
+  551
+ ],
+ "\trv = syslock ? ff_mutex_take(fs->ldrv) : ff_mutex_take(fs->ldrv);\t/* Lock the volume (this is to prevent compiler warning) */\n",
+ [
+  547,
+  547
+ ],
+ [
+  620,
+  622
+ ],
+ [
+  622,
+  622
+ ],
+ "static void unlock_volume (\n",
+ [
+  899,
+  903
+ ],
+ "#if FF_FS_LOCK\n\t\tif (SysLock == 2) {\t/* Is the system locked? */\n\t\t\tSysLock = 1;\n\t\t\tff_mutex_give(FF_VOLUMES);\n",
+ [
+  933,
+  933
+ ],
+ [
+  908,
+  908
+ ],
+ "\t\tff_mutex_give(fs->ldrv);\t/* Unlock the volume */\n",
+ [
+  905,
+  911
+ ],
+ "#if FF_FS_LOCK\n",
+ [
+  913,
+  913
+ ],
+ "/* File shareing control functions                                       */\n",
+ [
+  913,
+  913
+ ],
+ [
+  916,
+  916
+ ],
+ "static FRESULT chk_share (\t/* Check if the file can be accessed */\n",
+ [
+  918,
+  943
+ ],
+ "static int enq_share (void)\t/* Check if an entry is available for a new object */\n",
+ [
+  945,
+  947
+ ],
+ "\tfor (i = 0; i < FF_FS_LOCK && Files[i].fs; i++) ;\t/* Find a free entry */\n",
+ [
+  949,
+  952
+ ],
+ "static UINT inc_share (\t/* Increment object open counter and returns its index (0:Internal error) */\n",
+ [
+  954,
+  967
+ ],
+ "\t\tfor (i = 0; i < FF_FS_LOCK && Files[i].fs; i++) ;\t/* Find a free entry */\n",
+ [
+  969,
+  983
+ ],
+ "static FRESULT dec_share (\t/* Decrement object open counter */\n",
+ [
+  985,
+  987
+ ],
+ [
+  1781,
+  1781
+ ],
+ [
+  1780,
+  1780
+ ],
+ [
+  1783,
+  1784
+ ],
+ [
+  992,
+  993
+ ],
+ "\t\tif (n == 0x100) n = 0;\t/* If write mode open, delete the object semaphore */\n",
+ [
+  995,
+  996
+ ],
+ "\t\tif (n == 0) {\t\t\t/* Delete the object semaphore if open count becomes zero */\n\t\t\tFiles[i].fs = 0;\t/* Free the entry <<<If this memory write operation is not in atomic, FF_FS_REENTRANT == 1 and FF_VOLUMES > 1, there is a potential error in this process >>> */\n",
+ [
+  1040,
+  1040
+ ],
+ [
+  998,
+  999
+ ],
+ "\t\tres = FR_INT_ERR;\t\t/* Invalid index number */\n",
+ [
+  1001,
+  1005
+ ],
+ "static void clear_share (\t/* Clear all lock entries of the volume */\n\tFATFS* fs\n",
+ [
+  1008,
+  1016
+ ],
+ "#endif\t/* FF_FS_LOCK */\n",
+ [
+  1016,
+  1016
+ ],
+ [
+  1016,
+  1016
+ ],
+ [
+  1016,
+  1016
+ ],
+ [
+  1021,
+  1601
+ ],
+ "\tDWORD cl, ncl;\n",
+ [
+  4379,
+  4379
+ ],
+ [
+  1603,
+  1992
+ ],
+ "\t/* Make suffix (~ + hexadecimal) */\n",
+ [
+  1994,
+  2094
+ ],
+ "/*------------------------------------*/\n/* exFAT: Get a directory entry block */\n/*------------------------------------*/\n",
+ [
+  2094,
+  2094
+ ],
+ [
+  2099,
+  2099
+ ],
+ "\tDIR* dp\t\t\t\t\t/* Reading directory object pointing top of the entry block to load */\n",
+ [
+  2101,
+  2104
+ ],
+ "\tBYTE *dirb = dp->obj.fs->dirbuf;\t/* Pointer to the on-memory directory entry block 85+C0+C1s */\n",
+ [
+  2106,
+  2168
+ ],
+ "\tDIR* dp,\t\t\t/* Blank directory object to be used to access containing directory */\n",
+ [
+  2170,
+  2197
+ ],
+ "\tDIR* dp\t\t\t\t/* Pointer to the directory object */\n",
+ [
+  2199,
+  2202
+ ],
+ "\tBYTE *dirb = dp->obj.fs->dirbuf;\t/* Pointer to the directory entry block 85+C0+C1s */\n",
+ [
+  2204,
+  2208
+ ],
+ "\t/* Store the directory entry block to the directory */\n",
+ [
+  2210,
+  2225
+ ],
+ "/* exFAT: Create a new directory entry block */\n",
+ [
+  2225,
+  2225
+ ],
+ [
+  2224,
+  2224
+ ],
+ [
+  2229,
+  2229
+ ],
+ "\tBYTE* dirb,\t\t\t/* Pointer to the directory entry block buffer */\n",
+ [
+  2231,
+  2612
+ ],
+ "\t\t\tif (si >= MAXDIRB(FF_MAX_LFN)) {\t/* Truncated directory block? */\n\t\t\t\tdi = 0; break;\n",
+ [
+  2618,
+  2618
+ ],
+ "\t\t\tif ((si % SZDIRE) == 0) si += 2;\t/* Skip entry type field */\n",
+ [
+  2615,
+  2615
+ ],
+ "\t\t\tif (hs == 0 && IsSurrogate(wc)) {\t/* Is it a surrogate? */\n\t\t\t\ths = wc; continue;\t\t\t\t/* Get low surrogate */\n",
+ [
+  2618,
+  2619
+ ],
+ "\t\t\tif (nw == 0) {\t\t\t\t\t\t/* Buffer overflow or wrong char? */\n\t\t\t\tdi = 0; break;\n",
+ [
+  2618,
+  2618
+ ],
+ [
+  2621,
+  2624
+ ],
+ "\t\tif (di == 0) fno->fname[di++] = '\\?';\t/* Inaccessible object name? */\n",
+ [
+  2626,
+  2645
+ ],
+ "\t\t\t\tif (nw == 0) {\t\t\t\t/* Buffer overflow or wrong char? */\n\t\t\t\t\tdi = 0; break;\n",
+ [
+  2644,
+  2644
+ ],
+ [
+  2647,
+  2665
+ ],
+ "\t\tif (wc == 0) {\t\t\t\t/* Wrong char in the current code page? */\n\t\t\tdi = 0; break;\n",
+ [
+  2664,
+  2664
+ ],
+ [
+  2667,
+  2667
+ ],
+ "\t\tif (nw == 0) {\t\t\t\t/* Buffer overflow? */\n\t\t\tdi = 0; break;\n",
+ [
+  2664,
+  2664
+ ],
+ [
+  2669,
+  2676
+ ],
+ "\t\tif (di == 0) {\t/* If LFN and SFN both are invalid, this object is inaccessible */\n\t\t\tfno->fname[di++] = '\\?';\n",
+ [
+  2679,
+  2758
+ ],
+ "\tconst TCHAR *pptr;\n\tconst TCHAR *nptr;\n",
+ [
+  2760,
+  2772
+ ],
+ "\t\t\tif (*pptr == '\\?' || *pptr == '*') {\t/* Wildcard term? */\n",
+ [
+  2774,
+  2776
+ ],
+ "\t\t\t\t\tif (*pptr++ == '\\?') {\n\t\t\t\t\t\tsk++;\n",
+ [
+  3821,
+  3821
+ ],
+ "\t\t\t\t\t\tsk |= 0x100;\n",
+ [
+  3826,
+  3826
+ ],
+ "\t\t\t\t} while (*pptr == '\\?' || *pptr == '*');\n",
+ [
+  2779,
+  2807
+ ],
+ [
+  2236,
+  2236
+ ],
+ "\tWCHAR *lfn;\n\tconst TCHAR* p;\n",
+ [
+  2809,
+  2810
+ ],
+ [
+  2812,
+  2932
+ ],
+ "\tBYTE c, d;\n\tBYTE *sfn;\n",
+ [
+  2934,
+  3093
+ ],
+ [
+  6496,
+  6496
+ ],
+ "\tconst TCHAR *tt;\n",
+ [
+  3095,
+  3104
+ ],
+ "\tdo {\t\t\t\t\t/* Find a colon in the path */\n\t\ttc = *tt++;\n\t} while (!IsTerminator(tc) && tc != ':');\n",
+ [
+  3106,
+  3192
+ ],
+ "\tDWORD bcc, hlen;\n",
+ [
+  3194,
+  3195
+ ],
+ "\tif (memcmp(gpth + GPTH_Sign, \"EFI PART\" \"\\0\\0\\1\", 12)) return 0;\t/* Check signature and version (1.0) */\n\thlen = ld_dword(gpth + GPTH_Size);\t\t\t\t\t\t/* Check header size */\n\tif (hlen < 92 || hlen > FF_MIN_SS) return 0;\n\tfor (i = 0, bcc = 0xFFFFFFFF; i < hlen; i++) {\t\t\t/* Check header BCC */\n",
+ [
+  3198,
+  3201
+ ],
+ "\tif (ld_dword(gpth + GPTH_PtNum) > 128) return 0;\t\t/* Table size (must be 128 entries or less) */\n",
+ [
+  3203,
+  3211
+ ],
+ "\tBYTE *buff,\t\t/* Output buffer */\n",
+ [
+  3213,
+  3279
+ ],
+ "\tUINT part\t\t/* Partition to fined = 0:find as SFD and partitions, >0:forced partition number */\n",
+ [
+  3281,
+  3334
+ ],
+ "\tBYTE mode\t\t\t\t\t/* Desiered access mode to check write protection */\n",
+ [
+  3336,
+  3338
+ ],
+ [
+  3343,
+  3343
+ ],
+ [
+  3339,
+  3342
+ ],
+ [
+  3344,
+  3355
+ ],
+ "\tif (!lock_volume(fs, 1)) return FR_TIMEOUT;\t/* Lock the volume, and system if needed */\n",
+ [
+  3357,
+  3373
+ ],
+ "\tfs->fs_type = 0;\t\t\t\t\t/* Invalidate the filesystem object */\n\tstat = disk_initialize(fs->pdrv);\t/* Initialize the volume hosting physical drive */\n",
+ [
+  3377,
+  3387
+ ],
+ "\t/* Find an FAT volume on the hosting drive */\n",
+ [
+  3389,
+  3389
+ ],
+ "\tif (fmt == 4) return FR_DISK_ERR;\t\t/* An error occurred in the disk I/O layer */\n",
+ [
+  3391,
+  3391
+ ],
+ "\tbsect = fs->winsect;\t\t\t\t\t/* Volume offset in the hosting physical drive */\n",
+ [
+  3393,
+  3428
+ ],
+ "\t\tif (maxlba < (QWORD)fs->database + nclst * fs->csize) return FR_NO_FILESYSTEM;\t/* (Volume size must not be smaller than the size required) */\n",
+ [
+  3430,
+  3449
+ ],
+ "\t\t\tif (cv != ++bcl) return FR_NO_FILESYSTEM;\t/* Fragmented bitmap? */\n",
+ [
+  3451,
+  3536
+ ],
+ "\tfs->fs_type = (BYTE)fmt;/* FAT sub-type (the filesystem object gets valid) */\n",
+ [
+  3538,
+  3547
+ ],
+ "#if FF_FS_LOCK\t\t\t\t/* Clear file lock semaphores */\n\tclear_share(fs);\n",
+ [
+  3547,
+  3547
+ ],
+ [
+  3551,
+  3561
+ ],
+ "\tFFOBJID* obj,\t\t\t/* Pointer to the FFOBJID, the 1st member in the FIL/DIR structure, to check validity */\n",
+ [
+  3563,
+  3570
+ ],
+ "\t\tif (lock_volume(obj->fs, 0)) {\t/* Take a grant to access the volume */\n\t\t\tif (!(disk_status(obj->fs->pdrv) & STA_NOINIT)) { /* Test if the hosting phsical drive is kept initialized */\n",
+ [
+  3573,
+  3574
+ ],
+ "\t\t\t\tunlock_volume(obj->fs, FR_OK);\t/* Invalidated volume, abort to access */\n",
+ [
+  3576,
+  3576
+ ],
+ "\t\t} else {\t/* Could not take */\n",
+ [
+  3578,
+  3580
+ ],
+ "\t\tif (!(disk_status(obj->fs->pdrv) & STA_NOINIT)) { /* Test if the hosting phsical drive is kept initialized */\n",
+ [
+  3582,
+  3585
+ ],
+ "\t*rfs = (res == FR_OK) ? obj->fs : 0;\t/* Return corresponding filesystem object if it is valid */\n",
+ [
+  3587,
+  3616
+ ],
+ "\t/* Get volume ID (logical drive number) */\n",
+ [
+  3618,
+  3619
+ ],
+ "\tcfs = FatFs[vol];\t\t\t/* Pointer to the filesystem object of the volume */\n",
+ [
+  3621,
+  3621
+ ],
+ "\tif (cfs) {\t\t\t\t\t/* Unregister current filesystem object if regsitered */\n\t\tFatFs[vol] = 0;\n#if FF_FS_LOCK\n\t\tclear_share(cfs);\n",
+ [
+  3625,
+  3625
+ ],
+ "#if FF_FS_REENTRANT\t\t\t\t/* Discard mutex of the current volume */\n\t\tff_mutex_delete(vol);\n",
+ [
+  3625,
+  3625
+ ],
+ "\t\tcfs->fs_type = 0;\t\t/* Invalidate the filesystem object to be unregistered */\n",
+ [
+  3630,
+  3631
+ ],
+ "\tif (fs) {\t\t\t\t\t/* Register new filesystem object */\n\t\tfs->pdrv = LD2PD(vol);\t/* Volume hosting physical drive */\n#if FF_FS_REENTRANT\t\t\t\t/* Create a volume mutex */\n\t\tfs->ldrv = (BYTE)vol;\t/* Owner volume ID */\n\t\tif (!ff_mutex_create(vol)) return FR_INT_ERR;\n#if FF_FS_LOCK\n\t\tif (SysLock == 0) {\t\t/* Create a system mutex if needed */\n\t\t\tif (!ff_mutex_create(FF_VOLUMES)) {\n\t\t\t\tff_mutex_delete(vol);\n\t\t\t\treturn FR_INT_ERR;\n",
+ [
+  3683,
+  3683
+ ],
+ "\t\t\tSysLock = 1;\t\t/* System mutex is ready */\n",
+ [
+  3689,
+  3689
+ ],
+ [
+  3688,
+  3688
+ ],
+ [
+  3688,
+  3688
+ ],
+ "\t\tfs->fs_type = 0;\t\t/* Invalidate the new filesystem object */\n\t\tFatFs[vol] = fs;\t\t/* Register new fs object */\n",
+ [
+  3637,
+  3637
+ ],
+ [
+  3639,
+  3639
+ ],
+ "\tif (opt == 0) return FR_OK;\t/* Do not mount now, it will be mounted in subsequent file functions */\n",
+ [
+  3639,
+  3639
+ ],
+ [
+  3642,
+  3683
+ ],
+ "#if FF_FS_LOCK\n",
+ [
+  3685,
+  3685
+ ],
+ "\t\t\t\tres = chk_share(&dj, (mode & ~FA_READ) ? 1 : 0);\t/* Check if the file can be used */\n",
+ [
+  3687,
+  3693
+ ],
+ "#if FF_FS_LOCK\n\t\t\t\t\tres = enq_share() ? dir_register(&dj) : FR_TOO_MANY_OPEN_FILES;\n",
+ [
+  3696,
+  3763
+ ],
+ "#if FF_FS_LOCK\n\t\t\tfp->obj.lockid = inc_share(&dj, (mode & ~FA_READ) ? 1 : 0);\t/* Lock the file for this session */\n",
+ [
+  3766,
+  3827
+ ],
+ "#if FF_FS_LOCK\n\t\t\t\tif (res != FR_OK) dec_share(fp->obj.lockid); /* Decrement file open counter if seek failed */\n",
+ [
+  3830,
+  3923
+ ],
+ "\t\t\t\tif (disk_read(fs->pdrv, fp->buf, sect, 1) != RES_OK) ABORT(fs, FR_DISK_ERR);\t/* Fill sector cache */\n",
+ [
+  3925,
+  4165
+ ],
+ "#if FF_FS_LOCK\n\t\t\tres = dec_share(fp->obj.lockid);\t\t/* Decrement file open counter */\n",
+ [
+  4168,
+  4172
+ ],
+ "\t\t\tunlock_volume(fs, FR_OK);\t\t/* Unlock volume */\n",
+ [
+  4174,
+  4346
+ ],
+ "\t\t\t\tdo {\t/* Copy stacked path string */\n\t\t\t\t\t*tp++ = buff[i++];\n\t\t\t\t} while (i < len);\n",
+ [
+  4348,
+  4553
+ ],
+ "\t\t\t\t\t\tdp->obj.c_scl = dp->obj.sclust;\t/* Get containing directory inforamation */\n",
+ [
+  4555,
+  4569
+ ],
+ "#if FF_FS_LOCK\n",
+ [
+  4571,
+  4572
+ ],
+ "\t\t\t\t\t\tdp->obj.lockid = inc_share(dp, 0);\t/* Lock the sub directory */\n",
+ [
+  4574,
+  4584
+ ],
+ "\tif (res != FR_OK) dp->obj.fs = 0;\t\t/* Invalidate the directory object if function failed */\n",
+ [
+  4586,
+  4606
+ ],
+ "#if FF_FS_LOCK\n\t\tif (dp->obj.lockid) res = dec_share(dp->obj.lockid);\t/* Decrement sub-directory open counter */\n",
+ [
+  4609,
+  4613
+ ],
+ "\t\tunlock_volume(fs, FR_OK);\t/* Unlock volume */\n",
+ [
+  4615,
+  4639
+ ],
+ "\t\t\tres = dir_sdi(dp, 0);\t\t/* Rewind the directory object */\n",
+ [
+  4641,
+  4777
+ ],
+ "\t\t\t\t\tif (stat == 0xFFFFFFFF) {\n\t\t\t\t\t\tres = FR_DISK_ERR; break;\n",
+ [
+  4958,
+  4958
+ ],
+ "\t\t\t\t\tif (stat == 1) {\n\t\t\t\t\t\tres = FR_INT_ERR; break;\n",
+ [
+  4958,
+  4958
+ ],
+ [
+  4780,
+  4791
+ ],
+ "\t\t\t\t\t\tif (i == 0) {\t/* New sector? */\n",
+ [
+  4793,
+  4795
+ ],
+ "\t\t\t\t\t\tfor (b = 8, bm = ~fs->win[i]; b && clst; b--, clst--) {\n\t\t\t\t\t\t\tnfree += bm & 1;\n",
+ [
+  4798,
+  4808
+ ],
+ "\t\t\t\t\t\tif (i == 0) {\t/* New sector? */\n",
+ [
+  4810,
+  4896
+ ],
+ [
+  4899,
+  4899
+ ],
+ [
+  4897,
+  4898
+ ],
+ [
+  4900,
+  4914
+ ],
+ "#if FF_FS_LOCK\n\t\tif (res == FR_OK) res = chk_share(&dj, 2);\t/* Check if it is an open object */\n",
+ [
+  4917,
+  4990
+ ],
+ [
+  4993,
+  4993
+ ],
+ [
+  4991,
+  4992
+ ],
+ [
+  4994,
+  5075
+ ],
+ [
+  5077,
+  5077
+ ],
+ [
+  5076,
+  5076
+ ],
+ [
+  5078,
+  5089
+ ],
+ "#if FF_FS_LOCK\n",
+ [
+  5091,
+  5091
+ ],
+ "\t\t\tres = chk_share(&djo, 2);\n",
+ [
+  5093,
+  5186
+ ],
+ [
+  5188,
+  5188
+ ],
+ [
+  5187,
+  5187
+ ],
+ [
+  5189,
+  5232
+ ],
+ [
+  5234,
+  5234
+ ],
+ [
+  5233,
+  5233
+ ],
+ [
+  5235,
+  5280
+ ],
+ [
+  5282,
+  5282
+ ],
+ [
+  5281,
+  5281
+ ],
+ [
+  5283,
+  5306
+ ],
+ "\t\t\t\t\t\tif (nw == 0) {\t\t/* Encode error? */\n\t\t\t\t\t\t\tdi = 0; break;\n",
+ [
+  5305,
+  5305
+ ],
+ [
+  5308,
+  5321
+ ],
+ "\t\t\t\t\t\tif (wc == 0) {\t\t/* Invalid char in current code page? */\n\t\t\t\t\t\t\tdi = 0; break;\n",
+ [
+  5305,
+  5305
+ ],
+ [
+  5323,
+  5375
+ ],
+ [
+  5377,
+  5377
+ ],
+ [
+  5376,
+  5376
+ ],
+ [
+  5378,
+  5532
+ ],
+ "\t\t\tif (n == 1) {\n\t\t\t\tres = FR_INT_ERR; break;\n",
+ [
+  5539,
+  5539
+ ],
+ "\t\t\tif (n == 0xFFFFFFFF) {\n\t\t\t\tres = FR_DISK_ERR; break;\n",
+ [
+  5539,
+  5539
+ ],
+ [
+  5535,
+  5539
+ ],
+ "\t\t\tif (clst == stcl) {\t\t/* No contiguous cluster? */\n\t\t\t\tres = FR_DENIED; break;\n",
+ [
+  5539,
+  5539
+ ],
+ [
+  5541,
+  5661
+ ],
+ "\tBYTE sys,\t\t\t/* System ID for each partition (for only MBR) */\n\tBYTE *buf\t\t\t/* Working buffer for a sector */\n",
+ [
+  5664,
+  5691
+ ],
+ "\t\ttop_bpt = sz_drv - sz_ptbl - 1;\t\t/* Backup partition table start sector */\n",
+ [
+  5693,
+  5804
+ ],
+ "\tvoid* work,\t\t\t\t/* Pointer to working buffer (null: use len bytes of heap memory) */\n",
+ [
+  5806,
+  5811
+ ],
+ "\tBYTE fsopt, fsty, sys, pdrv, ipart;\n\tBYTE *buf;\n",
+ [
+  5669,
+  5669
+ ],
+ [
+  5813,
+  5820
+ ],
+ [
+  5588,
+  5588
+ ],
+ [
+  5595,
+  5596
+ ],
+ [
+  5824,
+  5827
+ ],
+ "\tpdrv = LD2PD(vol);\t\t/* Hosting physical drive */\n\tipart = LD2PT(vol);\t\t/* Hosting partition (0:create as new, 1..:existing partition) */\n",
+ [
+  5831,
+  5831
+ ],
+ "\t/* Initialize the hosting physical drive */\n",
+ [
+  5833,
+  5835
+ ],
+ [
+  5831,
+  5831
+ ],
+ "\t/* Get physical drive parameters (sz_drv, sz_blk and ss) */\n",
+ [
+  5830,
+  5830
+ ],
+ [
+  5836,
+  5836
+ ],
+ "\tif (sz_blk == 0) disk_ioctl(pdrv, GET_BLOCK_SIZE, &sz_blk);\t\t\t\t\t/* Block size from the paramter or lower layer */\n \tif (sz_blk == 0 || sz_blk > 0x8000 || (sz_blk & (sz_blk - 1))) sz_blk = 1;\t/* Use default if the block size is invalid */\n",
+ [
+  5839,
+  5844
+ ],
+ [
+  5851,
+  5851
+ ],
+ [
+  5845,
+  5959
+ ],
+ "\t\tn_clst = (DWORD)((sz_vol - (b_data - b_vol)) / sz_au);\t/* Number of clusters */\n",
+ [
+  5961,
+  6260
+ ],
+ "\t\tsys = 0x07;\t\t/* exFAT */\n\t} else if (fsty == FS_FAT32) {\n\t\tsys = 0x0C;\t\t/* FAT32X */\n\t} else if (sz_vol >= 0x10000) {\n\t\tsys = 0x06;\t\t/* FAT12/16 (large) */\n\t} else if (fsty == FS_FAT16) {\n\t\tsys = 0x04;\t\t/* FAT16 */\n",
+ [
+  6262,
+  6262
+ ],
+ "\t\tsys = 0x01;\t\t/* FAT12 */\n",
+ [
+  6255,
+  6256
+ ],
+ [
+  6274,
+  6275
+ ],
+ "\t\tif (!FF_LBA64 || !(fsopt & 0x80)) {\t/* Is the partition in MBR? */\n",
+ [
+  6277,
+  6282
+ ],
+ "\t\tif (!(fsopt & FM_SFD)) {\t\t\t/* Create partition table if not in SFD format */\n",
+ [
+  6284,
+  6284
+ ],
+ "\t\t\tres = create_partition(pdrv, lba, sys, buf);\n\t\t\tif (res != FR_OK) LEAVE_MKFS(res);\n",
+ [
+  6287,
+  6310
+ ],
+ [
+  5588,
+  5588
+ ],
+ [
+  5595,
+  5596
+ ],
+ "\t/* Initialize the physical drive */\n",
+ [
+  6313,
+  6315
+ ],
+ [
+  6312,
+  6312
+ ],
+ [
+  6316,
+  6320
+ ],
+ "\tres = create_partition(pdrv, ptbl, 0x07, buf);\t/* Create partitions (system ID is temporary setting and determined by f_mkfs) */\n",
+ [
+  6320,
+  6320
+ ],
+ "\tLEAVE_MKFS(res);\n",
+ [
+  6322,
+  6390
+ ],
+ "\t\t\tif ((dc & 0xE0) == 0xC0) {\t/* 2-byte sequence? */\n\t\t\t\tdc &= 0x1F; ct = 1;\n",
+ [
+  6438,
+  6438
+ ],
+ "\t\t\tif ((dc & 0xF0) == 0xE0) {\t/* 3-byte sequence? */\n\t\t\t\tdc &= 0x0F; ct = 2;\n",
+ [
+  6438,
+  6438
+ ],
+ "\t\t\tif ((dc & 0xF8) == 0xF0) {\t/* 4-byte sequence? */\n\t\t\t\tdc &= 0x07; ct = 3;\n",
+ [
+  6438,
+  6438
+ ],
+ [
+  6394,
+  6419
+ ],
+ "\t\t} else if (dc < 0x800) {\t/* 2-byte sequence? */\n\t\t\t*p++ = (TCHAR)(0xC0 | (dc >> 6 & 0x1F));\n\t\t\t*p++ = (TCHAR)(0x80 | (dc >> 0 & 0x3F));\n\t\t\tnc += 2;\n\t\t} else if (dc < 0x10000) {\t/* 3-byte sequence? */\n\t\t\t*p++ = (TCHAR)(0xE0 | (dc >> 12 & 0x0F));\n\t\t\t*p++ = (TCHAR)(0x80 | (dc >> 6 & 0x3F));\n\t\t\t*p++ = (TCHAR)(0x80 | (dc >> 0 & 0x3F));\n\t\t\tnc += 3;\n\t\t} else {\t\t\t\t\t/* 4-byte sequence */\n\t\t\t*p++ = (TCHAR)(0xF0 | (dc >> 18 & 0x07));\n\t\t\t*p++ = (TCHAR)(0x80 | (dc >> 12 & 0x3F));\n\t\t\t*p++ = (TCHAR)(0x80 | (dc >> 6 & 0x3F));\n\t\t\t*p++ = (TCHAR)(0x80 | (dc >> 0 & 0x3F));\n\t\t\tnc += 4;\n",
+ [
+  6412,
+  6412
+ ],
+ [
+  6404,
+  6404
+ ],
+ [
+  6441,
+  6495
+ ],
+ "\tconst TCHAR* tp;\n",
+ [
+  6497,
+  6509
+ ],
+ "\tif (IsSurrogateH(c)) {\t/* Is this a high-surrogate? */\n",
+ [
+  6511,
+  6513
+ ],
+ "\tif (hs != 0) {\t\t\t/* Is there a leading high-surrogate? */\n\t\tif (!IsSurrogateL(c)) hs = 0;\t/* Discard high-surrogate if not a surrogate pair */\n",
+ [
+  6516,
+  6516
+ ],
+ "\t\tif (IsSurrogateL(c)) return;\t/* Discard stray low-surrogate */\n",
+ [
+  6518,
+  6523
+ ],
+ "\t\t\tif ((BYTE)c < 0x80) break;\t\t\t\t\t/* Single byte code? */\n",
+ [
+  6525,
+  6526
+ ],
+ "\t\t\tif (((BYTE)c & 0xF8) == 0xF0) pb->ct = 3;\t/* 4-byte sequence? */\n\t\t\treturn;\t\t\t\t\t\t\t\t\t\t/* Wrong leading byte (discard it) */\n",
+ [
+  6529,
+  6530
+ ],
+ "\t\t\t\tpb->ct = 0; continue;\t\t/* Discard the sequense */\n",
+ [
+  6532,
+  6533
+ ],
+ "\t\t\tif (--pb->ct == 0) break;\t/* End of the sequence? */\n",
+ [
+  6535,
+  6538
+ ],
+ "\tdc = tchar2uni(&tp);\t\t\t/* UTF-8 ==> UTF-16 */\n",
+ [
+  6540,
+  6540
+ ],
+ [
+  6542,
+  6542
+ ],
+ [
+  6541,
+  6541
+ ],
+ [
+  6543,
+  6744
+ ],
+ "\t\tif (val < 0) {\t\t\t/* Negative? */\n",
+ [
+  6746,
+  6792
+ ],
+ "\t\tdo {\t\t/* Put error symbol */\n\t\t\t*buf++ = *er++;\n\t\t} while (*er);\n",
+ [
+  6794,
+  6815
+ ],
+ "\tTCHAR *tp;\n\tTCHAR tc, pad;\n",
+ [
+  6817,
+  6872
+ ],
+ [
+  6906,
+  6906
+ ],
+ [
+  6873,
+  6874
+ ],
+ [
+  6906,
+  6906
+ ],
+ [
+  6875,
+  6875
+ ],
+ "\t\tcase 'u': \t\t\t\t\t/* Unsigned decimal */\n",
+ [
+  6877,
+  6877
+ ],
+ [
+  6906,
+  6906
+ ],
+ "\t\tcase 'x':\t\t\t\t\t/* Unsigned hexadecimal (lower case) */\n\t\tcase 'X': \t\t\t\t\t/* Unsigned hexadecimal (upper case) */\n",
+ [
+  6880,
+  6880
+ ],
+ [
+  6906,
+  6906
+ ],
+ [
+  6881,
+  6883
+ ],
+ [
+  6906,
+  6906
+ ],
+ [
+  6884,
+  6896
+ ],
+ "\t\t\tftoa(str, va_arg(arp, double), prec, tc);\t/* Make a floating point string */\n",
+ [
+  6898,
+  6908
+ ],
+ "\t\tif (f & 8) {\t\t/* long long argument? */\n\t\t\tv = (QWORD)va_arg(arp, long long);\n\t\t} else if (f & 4) {\t/* long argument? */\n\t\t\tv = (tc == 'd') ? (QWORD)(long long)va_arg(arp, long) : (QWORD)va_arg(arp, unsigned long);\n\t\t} else {\t\t\t/* int/short/char argument */\n\t\t\tv = (tc == 'd') ? (QWORD)(long long)va_arg(arp, int) : (QWORD)va_arg(arp, unsigned int);\n",
+ [
+  6905,
+  6905
+ ],
+ [
+  6918,
+  6938
+ ],
+ "\t\tfor (j = i; !(f & 2) && j < w; j++) {\t/* Left pads */\n\t\t\tputc_bfd(&pb, pad);\n",
+ [
+  6929,
+  6929
+ ],
+ "\t\tdo {\t\t\t\t/* Body */\n\t\t\tputc_bfd(&pb, (TCHAR)str[--i]);\n\t\t} while (i);\n\t\twhile (j++ < w) {\t/* Right pads */\n\t\t\tputc_bfd(&pb, ' ');\n",
+ [
+  6929,
+  6929
+ ],
+ [
+  6942,
+  6963
+ ],
+ "\tstatic const BYTE *const tables[22] = {Ct437, Ct720, Ct737, Ct771, Ct775, Ct850, Ct852, Ct855, Ct857, Ct860, Ct861, Ct862, Ct863, Ct864, Ct865, Ct866, Ct869, Dc932, Dc936, Dc949, Dc950, 0};\n",
+ [
+  6965,
+  6968
+ ],
+ "\tif (validcp[i] != cp) return FR_INVALID_PARAMETER;\t\t/* Not found? */\n",
+ [
+  6970,
+  6982
+ ]
+]

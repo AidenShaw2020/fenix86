@@ -1,0 +1,21 @@
+[
+ [
+  1,
+  20
+ ],
+ "void cmos_set_mem_size(CMOS *c, long mem_size);\n",
+ [
+  21,
+  21
+ ],
+ "#if defined(FENIX86_BUILD)\nuint16_t cmos_exchange_boot_order(CMOS *c, uint16_t order);\n#endif\n",
+ [
+  22,
+  22
+ ],
+ "/* The clock as a date, local time, years 2000-2099: how a battery-backed\n * clock on the board hands it over and takes it back. */\ntypedef struct CmosDateTime {\n\tint year, month, day, hour, min, sec;\n} CmosDateTime;\nvoid cmos_set_clock(CMOS *s, const CmosDateTime *dt);\nvoid cmos_get_clock(CMOS *s, CmosDateTime *dt);\n/* Once after the guest has set the clock and then left it alone for a\n * moment: the time it set, as it now stands. */\nint cmos_clock_changed(CMOS *s, CmosDateTime *dt);\n",
+ [
+  22,
+  25
+ ]
+]

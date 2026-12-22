@@ -1,0 +1,30 @@
+[
+ [
+  1,
+  5
+ ],
+ "/* See sb16.c: the recorded port conversation, for diagnosing a driver that\n * cannot find the card. */\nunsigned sb16_take_ring(uint32_t *out, unsigned max);\n",
+ [
+  5,
+  5
+ ],
+ [
+  4,
+  8
+ ],
+ "/* Complete a pending DSP 0x80 silence period. Call once per pc_step(). */\nvoid sb16_poll(SB16State *s);\nvoid sb16_power_on(SB16State *s);\n",
+ [
+  9,
+  22
+ ],
+ "/* Advance playback on the device thread when no host audio sink consumes it. */\nvoid sb16_pump_silent(SB16State *s);\n#ifdef FENIX86_BUILD\n/* Wrapping byte count of playback data supplied by DMA on the device thread. */\nuint32_t sb16_dma_playback_progress(const SB16State *s);\n#endif\n/* Output frames the card can supply from what the DMA has delivered, while\n * it is playing; UINT32_MAX when it is not.  Core 1, for the mixer. */\nuint32_t sb16_frames_ready(SB16State *s);\n",
+ [
+  23,
+  23
+ ],
+ "/* Read and clear the playback-starvation counters for the window since the\n * last call. minfill comes back as 0xffffffff if output was never active. */\nvoid sb16_starve_snapshot(uint32_t *starves, uint32_t *minfill);\n/* FRANK_SB16_DIAG_V8_10_1: 8 words - starve_runs, starve_max, refills,\n * refill_bytes, gap_max_us, rate, freq, fmtcode.  See sb16.c. */\nvoid sb16_diag_snapshot(uint32_t *out);\nvoid sb16_diag_playback_start(void);\n",
+ [
+  23,
+  24
+ ]
+]

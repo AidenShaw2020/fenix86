@@ -1,0 +1,61 @@
+[
+ [
+  1,
+  149
+ ],
+ "static void test_cached_chain_span(void)\n",
+ [
+  151,
+  151
+ ],
+ [
+  197,
+  197
+ ],
+ [
+  218,
+  218
+ ],
+ "    v9x_u32 state;\n    v9x_u32 bytes;\n    v9x_u32 clock;\n    int slot;\n",
+ [
+  222,
+  223
+ ],
+ "    info_set(&chain, 8ul, 0ul, 3ul, V9X_GLIDE_TEXFMT_ARGB_1555);\n    info_set(&tiny, 8ul, 8ul, 3ul, V9X_GLIDE_TEXFMT_P_8);\n    bytes = v9x_glide_texmem_required(&chain, 3ul);\n    slot = v9x_glide_texmem_source(&mem, 0ul, 3ul, &chain, &state);\n    XCHECK(slot >= 0 && state == V9X_GLIDE_TEXMEM_NEW);\n    XCHECK(mem.records[slot].end == bytes);\n    XCHECK(v9x_glide_texmem_source(&mem, 0ul, 3ul, &chain, &state) == slot);\n",
+ [
+  231,
+  231
+ ],
+ [
+  239,
+  239
+ ],
+ "    /* A hit must inspect the final mip page as well as the first. */\n    XCHECK(v9x_glide_texmem_download(&mem, bytes - 8ul, 3ul, &tiny, data) == 8ul);\n    XCHECK(v9x_glide_texmem_source(&mem, 0ul, 3ul, &chain, &state) == slot);\n",
+ [
+  132,
+  132
+ ],
+ "    XCHECK(v9x_glide_texmem_source(&mem, 0ul, 3ul, &chain, &state) == slot);\n",
+ [
+  134,
+  135
+ ],
+ "    /* A cached key cannot authorize a span outside the current memory. */\n    clock = mem.clock;\n    mem.size = bytes - 1ul;\n    XCHECK(v9x_glide_texmem_source(&mem, 0ul, 3ul, &chain, &state) == -1);\n    XCHECK(state == V9X_GLIDE_TEXMEM_NEW && mem.clock == clock);\n    mem.size = sizeof(tmu);\n    XCHECK(v9x_glide_texmem_source(&mem, 0ul, 3ul, &chain, &state) == slot);\n",
+ [
+  134,
+  134
+ ],
+ [
+  142,
+  143
+ ],
+ [
+  150,
+  429
+ ],
+ "    test_cached_chain_span();\n",
+ [
+  430,
+  439
+ ]
+]

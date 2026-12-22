@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  2
+ ],
+ "#include <stdbool.h>\n",
+ [
+  3,
+  15
+ ],
+ "bool pit_has_count(PITState *pit, int channel);\n",
+ [
+  16,
+  19
+ ]
+]

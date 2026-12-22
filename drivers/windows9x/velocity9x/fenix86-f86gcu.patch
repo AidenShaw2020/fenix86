@@ -1,0 +1,2090 @@
+--- a/include/velocity9x/win9x_ddraw_abi.h
++++ b/include/velocity9x/win9x_ddraw_abi.h
+@@ -705,6 +705,7 @@
+ #define V9X_D3DPTADDRESSCAPS_WRAP         0x00000001ul
+ #define V9X_D3DPTADDRESSCAPS_MIRROR       0x00000002ul
+ #define V9X_D3DPTADDRESSCAPS_CLAMP        0x00000004ul
++#define V9X_D3DPTADDRESSCAPS_INDEPENDENTUV 0x00000010ul
+ #define V9X_D3DPT_TRIANGLELIST                     4ul
+ /* D3DPT_TRIANGLESTRIP, from the DDK's D3DTYPES.H. Added 2026-09-20 when the
+  * ViRGE guest measured every indexed refusal as this one type. */
+--- a/include/velocity9x/wyse_wgpu.h
++++ b/include/velocity9x/wyse_wgpu.h
+@@ -128,6 +128,10 @@
+  * 21 handled Flips, 22 GetTickCount at publication (compare with host time).
+  * Read deltas over a bounded interval; no rendering policy depends on them. */
+ #define V9X_WGPU_AP_GEN8_PERF 0x0900ul
++/* Completed primary flips, modulo 32 bits. The signature is published on
++ * the first confirmed completion and identifies this optional telemetry. */
++#define V9X_WGPU_AP_FLIP_COMPLETE 0x095cul
++#define V9X_WGPU_FLIP_COMPLETE_MAGIC 0x31434656ul /* VFC1 */
+ #define V9X_WGPU_AP_CALLBACK_PERF 0x0a00ul
+ #define V9X_WGPU_AP_SMOKE_BATCH 0x1000ul
+ #define V9X_WGPU_AP_BATCHES    0x10000ul
+--- a/scripts/common.ps1
++++ b/scripts/common.ps1
+@@ -226,10 +226,9 @@
+ 
+     $dumper = Join-Path $WatcomRoot "binnt64\wdump.exe"
+     $dump = (@(& $dumper -r $Image 2>&1)) -join "`n"
+-    # wdump lists a PE resource type as 8 hex digits at the start of a line
+-    # and an NE one as "Type number: 16".
++    # wdump prints a labelled PE resource entry or a numeric NE type.
+     if ($LASTEXITCODE -ne 0 -or
+-        ($dump -notmatch '(?m)^00000010\s' -and
++        ($dump -notmatch '(?m)^(?:Version info|00000010)\s' -and
+          $dump -notmatch '(?m)^\s*Type number: 16\s*$')) {
+         throw "$Image carries no version resource after wrc."
+     }
+--- a/src/display32/d3d/d3d_core.c
++++ b/src/display32/d3d/d3d_core.c
+@@ -22,6 +22,7 @@
+  * for one this file has no implementation for.
+  */
+ #include "d3d_internal.h"
++#include "wgpu_triangle.h"
+ /* offsetof only: a header of macros, nothing the nodefaultlibs link must
+  * find, for the layout assertions against the neutral core's vertex. */
+ #include <stddef.h>
+@@ -567,6 +568,17 @@
+  * below declines, which is a second gate behind the 16-bit capability clamp
+  * rather than a replacement for it.
+  */
++/* Portable WGPU shares the legacy PCI identity, but uses linear depth
++ * surfaces and neutral software draw state. Select the same layout for
++ * advertised caps and for callbacks, including legacy hardware requests. */
++static DWORD v9x_d3d_effective_engine_caps(void)
++{
++    DWORD caps = v9x_hal->engine.engine_caps;
++    if ((caps & V9X_DD_ENGINE_CAP_D3D) != 0ul && v9x_wgpu_portable_adapter())
++        caps |= V9X_DD_ENGINE_CAP_D3D_SOFTWARE;
++    return caps;
++}
++
+ const V9X_D3D_ENGINE_OPS *v9x_d3d_engine(void)
+ {
+     if (v9x_hal == 0 || (v9x_hal->engine.flags & V9X_DD_ENGINE_VALID) == 0ul) {
+@@ -579,7 +591,7 @@
+      */
+     return v9x_d3d_selected_ops(
+         v9x_d3d_select_engine(1, v9x_hal->engine.engine_type,
+-                              v9x_hal->engine.engine_caps));
++                              v9x_d3d_effective_engine_caps()));
+ }
+ 
+ /*
+@@ -770,6 +782,7 @@
+     draw->texture.levels = 0;
+     draw->texture.level_count = 0ul;
+     draw->explicit_state = 0ul;
++    draw->texture_perspective_disabled = context->texture_perspective_disabled;
+     draw->vertex_alpha_opaque = 0ul;
+     draw->centre_offset = v9x_d3d_engine_centre(ops);
+     draw->texture1.object = 0;
+@@ -801,6 +814,14 @@
+     raw.alpha_force = context->alpha_force;
+     raw.color_key_enable = context->color_key_enable;
+     v9x_d3d_state_fill(&raw, draw);
++    if (context->texture_address_u != context->texture_address_v && ops == &v9x_d3d_engine_soft) {
++        if (context->texture_address_u == V9X_D3DTADDRESS_CLAMP &&
++            context->texture_address_v == V9X_D3DTADDRESS_WRAP)
++            draw->texture.address = V9X_R3D_ADDRESS_CLAMP_U;
++        else if (context->texture_address_u == V9X_D3DTADDRESS_WRAP &&
++                 context->texture_address_v == V9X_D3DTADDRESS_CLAMP)
++            draw->texture.address = V9X_R3D_ADDRESS_CLAMP_V;
++    }
+ }
+ 
+ /* A byte of the census's packed state; a value past 255 reads as 255. */
+@@ -1770,6 +1791,39 @@
+  * A triangle list from one of the DX5 entry points, clipped where the engine
+  * needs it, then drawn; r3d_clip.c says how the runs and fans are formed.
+  */
++/* Shift on-target TL vertices straight into the driver's existing scratch
++ * list. Reject the entire attempt before dispatch if even one triangle
++ * needs clipping or culling. The general path still owns those cases. */
++static int v9x_d3d_stage_visible(const V9X_R3D_LIST *list, const V9X_R3D_VERTEX *input,
++                                 v9x_u32 triangles, v9x_u32 cull)
++{
++    v9x_u32 i, j;
++    union { float f; v9x_u32 bits; } w, h, x, y;
++    if (!triangles || triangles > list->staging_triangles || !list->staging ||
++        !list->clip_in_core || list->pixel_offset == 0.0f)
++        return 0;
++    w.f = list->width;
++    h.f = list->height;
++    if (w.bits >= 0x7f800000ul || h.bits >= 0x7f800000ul)
++        return 0;
++    for (i = 0ul; i < triangles; ++i, input += 3) {
++        V9X_R3D_VERTEX *dest = list->staging + i * 3ul;
++        if (cull != V9X_R3D_CULL_NONE && list->culled(list->user, input))
++            return 0;
++        for (j = 0ul; j < 3ul; ++j) {
++            /* Unsigned IEEE-754 order matches nonnegative finite values.
++             * Negative zero goes through the general path too. */
++            x.f = input[j].sx + list->pixel_offset;
++            y.f = input[j].sy + list->pixel_offset;
++            if (x.bits > w.bits || y.bits > h.bits)
++                return 0;
++            dest[j] = input[j];
++            dest[j].sx = x.f;
++            dest[j].sy = y.f;
++        }
++    }
++    return 1;
++}
+ static int v9x_d3d_draw_list(const V9X_D3D_ENGINE_OPS *ops,
+                              V9X_D3D_CONTEXT *context,
+                              const V9X_D3DTLVERTEX *vertices,
+@@ -1797,8 +1851,17 @@
+     list.stats = &stats;
+     /* Onto the engine's pixel centres, in the staging (v9x_d3d_centre). */
+     list.pixel_offset = v9x_d3d_centre_offset(ops);
+-    ok = v9x_r3d_draw_list(&list, (const V9X_R3D_VERTEX *)vertices,
+-                           triangle_count);
++    if (v9x_wgpu_portable_adapter() &&
++        v9x_d3d_stage_visible(&list, (const V9X_R3D_VERTEX *)vertices,
++                              triangle_count, sink.cull_mode)) {
++        stats.triangles_in = triangle_count;
++        stats.triangles_clipped = stats.triangles_culled = 0ul;
++        stats.sink_batches = 1ul;
++        ok = list.batch(list.user, list.staging, triangle_count);
++    } else {
++        ok = v9x_r3d_draw_list(&list, (const V9X_R3D_VERTEX *)vertices,
++                               triangle_count);
++    }
+     if (v9x_hal != 0) {
+         ++v9x_hal->d3d_diagnostics.r3d_list_calls;
+         v9x_hal->d3d_diagnostics.r3d_list_triangles_in +=
+@@ -2522,6 +2585,7 @@
+             /* Direct3D's own default for D3DRENDERSTATE_TEXTUREADDRESS, so an
+              * application that never sets it tiles rather than stretching. */
+             context->texture_address = V9X_D3DTADDRESS_WRAP;
++            context->texture_address_u = context->texture_address_v = V9X_D3DTADDRESS_WRAP;
+             context->texture_border = 0ul;
+             context->wrap_u = 0ul;
+             context->wrap_v = 0ul;
+@@ -2682,6 +2746,7 @@
+     context->texture_alpha_diffuse = 0ul;
+     context->texture_wrap = 0ul;
+     context->texture_address = V9X_D3DTADDRESS_WRAP;
++    context->texture_address_u = context->texture_address_v = V9X_D3DTADDRESS_WRAP;
+     context->texture_border = 0ul;
+     context->wrap_u = 0ul;
+     context->wrap_v = 0ul;
+@@ -2766,7 +2831,10 @@
+             v9x_d3d_contexts[index].texture_blend = 0ul;
+             v9x_d3d_contexts[index].texture_alpha_diffuse = 0ul;
+             v9x_d3d_contexts[index].texture_wrap = 0ul;
++            v9x_d3d_contexts[index].texture_perspective_disabled = 0ul;
+             v9x_d3d_contexts[index].texture_address = V9X_D3DTADDRESS_WRAP;
++            v9x_d3d_contexts[index].texture_address_u = V9X_D3DTADDRESS_WRAP;
++            v9x_d3d_contexts[index].texture_address_v = V9X_D3DTADDRESS_WRAP;
+             v9x_d3d_contexts[index].texture_border = 0ul;
+             v9x_d3d_contexts[index].wrap_u = 0ul;
+             v9x_d3d_contexts[index].wrap_v = 0ul;
+@@ -2974,7 +3042,7 @@
+         }
+         break;
+     case V9X_D3DRENDERSTATE_TEXTUREPERSPECTIVE:
+-        /* Perspective setup is added after the affine texture gate. */
++        context->texture_perspective_disabled = argument == 0ul;
+         break;
+     case V9X_D3DRENDERSTATE_WRAPU:
+     case V9X_D3DRENDERSTATE_WRAPV:
+@@ -3012,6 +3080,10 @@
+     case V9X_D3DRENDERSTATE_TEXTUREADDRESSU:
+     case V9X_D3DRENDERSTATE_TEXTUREADDRESSV:
+         context->texture_address = argument;
++        if (type != V9X_D3DRENDERSTATE_TEXTUREADDRESSV)
++            context->texture_address_u = argument;
++        if (type != V9X_D3DRENDERSTATE_TEXTUREADDRESSU)
++            context->texture_address_v = argument;
+         if (v9x_hal != 0) {
+             v9x_hal->d3d_diagnostics.address_seen[
+                 type == V9X_D3DRENDERSTATE_TEXTUREADDRESS ? 0 :
+@@ -8576,7 +8648,7 @@
+     return v9x_d3d_selected_ops(
+         v9x_d3d_select_engine(
+             (v9x_hal->engine.flags & V9X_DD_ENGINE_VALID) != 0ul,
+-            v9x_hal->engine.engine_type, v9x_hal->engine.engine_caps));
++            v9x_hal->engine.engine_type, v9x_d3d_effective_engine_caps()));
+ }
+ 
+ /*
+@@ -9525,6 +9597,8 @@
+     }
+     /* The CPU writes both surfaces; anything the engine still owes them has
+      * to land first, or it would land on top of the clear. */
++    if (!v9x_wgpu_resident_flush(DRAIN_Clear))
++        return V9X_R3D_RESULT_NOT_READY;
+     result = v9x_r3d_drain();
+     if (result != V9X_R3D_RESULT_OK) {
+         return result;
+@@ -9612,6 +9686,10 @@
+     V9X_DP2_RING_EVENT(V9X_DP2R_CLEAR2, data->dwFlags, data->dwNumRects);
+     /* Pending triangles land before the clear, not on top of it. */
+     v9x_d3d_dp2_flush_pending();
++    if (!v9x_wgpu_resident_flush(DRAIN_Clear)) {
++        data->ddrval = V9X_DDERR_GENERIC;
++        return V9X_DDHAL_DRIVER_HANDLED;
++    }
+     v9x_fpu_save(&fpu);
+     context = v9x_d3d_context_from_handle(data->dwhContext);
+     if (context == 0 || v9x_hal == 0 ||
+@@ -9967,7 +10045,16 @@
+     out->hw_texture_size_max = 0ul;
+     out->hw_texture_shape = 0ul;
+     out->hw_texture_size_min = 1ul;
+-    if (ops == &v9x_d3d_engine_i9xx) {
++    /* WGPU can sample validated, linear video-memory surfaces.
++     * Advertise only formats the adapter accepts. CPU levels remain
++     * available when a surface cannot be allocated. */
++    if (ops == &v9x_d3d_engine_soft && v9x_wgpu_portable_adapter() &&
++        (v9x_wgpu_portable_features() & (WGPU_FEATURE_TEXTURE | WGPU_FEATURE_TEXTURE_PACKED16)) ==
++            (WGPU_FEATURE_TEXTURE | WGPU_FEATURE_TEXTURE_PACKED16)) {
++        out->hw_texture_size_max = ops->limits->texture_size_max;
++        if (out->hw_texture_size_max > 1024ul) out->hw_texture_size_max = 1024ul;
++        out->hw_texture_shape = V9X_R3D_ABI_HWTEX_POW2;
++    } else if (ops == &v9x_d3d_engine_i9xx) {
+         out->hw_texture_size_max = ops->limits->texture_size_max;
+         out->hw_texture_shape = V9X_R3D_ABI_HWTEX_POW2;
+     } else if (ops == &v9x_d3d_engine_virge) {
+--- a/src/display32/d3d/d3d_internal.h
++++ b/src/display32/d3d/d3d_internal.h
+@@ -135,17 +135,15 @@
+      * vertex's alpha (v9x_d3d_state_stage0_alpha_diffuse); 0 once the
+      * application sets TEXTUREMAPBLEND itself. */
+     DWORD texture_alpha_diffuse;
++    DWORD texture_perspective_disabled;
+     DWORD texture_wrap;
+     /*
+      * D3DTADDRESS_*, from D3DRENDERSTATE_TEXTUREADDRESS and its two per-axis
+      * forms, and distinct from texture_wrap above - which carries
+      * D3DRENDERSTATE_WRAPU/WRAPV, a different render state about how a
+      * coordinate is interpolated rather than about what happens past its end.
+-     * One field for both axes: D3DPTADDRESSCAPS_INDEPENDENTUV is claimed by
+-     * neither engine, so the last of the two to be set wins, which is what a
+-     * driver without independent axes must do.
+-     */
+-    DWORD texture_address;
++     * Keep the legacy combined value for physical engines. */
++    DWORD texture_address, texture_address_u, texture_address_v;
+     DWORD texture_border;
+     /*
+      * D3DRENDERSTATE_WRAPU and WRAPV, one field each. texture_wrap above is
+--- a/src/display32/d3d/d3d_raster.c
++++ b/src/display32/d3d/d3d_raster.c
+@@ -418,7 +418,9 @@
+         return 0;
+     }
+     if (texture->address != V9X_D3D_RASTER_ADDRESS_WRAP &&
+-        texture->address != V9X_D3D_RASTER_ADDRESS_CLAMP) {
++        texture->address != V9X_D3D_RASTER_ADDRESS_CLAMP &&
++        texture->address != V9X_D3D_RASTER_ADDRESS_CLAMP_U &&
++        texture->address != V9X_D3D_RASTER_ADDRESS_CLAMP_V) {
+         return 0;
+     }
+     if (texture->alpha != V9X_D3D_RASTER_TEXALPHA_IGNORE &&
+@@ -716,6 +718,7 @@
+     int select;
+     int linear;
+     int clamp;
++    v9x_u32 mixed;
+     v9x_u32 colour_op;
+     int sample_alpha;
+     v9x_s32 env_red;
+@@ -801,6 +804,8 @@
+                       texture->mip_count != 0ul;
+     sampler->linear = texture->filter == V9X_D3D_RASTER_FILTER_LINEAR;
+     sampler->clamp = texture->address == V9X_D3D_RASTER_ADDRESS_CLAMP;
++    sampler->mixed = texture->address == V9X_D3D_RASTER_ADDRESS_CLAMP_U ||
++                     texture->address == V9X_D3D_RASTER_ADDRESS_CLAMP_V ? texture->address : 0ul;
+     sampler->colour_op = texture->blend;
+     sampler->alpha_op = texture->alpha;
+     sampler->sample_alpha = texture->alpha != V9X_D3D_RASTER_TEXALPHA_IGNORE ||
+@@ -883,6 +888,18 @@
+  * the end. Tiling did not need a second code path in the sampler; it needed a
+  * coordinate wide enough to reach one.
+  */
++static void v9x_d3d_raster_mixed(v9x_u32 mixed, v9x_s32 *u, v9x_s32 *v)
++{
++    v9x_s32 *clamped = mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_U ? u : v;
++    v9x_s32 *repeated = mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_U ? v : u;
++    *clamped -= V9X_D3D_RASTER_MIXED_BIAS;
++    if (*clamped < 0l)
++        *clamped = 0l;
++    else if (*clamped >= V9X_D3D_RASTER_TEXCOORD_ONE)
++        *clamped = V9X_D3D_RASTER_TEXCOORD_ONE - 1l;
++    *repeated &= V9X_D3D_RASTER_TEXCOORD_ONE - 1l;
++}
++
+ static void v9x_d3d_raster_sample(const V9X_D3D_RASTER_SAMPLER *sampler,
+                                   const V9X_D3D_RASTER_SAMPLER_LEVEL *level,
+                                   v9x_s32 texel_u, v9x_s32 texel_v,
+@@ -899,10 +916,16 @@
+     if (sampler->linear) {
+         v9x_s32 bu = su + level->bias_u - V9X_D3D_RASTER_TEXEL_HALF;
+         v9x_s32 bv = sv + level->bias_v - V9X_D3D_RASTER_TEXEL_HALF;
+-        v9x_s32 x0 = (bu >> 16) & level->mask_u;
+-        v9x_s32 y0 = (bv >> 16) & level->mask_v;
+-        v9x_s32 x1 = (x0 + 1l) & level->mask_u;
+-        v9x_s32 y1 = (y0 + 1l) & level->mask_v;
++        v9x_s32 x0 = sampler->mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_U &&
++                      su < V9X_D3D_RASTER_TEXEL_HALF ? 0l : (bu >> 16) & level->mask_u;
++        v9x_s32 y0 = sampler->mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_V &&
++                      sv < V9X_D3D_RASTER_TEXEL_HALF ? 0l : (bv >> 16) & level->mask_v;
++        v9x_s32 x1 = sampler->mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_U &&
++                      (su < V9X_D3D_RASTER_TEXEL_HALF || x0 == level->mask_u)
++            ? x0 : (x0 + 1l) & level->mask_u;
++        v9x_s32 y1 = sampler->mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_V &&
++                      (sv < V9X_D3D_RASTER_TEXEL_HALF || y0 == level->mask_v)
++            ? y0 : (y0 + 1l) & level->mask_v;
+         v9x_s32 fu = (bu >> 8) & 0xffl;
+         v9x_s32 fv = (bv >> 8) & 0xffl;
+         v9x_s32 w11 = fu * fv;
+@@ -1433,7 +1456,9 @@
+     if (texel_v < 0l) {
+         texel_v = 0l;
+     }
+-    if (sampler->clamp) {
++    if (sampler->mixed) {
++        v9x_d3d_raster_mixed(sampler->mixed, &texel_u, &texel_v);
++    } else if (sampler->clamp) {
+         if (texel_u > V9X_D3D_RASTER_TEXCOORD_ONE - 1l) {
+             texel_u = V9X_D3D_RASTER_TEXCOORD_ONE - 1l;
+         }
+@@ -1864,7 +1889,9 @@
+                 if (texel_v < 0l) {
+                     texel_v = 0l;
+                 }
+-                if (sampler->clamp) {
++                if (sampler->mixed) {
++                    v9x_d3d_raster_mixed(sampler->mixed, &texel_u, &texel_v);
++                } else if (sampler->clamp) {
+                     /* To the last texel of the FIRST repeat, which is what
+                      * clamping means - not to TEXCOORD_MAX, which is the
+                      * widest coordinate the arithmetic carries and is
+--- a/src/display32/d3d/d3d_raster.h
++++ b/src/display32/d3d/d3d_raster.h
+@@ -142,6 +142,10 @@
+  */
+ #define V9X_D3D_RASTER_ADDRESS_WRAP  1ul
+ #define V9X_D3D_RASTER_ADDRESS_CLAMP 3ul
++#define V9X_D3D_RASTER_ADDRESS_CLAMP_U 5ul
++#define V9X_D3D_RASTER_ADDRESS_CLAMP_V 6ul
++/* Keep signed clamp coordinates inside the existing interpolator bounds. */
++#define V9X_D3D_RASTER_MIXED_BIAS (16l * V9X_D3D_RASTER_TEXCOORD_ONE)
+ 
+ /*
+  * The two texture formats, numbered as this file likes: unlike the comparison
+--- a/src/display32/d3d/d3d_soft.c
++++ b/src/display32/d3d/d3d_soft.c
+@@ -25,6 +25,7 @@
+  * docs\plans\s3-trio64-voodoo2-hybrid-3d.md, mode 2, work-order steps 5 and 6.
+  */
+ #include "d3d_internal.h"
++#include "wgpu_triangle.h"
+ #include "d3d_state.h"
+ #include "d3d_raster.h"
+ #include "velocity9x/r3d_abi.h"
+@@ -479,15 +480,20 @@
+     texture->env_red = 0l;
+     texture->env_green = 0l;
+     texture->env_blue = 0l;
+-    /*
+-     * WRAP unless the application asked for CLAMP. MIRROR and BORDER are
+-     * published by neither engine and land here as WRAP, which is Direct3D's
+-     * own default and the mode an application that never sets the state
+-     * expects - a MIRROR request comes out tiled rather than mirrored, which
+-     * is wrong in the same visible way an unpublished texture blend is.
+-     */
+-    texture->address = draw->texture.address == V9X_R3D_ADDRESS_CLAMP
+-        ? V9X_D3D_RASTER_ADDRESS_CLAMP : V9X_D3D_RASTER_ADDRESS_WRAP;
++    switch (draw->texture.address) {
++    case V9X_R3D_ADDRESS_CLAMP_U:
++        texture->address = V9X_D3D_RASTER_ADDRESS_CLAMP_U;
++        break;
++    case V9X_R3D_ADDRESS_CLAMP_V:
++        texture->address = V9X_D3D_RASTER_ADDRESS_CLAMP_V;
++        break;
++    case V9X_R3D_ADDRESS_CLAMP:
++        texture->address = V9X_D3D_RASTER_ADDRESS_CLAMP;
++        break;
++    default:
++        texture->address = V9X_D3D_RASTER_ADDRESS_WRAP;
++        break;
++    }
+     if (!v9x_d3d_raster_texture_valid(texture)) {
+         /* The rasterizer's own validation, which the arms above cannot
+          * anticipate: a pitch too narrow for the row it claims, or a size
+@@ -534,7 +540,7 @@
+  *     surface is accepted and its top level sampled.
+  *   - D3DPTEXTURECAPS_ALPHA, and every alpha blend cap. Both texture formats
+  *     carry alpha and the sampler decodes neither.
+- *   - D3DPTEXTURECAPS_PERSPECTIVE. Interpolation is linear in screen space.
++ *   - D3DPTEXTURECAPS_PERSPECTIVE is exposed only by portable WGPU.
+  *   - D3DPTBLENDCAPS_COPY. Distinguished from DECAL only by alpha.
+  *   - The fog caps. The core folds fog into the vertex colour before the
+  *     engine sees it, so a flat-shaded fogged triangle already comes out
+@@ -557,6 +563,7 @@
+  */
+ static void v9x_d3d_soft_describe_caps(V9X_DD_SHARED *shared)
+ {
++    const int portable = v9x_wgpu_portable_adapter();
+     shared->d3d_global.dwSize = sizeof(V9X_D3DHAL_GLOBALDRIVERDATA);
+     shared->d3d_global.hwCaps.dwSize = sizeof(V9X_D3DDEVICEDESC_V1);
+     shared->d3d_global.hwCaps.dwFlags =
+@@ -603,6 +610,8 @@
+         V9X_D3DPCMPCAPS_EQUAL | V9X_D3DPCMPCAPS_LESSEQUAL |
+         V9X_D3DPCMPCAPS_GREATER | V9X_D3DPCMPCAPS_NOTEQUAL |
+         V9X_D3DPCMPCAPS_GREATEREQUAL | V9X_D3DPCMPCAPS_ALWAYS;
++    shared->d3d_global.hwCaps.dpcTriCaps.dwAlphaCmpCaps =
++        portable ? shared->d3d_global.hwCaps.dpcTriCaps.dwZCmpCaps : 0ul;
+     /*
+      * Source and destination blend. Four of these are what S3's own ViRGE
+      * driver publishes (98DDK D3DDRV.C:239-242) - ONE with ZERO is opaque
+@@ -648,21 +657,16 @@
+         V9X_D3DPSHADECAPS_ALPHAFLATBLEND |
+         V9X_D3DPSHADECAPS_ALPHAGOURAUDBLEND;
+     shared->d3d_global.hwCaps.dpcTriCaps.dwTextureCaps =
+-        V9X_D3DPTEXTURECAPS_POW2 | V9X_D3DPTEXTURECAPS_SQUAREONLY;
++        V9X_D3DPTEXTURECAPS_POW2 | V9X_D3DPTEXTURECAPS_SQUAREONLY |
++        (portable ? (V9X_D3DPTEXTURECAPS_ALPHA | V9X_D3DPTEXTURECAPS_PERSPECTIVE) : 0ul);
+     shared->d3d_global.hwCaps.dpcTriCaps.dwTextureFilterCaps =
+         V9X_D3DPTFILTERCAPS_NEAREST | V9X_D3DPTFILTERCAPS_LINEAR;
+     shared->d3d_global.hwCaps.dpcTriCaps.dwTextureBlendCaps =
+         V9X_D3DPTBLENDCAPS_DECAL | V9X_D3DPTBLENDCAPS_MODULATE |
+         V9X_D3DPTBLENDCAPS_MODULATEALPHA;
+-    /*
+-     * WRAP as well as CLAMP since 2026-09-02. The sampler always wrapped -
+-     * it indexes texels through a mask - and what was missing was a coordinate
+-     * wide enough to leave the first repeat, which the interpolator's overflow
+-     * bound forbade. INDEPENDENTUV is not claimed: one context field carries
+-     * both axes.
+-     */
+     shared->d3d_global.hwCaps.dpcTriCaps.dwTextureAddressCaps =
+-        V9X_D3DPTADDRESSCAPS_WRAP | V9X_D3DPTADDRESSCAPS_CLAMP;
++        V9X_D3DPTADDRESSCAPS_WRAP | V9X_D3DPTADDRESSCAPS_CLAMP |
++        V9X_D3DPTADDRESSCAPS_INDEPENDENTUV;
+     /*
+      * GUID_D3DExtendedCaps, which the runtime asks for and which carries the
+      * texture limits D3DDEVICEDESC_V1 has nowhere to put. These are the same
+@@ -1002,9 +1006,7 @@
+      * with no blend ignores it, and reading it only when blending is enabled
+      * would make the vertex mean two different things. */
+     result->alpha = (v9x_s32)((source->color >> 24) & 0xfful);
+-    /* Affine, as this engine has always drawn: its caps do not claim
+-     * D3DPTEXTURECAPS_PERSPECTIVE, and feeding the vertex's rhw here is a
+-     * Direct3D behaviour change that gets its own gate. */
++    /* Start affine. Portable textured draws normalize RHW per triangle. */
+     result->q = V9X_D3D_RASTER_Q_ONE;
+     /* Unfogged, and the draw carries no fog colour: the core has folded
+      * fog into the vertex colour already on the path that fogs at all. */
+@@ -1122,8 +1124,12 @@
+     }
+ }
+ 
+-static int v9x_d3d_soft_blend_advertised(v9x_u32 src, v9x_u32 dst)
+-{
++static int v9x_d3d_soft_blend_supported(v9x_u32 src, v9x_u32 dst)
++{
++    /* Let the portable adapter use additive effects through the reference
++     * rasterizer even if its WGPU device cannot execute them. */
++    if (src == V9X_R3D_BLEND_SRCALPHA && dst == V9X_R3D_BLEND_ONE)
++        return v9x_wgpu_portable_adapter();
+     if (src != V9X_D3D_RASTER_BLEND_SRC_ONE &&
+         src != V9X_D3D_RASTER_BLEND_SRC_SRCALPHA &&
+         src != V9X_D3D_RASTER_BLEND_SRC_DESTCOLOR) {
+@@ -1148,6 +1154,234 @@
+  * v9x_d3d_soft_vertex has already clamped every coordinate into range, so a
+  * zero here means the render target itself is not one this engine can write.
+  */
++static int v9x_d3d_soft_portable(WgpuTextureTriangleCommand *packet,
++                                DWORD features, const V9X_R3D_DRAW *draw,
++                                const V9X_D3D_RASTER_DEPTH *depth,
++                                const V9X_D3D_RASTER_TEXTURE *texture,
++                                const V9X_D3D_RASTER_ALPHA *alpha,
++                                const V9X_D3D_RASTER_ALPHA_TEST *alpha_test)
++{
++    WgpuTriangleCommand *target = &packet->triangle;
++    DWORD texture_flags = 0ul;
++    DWORD offset;
++    const int texel_alpha = texture != 0 && texture->format != V9X_D3D_RASTER_TEXFMT_RGB565 &&
++                            texture->alpha == V9X_D3D_RASTER_TEXALPHA_MODULATE;
++    static const WgpuTextureTriangleCommand empty_packet;
++
++    if ((features & (WGPU_FEATURE_TRIANGLE | WGPU_FEATURE_GOURAUD)) !=
++        (WGPU_FEATURE_TRIANGLE | WGPU_FEATURE_GOURAUD) ||
++        draw->color_key_enable || draw->alpha_force ||
++        (draw->explicit_state &&
++         ((draw->fog_enable && !(features & (texture ? WGPU_FEATURE_RESIDENT_FOG : WGPU_FEATURE_RESIDENT_FLAT_FOG))) ||
++          draw->texcoords1 || draw->texture.levels ||
++          (draw->texture.object && !texture) ||
++          draw->scissor_left || draw->scissor_top ||
++          draw->scissor_right != draw->target.width ||
++          draw->scissor_bottom != draw->target.height ||
++          (draw->write_mask & (V9X_R3D_ABI_WRITE_RED | V9X_R3D_ABI_WRITE_GREEN |
++                               V9X_R3D_ABI_WRITE_BLUE)) !=
++              (V9X_R3D_ABI_WRITE_RED | V9X_R3D_ABI_WRITE_GREEN | V9X_R3D_ABI_WRITE_BLUE))) ||
++        (draw->target.format != V9X_R3D_FORMAT_RGB565 &&
++         draw->target.format != V9X_R3D_FORMAT_XRGB8888)) return 0;
++    *packet = empty_packet;
++    target->flags = WGPU_TRIANGLE_GOURAUD;
++    target->color_offset = draw->target.offset;
++    target->color_pitch = draw->target.pitch;
++    target->width = draw->target.width;
++    target->height = draw->target.height;
++    target->pixel_bytes = draw->target.format == V9X_R3D_FORMAT_RGB565 ? 2ul : 4ul;
++    if (depth != 0) {
++        if ((features & WGPU_FEATURE_DEPTH_CONTROL) == 0ul ||
++            draw->depth.format != V9X_R3D_DEPTH_Z16) return 0;
++        target->flags |= WGPU_TRIANGLE_DEPTH_TEST |
++                         (depth->compare << WGPU_TRIANGLE_COMPARE_SHIFT);
++        if (!depth->write) target->flags |= WGPU_TRIANGLE_DEPTH_READ_ONLY;
++        target->depth_offset = draw->depth.offset;
++        target->depth_pitch = depth->pitch;
++    }
++    if (alpha_test != 0) {
++        if ((features & WGPU_FEATURE_ALPHA_TEST) == 0ul ||
++            !v9x_d3d_raster_alpha_test_valid(alpha_test)) return 0;
++        target->flags |= WGPU_TRIANGLE_ALPHA_TEST |
++                         (alpha_test->compare << WGPU_TRIANGLE_ALPHA_COMPARE_SHIFT) |
++                         ((DWORD)alpha_test->reference << WGPU_TRIANGLE_ALPHA_REF_SHIFT);
++    }
++    if (alpha != 0 && (alpha->src != V9X_R3D_BLEND_ONE || alpha->dst != V9X_R3D_BLEND_ZERO)) {
++        if (alpha->src == V9X_R3D_BLEND_DESTCOLOR && alpha->dst == V9X_R3D_BLEND_ZERO) {
++            if ((features & WGPU_FEATURE_FRAGMENT_BLEND) == 0ul) return 0;
++            target->flags |= WGPU_TRIANGLE_BLEND_MULTIPLY;
++        } else if (alpha->src == V9X_R3D_BLEND_SRCALPHA &&
++                   (alpha->dst == V9X_R3D_BLEND_INVSRCALPHA || alpha->dst == V9X_R3D_BLEND_ONE)) {
++            const int additive = alpha->dst == V9X_R3D_BLEND_ONE;
++            if (additive && (features & WGPU_FEATURE_ADDITIVE_BLEND) == 0ul) return 0;
++            if (texel_alpha) {
++                if ((features & WGPU_FEATURE_TEXTURE_ALPHA) == 0ul) return 0;
++                texture_flags |= WGPU_TEXTURE_BLEND_ALPHA;
++            }
++            if (additive)
++                target->flags |= WGPU_TRIANGLE_BLEND_ADDITIVE;
++            else if ((features & WGPU_FEATURE_FRAGMENT_BLEND) != 0ul)
++                target->flags |= WGPU_TRIANGLE_BLEND_DIFFUSE_ALPHA;
++            else if ((texture_flags & WGPU_TEXTURE_BLEND_ALPHA) == 0ul) return 0;
++        } else return 0;
++    }
++    if (texture == 0) return 1;
++    if (alpha_test != 0 && texel_alpha && (texture_flags & WGPU_TEXTURE_BLEND_ALPHA) == 0ul) {
++        if ((features & WGPU_FEATURE_TEXTURE_ALPHA) == 0ul) return 0;
++        texture_flags |= WGPU_TEXTURE_SAMPLE_ALPHA;
++    }
++    if ((features & WGPU_FEATURE_TEXTURE) == 0ul || texture->mip_count != 0ul ||
++        (texture->blend != V9X_D3D_RASTER_BLEND_DECAL &&
++         texture->blend != V9X_D3D_RASTER_BLEND_MODULATE) ||
++        (texture->filter != V9X_D3D_RASTER_FILTER_POINT &&
++         texture->filter != V9X_D3D_RASTER_FILTER_LINEAR)) return 0;
++    if (texture->format != V9X_D3D_RASTER_TEXFMT_RGB565) {
++        if ((features & WGPU_FEATURE_TEXTURE_PACKED16) == 0ul) return 0;
++        if (texture->format == V9X_D3D_RASTER_TEXFMT_ARGB1555)
++            texture_flags |= WGPU_TEXTURE_ARGB1555;
++        else if (texture->format == V9X_D3D_RASTER_TEXFMT_ARGB4444)
++            texture_flags |= WGPU_TEXTURE_ARGB4444;
++        else return 0;
++    }
++    if (texture->address == V9X_D3D_RASTER_ADDRESS_WRAP) {
++        if ((features & WGPU_FEATURE_TEXTURE_REPEAT) == 0ul) return 0;
++        texture_flags |= WGPU_TEXTURE_REPEAT;
++    } else if (texture->address == V9X_D3D_RASTER_ADDRESS_CLAMP_U ||
++               texture->address == V9X_D3D_RASTER_ADDRESS_CLAMP_V) {
++        if ((features & (WGPU_FEATURE_TEXTURE_ADDRESS_UV | WGPU_FEATURE_TEXTURE_REPEAT)) !=
++            (WGPU_FEATURE_TEXTURE_ADDRESS_UV | WGPU_FEATURE_TEXTURE_REPEAT)) return 0;
++        texture_flags |= texture->address == V9X_D3D_RASTER_ADDRESS_CLAMP_U
++            ? WGPU_TEXTURE_REPEAT_V : WGPU_TEXTURE_REPEAT_U;
++    } else if (texture->address != V9X_D3D_RASTER_ADDRESS_CLAMP) return 0;
++    if (texture->filter == V9X_D3D_RASTER_FILTER_LINEAR) texture_flags |= WGPU_TEXTURE_FILTER_LINEAR;
++    if (texture->blend == V9X_D3D_RASTER_BLEND_MODULATE) texture_flags |= WGPU_TEXTURE_MODULATE;
++    /* Only a mapped video surface has a WGPU address. In particular a
++     * system-memory texture must never be interpreted as a video offset. */
++    if (!draw->texture.object || (((const V9X_DD_SURFACE_LCL *)draw->texture.object)->ddsCaps & V9X_DDSCAPS_SYSTEMMEMORY))
++        return 0;
++    offset = (DWORD)texture->pixels - v9x_hal->fb.linear_base;
++    if (offset >= v9x_hal->fb.vram_bytes) return 0;
++    packet->texture.offset = offset;
++    packet->texture.pitch = texture->pitch;
++    packet->texture.width = texture->width;
++    packet->texture.height = texture->height;
++    packet->texture.pixel_bytes = 2ul;
++    packet->texture.flags = texture_flags;
++    return 1;
++}
++
++static int v9x_d3d_soft_portable_packet(WgpuTextureTriangleCommand *packet,
++                                         const V9X_D3D_RASTER_VERTEX vertices[3])
++{
++    DWORD colors[3];
++    unsigned i;
++    const int textured = packet->texture.pixel_bytes != 0ul;
++    const int diffuse_alpha = (packet->triangle.flags &
++        (WGPU_TRIANGLE_BLEND_DIFFUSE_ALPHA | WGPU_TRIANGLE_BLEND_ADDITIVE |
++         WGPU_TRIANGLE_ALPHA_TEST)) != 0ul;
++
++    for (i = 0; i < 3; ++i) {
++        const V9X_D3D_RASTER_VERTEX *source = &vertices[i];
++        if (!diffuse_alpha && (packet->texture.flags & WGPU_TEXTURE_BLEND_ALPHA) && source->alpha != 255l)
++            return 0;
++        packet->triangle.vertices[i].x = source->x;
++        packet->triangle.vertices[i].y = source->y;
++        packet->triangle.vertices[i].z = source->z;
++        colors[i] = ((DWORD)source->red << 16) | ((DWORD)source->green << 8) | source->blue;
++        if (diffuse_alpha) colors[i] |= (DWORD)source->alpha << 24;
++        if (textured) {
++            packet->texture.vertices[i].u = source->u -
++                ((packet->texture.flags & WGPU_TEXTURE_REPEAT_V) ? V9X_D3D_RASTER_MIXED_BIAS : 0l);
++            packet->texture.vertices[i].v = source->v -
++                ((packet->texture.flags & WGPU_TEXTURE_REPEAT_U) ? V9X_D3D_RASTER_MIXED_BIAS : 0l);
++            /* Equal reciprocal W keeps the original affine packet. The
++             * explicit rasterizer normalizes the largest q to 65536,
++             * while the WGPU wire format tops out at 65535. */
++            packet->texture.vertices[i].q =
++                vertices[0].q == vertices[1].q && vertices[0].q == vertices[2].q ?
++                1ul : source->q >= 65536l ? 65535ul : (DWORD)source->q;
++        }
++    }
++    packet->triangle.color = colors[0];
++    packet->triangle.color1 = colors[1];
++    packet->triangle.color2 = colors[2];
++    return 1;
++}
++
++/* Assemble the ordinary list directly. Keep the CPU raster
++ * vertex path for mixed addressing, single draws and refused packets.
++ * The converters, wrap origin and 8-bit channel values are identical. */
++static int v9x_d3d_soft_pack_list(WgpuTextureTriangleCommand *out,
++                                  const WgpuTextureTriangleCommand *state,
++                                  const V9X_R3D_VERTEX *vertices,
++                                  DWORD count, int wrapping, int perspective)
++{
++    DWORD n, i;
++    const int textured = state->texture.pixel_bytes != 0ul;
++    const int diffuse = (state->triangle.flags &
++        (WGPU_TRIANGLE_BLEND_DIFFUSE_ALPHA | WGPU_TRIANGLE_BLEND_ADDITIVE |
++         WGPU_TRIANGLE_ALPHA_TEST)) != 0ul;
++    const DWORD mask = diffuse ? 0xfffffffful : 0xfffffful;
++    const int opaque = !diffuse && (state->texture.flags & WGPU_TEXTURE_BLEND_ALPHA);
++    for (n = 0ul; n < count; ++n, vertices += 3, ++out) {
++        v9x_s32 u[3], v[3];
++        *out = *state;
++        out->triangle.color = vertices[0].color & mask;
++        out->triangle.color1 = vertices[1].color & mask;
++        out->triangle.color2 = vertices[2].color & mask;
++        for (i = 0ul; i < 3ul; ++i) {
++            const V9X_R3D_VERTEX *src = &vertices[i];
++            WgpuTriangleVertex *dst = &out->triangle.vertices[i];
++            if (opaque && (src->color >> 24) != 255ul)
++                return 0;
++            dst->x = v9x_d3d_soft_coordinate(src->sx, state->triangle.width);
++            dst->y = v9x_d3d_soft_coordinate(src->sy, state->triangle.height);
++            dst->z = v9x_d3d_soft_depth(src->sz);
++            if (textured) {
++                u[i] = v9x_d3d_soft_texcoord(src->tu, wrapping);
++                v[i] = v9x_d3d_soft_texcoord(src->tv, wrapping);
++            }
++        }
++        if (textured) {
++            V9X_D3D_RASTER_VERTEX weights[3];
++            int project = perspective && (vertices[0].rhw != vertices[1].rhw ||
++                                          vertices[0].rhw != vertices[2].rhw);
++            if (project) {
++                for (i = 0ul; i < 3ul; ++i)
++                    weights[i].q = V9X_D3D_RASTER_Q_ONE;
++                v9x_d3d_soft_perspective(vertices, weights);
++                project = weights[0].q != weights[1].q || weights[0].q != weights[2].q;
++            }
++            if (wrapping) {
++                v9x_d3d_soft_normalise_axis(&u[0], &u[1], &u[2]);
++                v9x_d3d_soft_normalise_axis(&v[0], &v[1], &v[2]);
++            }
++            for (i = 0ul; i < 3ul; ++i) {
++                out->texture.vertices[i].u = u[i];
++                out->texture.vertices[i].v = v[i];
++                out->texture.vertices[i].q = !project ? 1ul :
++                    weights[i].q >= 65536l ? 65535ul : (DWORD)weights[i].q;
++            }
++        }
++    }
++    return 1;
++}
++
++/* A Win9x callback can reenter this shared DLL. Reserve one bounded
++ * scratch list atomically and retain the original heap path on contention. */
++static WgpuTextureTriangleCommand v9x_d3d_packets[WGPU_TEXTURE_BATCH_LARGE_MAX];
++static volatile DWORD v9x_d3d_packets_busy;
++static DWORD v9x_d3d_exchange(volatile DWORD *slot, DWORD value);
++#pragma aux v9x_d3d_exchange = "xchg eax,[edx]" parm [edx] [eax] value [eax] modify exact [eax];
++
++static int v9x_d3d_soft_portable_send(const WgpuTextureTriangleCommand *packet)
++{
++    const int textured = packet->texture.pixel_bytes != 0ul;
++    return v9x_wgpu_portable_command(packet,
++        textured ? sizeof(*packet) : sizeof(packet->triangle),
++        textured ? WGPU_FLAG_TEXTURE_TRIANGLE : WGPU_FLAG_TRIANGLE);
++}
++
+ static int v9x_d3d_soft_draw(const V9X_R3D_DRAW *draw,
+                              const V9X_R3D_VERTEX *vertices,
+                              DWORD triangle_count)
+@@ -1169,8 +1403,15 @@
+     V9X_D3D_RASTER_LEVEL mips1[V9X_D3D_RASTER_MIPS_MAX];
+     int explicit_draw;
+     int wrapping;
++    DWORD mixed = 0ul;
+     int wrapping1 = 0;
+     DWORD index;
++    WgpuTextureTriangleCommand portable;
++    WgpuTextureTriangleCommand pair[2], *batch = 0;
++    HANDLE heap = 0;
++    DWORD features, pending = 0ul, batch_limit;
++    int perspective;
++    int portable_draw, batch_enabled, offscreen;
+ 
+     if (draw == 0 || vertices == 0 || v9x_hal == 0) {
+         return 0;
+@@ -1299,7 +1540,7 @@
+     } else if (draw->blend_enable != 0ul) {
+         alpha.src = draw->src_blend;
+         alpha.dst = draw->dst_blend;
+-        if (!v9x_d3d_soft_blend_advertised(alpha.src, alpha.dst)) {
++        if (!v9x_d3d_soft_blend_supported(alpha.src, alpha.dst)) {
+             if (v9x_hal != 0) {
+                 ++v9x_hal->d3d_diagnostics.blend_skipped;
+                 v9x_hal->d3d_diagnostics.blend_last_pair =
+@@ -1317,11 +1558,13 @@
+      * clamping conversion, which is the cheaper one and samples nothing. */
+     wrapping = texture_arg != 0 &&
+                texture.address == V9X_D3D_RASTER_ADDRESS_WRAP;
+-
+-    /* The alpha test and fog, for explicit draws only: Direct3D's caps on
+-     * this engine publish neither, and a D3D draw keeps meaning what it
+-     * meant. The reference is a byte on this path (the interface's). */
+-    if (explicit_draw && draw->alpha_test_enable != 0ul) {
++    if (texture_arg != 0 && (texture.address == V9X_D3D_RASTER_ADDRESS_CLAMP_U ||
++                             texture.address == V9X_D3D_RASTER_ADDRESS_CLAMP_V))
++        mixed = texture.address;
++
++    /* The portable adapter can run the same alpha test in WGPU or in the
++     * reference rasterizer. The draw interface also carries an 8-bit reference. */
++    if (draw->alpha_test_enable != 0ul && (explicit_draw || v9x_wgpu_portable_adapter())) {
+         alpha_test.compare = draw->alpha_func;
+         alpha_test.reference = (v9x_s32)(draw->alpha_ref & 0xfful);
+         alpha_test_arg = &alpha_test;
+@@ -1333,14 +1576,60 @@
+         fog_arg = &fog;
+     }
+ 
+-    for (index = 0ul; index < triangle_count; ++index) {
++    perspective = texture_arg && !draw->texture_perspective_disabled && v9x_wgpu_portable_adapter();
++    features = v9x_wgpu_portable_features();
++    offscreen = (features & WGPU_FEATURE_RESIDENT_COLOR) && draw->target.object &&
++        v9x_present_resident_allowed((const V9X_DD_SURFACE_LCL *)draw->target.object, draw->target.offset);
++    portable_draw = v9x_d3d_soft_portable(&portable, features, draw, depth_arg,
++                                          texture_arg, alpha_arg, alpha_test_arg);
++    batch_enabled = portable_draw &&
++        (triangle_count > 1ul || (offscreen && triangle_count && (depth_arg || explicit_draw) &&
++            portable.triangle.pixel_bytes == 2ul && (features & WGPU_FEATURE_RESIDENT_Z16))) &&
++        (features & (portable.texture.pixel_bytes ? WGPU_FEATURE_TEXTURE_BATCH : WGPU_FEATURE_FLAT_BATCH));
++    batch_limit = (features & WGPU_FEATURE_TEXTURE_BATCH_LARGE) ?
++                  WGPU_TEXTURE_BATCH_LARGE_MAX : WGPU_TEXTURE_BATCH_MAX;
++    if (batch_enabled) {
++        if (batch_limit > triangle_count)
++            batch_limit = triangle_count;
++        if (batch_limit == 2ul) {
++            batch = pair;
++        } else if (!v9x_d3d_exchange(&v9x_d3d_packets_busy, 1ul)) {
++            batch = v9x_d3d_packets;
++        } else {
++            heap = GetProcessHeap();
++            if (heap != 0)
++                batch = (WgpuTextureTriangleCommand *)HeapAlloc(heap, 0ul, batch_limit * sizeof(*batch));
++        }
++        batch_enabled = batch != 0;
++    }
++    index = 0ul;
++    if (batch_enabled && !mixed && !texture1_arg && !explicit_draw) {
++        while (index < triangle_count) {
++            DWORD count = triangle_count - index;
++            if (count > batch_limit) count = batch_limit;
++            if (!v9x_d3d_soft_pack_list(batch, &portable, vertices + index * 3ul, count, wrapping, perspective) ||
++                !v9x_wgpu_portable_texture_batch(batch, count * sizeof(*batch), offscreen)) {
++                /* The rejected list made no writes. Retry from its first
++                 * vertex without replaying any earlier accepted list. */
++                batch_enabled = 0;
++                break;
++            }
++            index += count;
++        }
++    }
++    for (; index < triangle_count;) {
+         V9X_D3D_RASTER_VERTEX triangle[3];
+         DWORD corner;
++        int packet_ready;
+ 
+         for (corner = 0ul; corner < 3ul; ++corner) {
+             const V9X_R3D_VERTEX *source = &vertices[index * 3ul + corner];
+ 
+-            v9x_d3d_soft_vertex(source, draw, wrapping, &triangle[corner]);
++            v9x_d3d_soft_vertex(source, draw, wrapping || mixed, &triangle[corner]);
++            if (mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_U)
++                triangle[corner].u += V9X_D3D_RASTER_MIXED_BIAS;
++            else if (mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_V)
++                triangle[corner].v += V9X_D3D_RASTER_MIXED_BIAS;
+             /* An explicit draw's fog factor is specular's alpha. */
+             if (explicit_draw) {
+                 triangle[corner].fog = (v9x_s32)(source->specular >> 24);
+@@ -1355,25 +1644,70 @@
+                                                             wrapping1);
+             }
+         }
+-        if (explicit_draw && texture_arg != 0) {
++        if ((explicit_draw || perspective) && texture_arg != 0) {
+             v9x_d3d_soft_perspective(&vertices[index * 3ul], triangle);
+         }
+         if (wrapping) {
+             v9x_d3d_soft_normalise(triangle);
+         }
++        if (mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_U)
++            v9x_d3d_soft_normalise_axis(&triangle[0].v, &triangle[1].v, &triangle[2].v);
++        else if (mixed == V9X_D3D_RASTER_ADDRESS_CLAMP_V)
++            v9x_d3d_soft_normalise_axis(&triangle[0].u, &triangle[1].u, &triangle[2].u);
+         if (wrapping1) {
+             v9x_d3d_soft_normalise_axis(&triangle[0].u1, &triangle[1].u1,
+                                         &triangle[2].u1);
+             v9x_d3d_soft_normalise_axis(&triangle[0].v1, &triangle[1].v1,
+                                         &triangle[2].v1);
+         }
+-        if (!v9x_d3d_raster_triangle2(&target, depth_arg, texture_arg,
+-                                      texture1_arg, alpha_arg,
+-                                      alpha_test_arg, fog_arg, triangle)) {
+-            return 0;
+-        }
+-    }
+-    return 1;
++        packet_ready = portable_draw && v9x_d3d_soft_portable_packet(&portable, triangle);
++        if (batch_enabled && packet_ready && (!fog_arg || offscreen)) {
++            /* Fog is only negotiated for resident batches. A declined
++             * list must retry through the full software rasterizer. */
++            if (fog_arg) {
++                portable.texture.flags |= WGPU_TEXTURE_FOG;
++                for (corner = 0ul; corner < 3ul; ++corner) {
++                    DWORD channel = (draw->fog_color >> (16ul - corner * 8ul)) & 255ul;
++                    portable.texture.vertices[corner].q = (texture_arg ? portable.texture.vertices[corner].q : 0ul) |
++                        (channel << 24) | ((DWORD)triangle[corner].fog << 16);
++                }
++            }
++            batch[pending++] = portable;
++            ++index;
++            if (pending == batch_limit || index == triangle_count) {
++                if (!v9x_wgpu_portable_texture_batch(batch, pending * sizeof(batch[0]), offscreen)) {
++                    /* A rejected list has made no writes. Retry its original
++                     * vertices through the existing single-draw fallback. */
++                    index -= pending;
++                    batch_enabled = 0;
++                }
++                pending = 0ul;
++            }
++            continue;
++        }
++        if (pending != 0ul) {
++            if (!v9x_wgpu_portable_texture_batch(batch, pending * sizeof(batch[0]), offscreen)) {
++                index -= pending;
++                pending = 0ul;
++                batch_enabled = 0;
++                continue;
++            }
++            pending = 0ul;
++        }
++        if (fog_arg || !packet_ready || !v9x_d3d_soft_portable_send(&portable)) {
++            if (!v9x_wgpu_resident_flush(DRAIN_CpuRaster) ||
++                !v9x_d3d_raster_triangle2(&target, depth_arg, texture_arg,
++                                         texture1_arg, alpha_arg,
++                                         alpha_test_arg, fog_arg, triangle))
++                break;
++        }
++        ++index;
++    }
++    if (batch == v9x_d3d_packets)
++        v9x_d3d_exchange(&v9x_d3d_packets_busy, 0ul);
++    else if (batch != 0 && batch != pair)
++        HeapFree(heap, 0ul, batch);
++    return index == triangle_count;
+ }
+ 
+ /* Passive capability half of the software draw path. Descriptor validity is
+@@ -1402,7 +1736,7 @@
+         return 1;
+     }
+     if (draw->blend_enable != 0ul &&
+-        !v9x_d3d_soft_blend_advertised(draw->src_blend, draw->dst_blend)) {
++        !v9x_d3d_soft_blend_supported(draw->src_blend, draw->dst_blend)) {
+         return 0;
+     }
+     /* D3D's execute-buffer front end may already have folded fog into the
+@@ -1411,8 +1745,9 @@
+     if (draw->fog_enable != 0ul) {
+         return 0;
+     }
+-    if (draw->alpha_test_enable != 0ul &&
+-        draw->alpha_func != V9X_R3D_CMP_ALWAYS) {
++    if (draw->alpha_test_enable != 0ul && draw->alpha_func != V9X_R3D_CMP_ALWAYS &&
++        (!v9x_wgpu_portable_adapter() || draw->alpha_func < V9X_R3D_CMP_NEVER ||
++         draw->alpha_func > V9X_R3D_CMP_ALWAYS)) {
+         return 0;
+     }
+     if (draw->texture.object != 0) {
+@@ -1422,7 +1757,9 @@
+             return 0;
+         }
+         if (draw->texture.address != V9X_R3D_ADDRESS_WRAP &&
+-            draw->texture.address != V9X_R3D_ADDRESS_CLAMP) {
++            draw->texture.address != V9X_R3D_ADDRESS_CLAMP &&
++            draw->texture.address != V9X_R3D_ADDRESS_CLAMP_U &&
++            draw->texture.address != V9X_R3D_ADDRESS_CLAMP_V) {
+             return 0;
+         }
+     }
+--- a/src/display32/ddhal_core.c
++++ b/src/display32/ddhal_core.c
+@@ -13,6 +13,7 @@
+  * shared block are valid in every process.
+  */
+ #include "ddhal_internal.h"
++#include "wgpu_triangle.h"
+ #include "d3d/d3d_dp2_ring.h"
+ #include "velocity9x/drawnote.h"
+ #include "velocity9x/trace_fold.h"
+@@ -115,6 +116,12 @@
+ 
+ void v9x_trace_enter(WORD id, DWORD detail)
+ {
++    if (id == V9X_TRACE_CREATESURFACE || id == V9X_TRACE_DESTROYSURFACE ||
++        id == V9X_TRACE_ADDATTACHEDSURFACE || id == V9X_TRACE_D3D_CTXDESTROY ||
++        id == V9X_TRACE_D3D_CTXDESTROYALL || id == V9X_TRACE_D3D_TEXTUREDESTROY ||
++        id == V9X_TRACE_D3D_TEXTURESWAP || id == V9X_TRACE_D3D_TEXTUREGETSURF ||
++        id == V9X_TRACE_D3D_SETRENDERTARGET)
++        v9x_wgpu_resident_flush(DRAIN_Resource);
+     v9x_wgpu_callback_enter(id);
+     v9x_trace_count(id, detail);
+     v9x_trace_push(id, detail);
+@@ -675,6 +682,45 @@
+  */
+ static int v9x_present_exclusive = 0;
+ static int v9x_present_gdi_flipped = 0;
++static DWORD v9x_present_cpu_locks;
++
++static int v9x_present_buffers_overlap(DWORD a, DWORD b, DWORD bytes)
++{
++    return (a < b ? b - a : a - b) < bytes;
++}
++
++int v9x_present_resident_allowed(const V9X_DD_SURFACE_LCL *surface, DWORD offset)
++{
++    DWORD pitch, span;
++    int alternate_primary = 0;
++    if (surface == 0 || surface->lpGbl == 0 || v9x_hal == 0 ||
++        v9x_present_gdi_may_draw() || v9x_present_cpu_locks ||
++        (surface->ddsCaps & (V9X_DDSCAPS_BACKBUFFER | V9X_DDSCAPS_FLIP)) == 0ul ||
++        (surface->ddsCaps & (V9X_DDSCAPS_SYSTEMMEMORY | V9X_DDSCAPS_TEXTURE)) ||
++        (DWORD)surface->lpGbl->wWidth != v9x_hal->fb.width ||
++        (DWORD)surface->lpGbl->wHeight != v9x_hal->fb.height ||
++        v9x_hal->fb.height > 1024ul || v9x_hal->fb.width > 1024ul ||
++        v9x_hal->info.vmiData.lDisplayPitch <= 0l)
++        return 0;
++    pitch = (DWORD)v9x_hal->info.vmiData.lDisplayPitch;
++    if (!v9x_hal->fb.height || pitch > v9x_hal->fb.vram_bytes / v9x_hal->fb.height)
++        return 0;
++    span = pitch * v9x_hal->fb.height;
++    if (offset == 0ul && v9x_hal->fb.bits_per_pixel == 16ul &&
++        surface->lpGbl->lPitch == (LONG)pitch &&
++        v9x_present_offset >= span && v9x_present_offset <= v9x_hal->fb.vram_bytes - span &&
++        (v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_DISJOINT_FILL) != 0ul)
++        alternate_primary = 1;
++
++    /* Offset zero belongs to the displayed primary only while it actually
++     * is the front. During an exclusive flip chain it can be an offscreen
++     * buffer; the current and still-retiring spans remain excluded. */
++    return ((offset >= span && (surface->ddsCaps & V9X_DDSCAPS_PRIMARYSURFACE) == 0ul) ||
++            alternate_primary) && v9x_surface_offset(surface) == offset &&
++        !v9x_present_buffers_overlap(offset, v9x_present_offset, span) &&
++        (v9x_flip_state == V9X_FLIP_IDLE ||
++         !v9x_present_buffers_overlap(offset, v9x_present_retiring, span));
++}
+ 
+ int v9x_present_gdi_may_draw(void)
+ {
+@@ -752,6 +798,7 @@
+     }
+     v9x_flip_state = V9X_FLIP_IDLE;
+     v9x_scanout_note_flip_done();
++    v9x_wgpu_flip_completed();
+     v9x_present_trace(V9X_PRESENT_TRACE_FLIP_DONE, 0xfffffffful,
+                       v9x_present_offset);
+ }
+@@ -772,6 +819,7 @@
+     v9x_flip_pending_polls = 0ul;
+     if (nothing_pending) {
+         v9x_flip_state = V9X_FLIP_IDLE;
++        v9x_wgpu_flip_completed();
+         return;
+     }
+     /* No retrace to wait for. The base was written, so this frame is
+@@ -1053,7 +1101,16 @@
+      * (docs\plans\d3d-core-throughput.md). Every other engine drains as
+      * before. */
+     int queued = v9x_scanout_flip_queued();
+-
++    int direct = data->lpSurfCurr != 0 &&
++        (data->lpSurfCurr->ddsCaps & V9X_DDSCAPS_PRIMARYSURFACE) != 0ul &&
++        offset != 0xfffffffful && !v9x_present_gdi_may_draw() &&
++        !v9x_present_cpu_locks && !v9x_hal->d3d_diagnostics.frame_grab_remaining &&
++        v9x_wgpu_resident_can_present(offset);
++
++    if (!direct && !v9x_wgpu_resident_flush(DRAIN_Flip)) {
++        data->ddRVal = V9X_DDERR_GENERIC;
++        return V9X_DDHAL_DRIVER_HANDLED;
++    }
+     if (offset == 0xfffffffful) {
+         data->ddRVal = V9X_DD_OK;
+         return V9X_DDHAL_DRIVER_NOTHANDLED;
+@@ -1067,7 +1124,7 @@
+         ++v9x_hal->d3d_diagnostics.flip_declined;
+         return V9X_DDHAL_DRIVER_NOTHANDLED;
+     }
+-    if (!queued && v9x_engine_status_validated() &&
++    if (!direct && !queued && v9x_engine_status_validated() &&
+         !v9x_flip_wait_idle((data->dwFlags & V9X_DDFLIP_DONOTWAIT) == 0ul)) {
+         data->ddRVal = V9X_DDERR_WASSTILLDRAWING;
+         return V9X_DDHAL_DRIVER_HANDLED;
+@@ -1085,7 +1142,7 @@
+      */
+     /* And the frame about to be shown has to be DRAWN: rendering the GPU
+      * has not finished is the one thing the flip must not present. */
+-    if (!queued &&
++    if (!direct && !queued &&
+         v9x_flip_render_drain(
+             (data->dwFlags & V9X_DDFLIP_DONOTWAIT) == 0ul) !=
+         V9X_RENDER_DRAIN_DONE) {
+@@ -1179,6 +1236,17 @@
+             data->ddRVal = V9X_DD_OK;
+             ++v9x_hal->d3d_diagnostics.flip_declined;
+             return V9X_DDHAL_DRIVER_NOTHANDLED;
++        }
++        if (direct && !v9x_wgpu_resident_present()) {
++            direct = 0;
++            if (!v9x_wgpu_resident_flush(DRAIN_PresentRejected)) {
++                data->ddRVal = V9X_DDERR_GENERIC;
++                return V9X_DDHAL_DRIVER_HANDLED;
++            }
++        }
++        if (!direct && !v9x_wgpu_release_scanout()) {
++            data->ddRVal = V9X_DDERR_GENERIC;
++            return V9X_DDHAL_DRIVER_HANDLED;
+         }
+         /* Accepted: the sequence advances here, so every draw recorded
+          * after this carries the number of the flip it follows. */
+@@ -1472,6 +1540,11 @@
+ {
+     v9x_trace_enter(V9X_TRACE_FLIPTOGDI, data->dwToGDI);
+     v9x_d3d_dp2_flush_pending();
++    if (!v9x_wgpu_resident_flush(DRAIN_Mode)) {
++        data->ddRVal = V9X_DDERR_GENERIC;
++        v9x_trace_exit(V9X_TRACE_FLIPTOGDI, data->ddRVal);
++        return V9X_DDHAL_DRIVER_HANDLED;
++    }
+     if (data->dwToGDI != 0ul) {
+         if (v9x_engine_status_validated() && !v9x_wait_idle(1)) {
+             data->ddRVal = V9X_DDERR_WASSTILLDRAWING;
+@@ -1483,6 +1556,10 @@
+          * Skipping the write is correct rather than merely safe. */
+         if (v9x_can_set_display_start()) {
+             v9x_set_display_start(0ul);
++        }
++        if (!v9x_wgpu_release_scanout()) {
++            data->ddRVal = V9X_DDERR_GENERIC;
++            return V9X_DDHAL_DRIVER_HANDLED;
+         }
+         /* GDI may draw now, until the next accepted flip. */
+         v9x_present_gdi_flipped = 1;
+@@ -1508,6 +1585,11 @@
+     }
+     v9x_trace_enter(V9X_TRACE_SETEXCLUSIVE, data->dwEnterExcl);
+     v9x_d3d_dp2_flush_pending();
++    if (!v9x_wgpu_resident_flush(DRAIN_Mode)) {
++        data->ddRVal = V9X_DDERR_GENERIC;
++        v9x_trace_exit(V9X_TRACE_SETEXCLUSIVE, data->ddRVal);
++        return V9X_DDHAL_DRIVER_HANDLED;
++    }
+     if (data->dwEnterExcl == 0ul) {
+         if (v9x_engine_status_validated() && !v9x_wait_idle(1)) {
+             data->ddRVal = V9X_DDERR_WASSTILLDRAWING;
+@@ -1518,6 +1600,10 @@
+          * reasoning as V9xHalFlipToGDISurface above. */
+         if (v9x_can_set_display_start()) {
+             v9x_set_display_start(0ul);
++        }
++        if (!v9x_wgpu_release_scanout()) {
++            data->ddRVal = V9X_DDERR_GENERIC;
++            return V9X_DDHAL_DRIVER_HANDLED;
+         }
+     }
+     /* Entering, GDI gives up the screen; leaving, it has it back. Only
+@@ -1582,6 +1668,11 @@
+ static DWORD v9x_lock_body(V9X_DDHAL_LOCKDATA *data)
+ {
+     v9x_trace_enter(V9X_TRACE_LOCK, data->dwFlags);
++    if (!v9x_wgpu_resident_flush(DRAIN_Lock)) {
++        data->ddRVal = V9X_DDERR_GENERIC;
++        v9x_trace_exit(V9X_TRACE_LOCK, data->ddRVal);
++        return V9X_DDHAL_DRIVER_HANDLED;
++    }
+     if (v9x_hal != 0) {
+         ++v9x_hal->d3d_diagnostics.lock_kind[
+             v9x_lock_kind((const V9X_DD_SURFACE_LCL *)data->lpDDSurface)];
+@@ -1607,6 +1698,7 @@
+     /* Drained: an engine that keeps the surface in its own layout makes
+      * it linear for the CPU now (d3d_internal.h, lock_surface). */
+     v9x_d3d_lock_surface((const V9X_DD_SURFACE_LCL *)data->lpDDSurface);
++    ++v9x_present_cpu_locks;
+     data->ddRVal = V9X_DD_OK;
+     v9x_trace_exit(V9X_TRACE_LOCK, data->ddRVal);
+     return V9X_DDHAL_DRIVER_NOTHANDLED;
+@@ -1620,6 +1712,8 @@
+      * read it. */
+     v9x_d3d_unlock_surface((const V9X_DD_SURFACE_LCL *)data->lpDDSurface);
+     v9x_wc_drain();
++    if (v9x_present_cpu_locks != 0ul)
++        --v9x_present_cpu_locks;
+     V9X_DP2_RING_EVENT(V9X_DP2R_UNLOCK, data != 0 ? data->lpDDSurface : 0ul, 0ul);
+     if (v9x_lock_held_started != 0ul) {
+         V9X_TIME_END(V9X_TIME_LOCK_HELD, v9x_lock_held_started);
+@@ -2121,28 +2215,36 @@
+  * each decline a shape they cannot express, so a CPU fill through the mapped
+  * aperture backstops them and the callback always succeeds.
+  */
+-static DWORD v9x_colorfill_body(V9X_DDHAL_BLTDATA *data, int *engine_used)
++static int v9x_colorfill_surface(const V9X_DDHAL_BLTDATA *data,
++                                 DWORD *bytes_per_pixel, DWORD *offset)
+ {
+     const DWORD allowed = V9X_DDBLT_COLORFILL | V9X_DDBLT_WAIT |
+                           V9X_DDBLT_DONOTWAIT | V9X_DDBLT_ASYNC;
++    if ((data->dwFlags & V9X_DDBLT_COLORFILL) == 0ul ||
++        (data->dwFlags & ~allowed) != 0ul ||
++        v9x_hal == 0 || (v9x_hal->fb.flags & V9X_DD_FB_VALID) == 0ul ||
++        !v9x_depth_is_blittable(v9x_hal->fb.bits_per_pixel)) {
++        return 0;
++    }
++    *bytes_per_pixel = v9x_hal->fb.bits_per_pixel >> 3;
++    if (!v9x_fill_rect_valid(data, *bytes_per_pixel, offset) ||
++        (DWORD)data->rDest[2] * *bytes_per_pixel >
++            (DWORD)data->lpDDDestSurface->lpGbl->lPitch) {
++        return 0;
++    }
++    return 1;
++}
++
++static DWORD v9x_colorfill_body(V9X_DDHAL_BLTDATA *data, int *engine_used)
++{
+     DWORD bytes_per_pixel;
+     DWORD offset;
+     int wait;
+     int outcome = V9X_BLT_DECLINED;
+     const V9X_ENGINE32_OPS *ops;
+ 
+-    if ((data->dwFlags & V9X_DDBLT_COLORFILL) == 0ul ||
+-        (data->dwFlags & ~allowed) != 0ul ||
+-        v9x_hal == 0 || (v9x_hal->fb.flags & V9X_DD_FB_VALID) == 0ul ||
+-        !v9x_depth_is_blittable(v9x_hal->fb.bits_per_pixel)) {
++    if (!v9x_colorfill_surface(data, &bytes_per_pixel, &offset))
+         return V9X_DDHAL_DRIVER_NOTHANDLED;
+-    }
+-    bytes_per_pixel = v9x_hal->fb.bits_per_pixel >> 3;
+-    if (!v9x_fill_rect_valid(data, bytes_per_pixel, &offset) ||
+-        (DWORD)data->rDest[2] * bytes_per_pixel >
+-            (DWORD)data->lpDDDestSurface->lpGbl->lPitch) {
+-        return V9X_DDHAL_DRIVER_NOTHANDLED;
+-    }
+     wait = (data->dwFlags &
+             (V9X_DDBLT_ASYNC | V9X_DDBLT_DONOTWAIT)) == 0ul;
+ 
+@@ -2197,20 +2299,16 @@
+  * colour fill does would refuse a legitimate depth clear on an 8- or 32-bpp
+  * desktop for a reason that has nothing to do with the surface being filled.
+  */
+-static DWORD v9x_depthfill_body(V9X_DDHAL_BLTDATA *data, int *engine_used)
++static int v9x_depthfill_surface(const V9X_DDHAL_BLTDATA *data,
++                                 DWORD *bytes_per_pixel, DWORD *offset)
+ {
+     const DWORD allowed = V9X_DDBLT_DEPTHFILL | V9X_DDBLT_WAIT |
+                           V9X_DDBLT_DONOTWAIT | V9X_DDBLT_ASYNC;
+-    DWORD bytes_per_pixel;
+-    DWORD offset;
+-    int wait;
+-    int outcome = V9X_BLT_DECLINED;
+-    const V9X_ENGINE32_OPS *ops;
+ 
+     if ((data->dwFlags & ~allowed) != 0ul ||
+         v9x_hal == 0 || (v9x_hal->fb.flags & V9X_DD_FB_VALID) == 0ul ||
+         data->lpDDDestSurface == 0) {
+-        return V9X_DDHAL_DRIVER_NOTHANDLED;
++        return 0;
+     }
+     /* The destination has to actually be a depth surface. A caller that asks
+      * for a depth fill of the primary is asking for the screen to be filled
+@@ -2218,17 +2316,30 @@
+      * garbage. */
+     if ((data->lpDDDestSurface->ddsCaps & V9X_DDSCAPS_ZBUFFER) == 0ul ||
+         (data->lpDDDestSurface->ddsCaps & V9X_DDSCAPS_SYSTEMMEMORY) != 0ul) {
++        return 0;
++    }
++    *bytes_per_pixel = v9x_d3d_depth_bytes_per_pixel(data->lpDDDestSurface);
++    if (*bytes_per_pixel == 0ul) {
++        return 0;
++    }
++    if (!v9x_fill_rect_valid(data, *bytes_per_pixel, offset) ||
++        (DWORD)data->rDest[2] * *bytes_per_pixel >
++            (DWORD)data->lpDDDestSurface->lpGbl->lPitch) {
++        return 0;
++    }
++    return 1;
++}
++
++static DWORD v9x_depthfill_body(V9X_DDHAL_BLTDATA *data, int *engine_used)
++{
++    DWORD bytes_per_pixel;
++    DWORD offset;
++    int wait;
++    int outcome = V9X_BLT_DECLINED;
++    const V9X_ENGINE32_OPS *ops;
++
++    if (!v9x_depthfill_surface(data, &bytes_per_pixel, &offset))
+         return V9X_DDHAL_DRIVER_NOTHANDLED;
+-    }
+-    bytes_per_pixel = v9x_d3d_depth_bytes_per_pixel(data->lpDDDestSurface);
+-    if (bytes_per_pixel == 0ul) {
+-        return V9X_DDHAL_DRIVER_NOTHANDLED;
+-    }
+-    if (!v9x_fill_rect_valid(data, bytes_per_pixel, &offset) ||
+-        (DWORD)data->rDest[2] * bytes_per_pixel >
+-            (DWORD)data->lpDDDestSurface->lpGbl->lPitch) {
+-        return V9X_DDHAL_DRIVER_NOTHANDLED;
+-    }
+     wait = (data->dwFlags &
+             (V9X_DDBLT_ASYNC | V9X_DDBLT_DONOTWAIT)) == 0ul;
+     /* The value on the full scale of the format, as the engine's depth
+@@ -2340,6 +2451,58 @@
+ {
+     if (data == 0) {
+         return V9X_DDHAL_DRIVER_NOTHANDLED;
++    }
++    if ((data->dwFlags & V9X_DDBLT_DEPTHFILL) && !data->lpDDSrcSurface &&
++        !v9x_present_gdi_may_draw() && !v9x_present_cpu_locks &&
++        v9x_wgpu_resident_fill_supported() && !v9x_d3d_depth_tiled()) {
++        DWORD pixel_bytes, offset;
++        if (v9x_depthfill_surface(data, &pixel_bytes, &offset) && pixel_bytes == 2ul &&
++            v9x_wgpu_disjoint_depthfill(data, offset, v9x_present_offset,
++                v9x_flip_pending() ? v9x_present_retiring : 0xfffffffful,
++                v9x_d3d_depth_fill_value(data->bltFX.dwFillColor, pixel_bytes))) {
++            v9x_wgpu_record_blt_profile(BLT_PROFILE_DEPTH_ACCEPTED);
++            data->ddRVal = V9X_DD_OK;
++            *engine_used = 1;
++            return V9X_DDHAL_DRIVER_HANDLED;
++        }
++    }
++    {
++        DWORD pixel_bytes, offset;
++        V9XBltProfile reason;
++        int resident_allowed;
++        const int wait = (data->dwFlags & (V9X_DDBLT_ASYNC | V9X_DDBLT_DONOTWAIT)) == 0ul;
++
++        if (data->lpDDSrcSurface != 0)
++            reason = BLT_PROFILE_COPY;
++        else if (!v9x_wgpu_resident_fill_supported())
++            reason = BLT_PROFILE_NO_FEATURE;
++        else if (!v9x_colorfill_surface(data, &pixel_bytes, &offset))
++            reason = data->dwFlags & V9X_DDBLT_DEPTHFILL ? BLT_PROFILE_DEPTH : BLT_PROFILE_INVALID_FILL;
++        else if (pixel_bytes != 2ul)
++            reason = BLT_PROFILE_PIXEL_FORMAT;
++        else if (!(resident_allowed = v9x_present_resident_allowed(data->lpDDDestSurface, offset)) &&
++                 (v9x_present_gdi_may_draw() || v9x_present_cpu_locks))
++            reason = BLT_PROFILE_GDI_OR_LOCKED;
++        else if (!resident_allowed &&
++                 !v9x_wgpu_disjoint_fill_allowed(data, offset, v9x_present_offset,
++                                                v9x_flip_pending() ? v9x_present_retiring : 0xfffffffful))
++            reason = BLT_PROFILE_TARGET;
++        else if (!v9x_blt_flip_guard(offset, wait))
++            reason = BLT_PROFILE_FLIP_GUARD;
++        else if (!v9x_wgpu_resident_colorfill(data, offset))
++            reason = BLT_PROFILE_DEVICE_REJECT;
++        else {
++            v9x_wgpu_record_blt_profile(BLT_PROFILE_ACCEPTED);
++            *engine_used = 1;
++            data->ddRVal = V9X_DD_OK;
++            v9x_blt_settle_on_screen(offset);
++            return V9X_DDHAL_DRIVER_HANDLED;
++        }
++        v9x_wgpu_record_blt_profile(reason);
++    }
++    if (!v9x_wgpu_resident_flush(DRAIN_Blt)) {
++        data->ddRVal = V9X_DDERR_GENERIC;
++        return V9X_DDHAL_DRIVER_HANDLED;
+     }
+     data->ddRVal = V9X_DD_OK;
+     /* Tested before the source-surface split: DDBLT_DEPTHFILL carries no
+--- a/src/display32/ddhal_internal.h
++++ b/src/display32/ddhal_internal.h
+@@ -481,12 +481,59 @@
+  * offset (returns its fence, 0 when refused), and wait for everything
+  * submitted (0 on timeout). */
+ DWORD v9x_wgpu_submit(DWORD batch, DWORD bytes, DWORD classification);
++DWORD v9x_wgpu_portable_features(void);
++int v9x_wgpu_portable_adapter(void);
++int v9x_wgpu_portable_command(const void *packet, DWORD bytes, DWORD flag);
+ int v9x_wgpu_prepare_draw(void);
+ DWORD v9x_wgpu_draw_slot(void);
+ int v9x_wgpu_queue_draw(DWORD batch, DWORD bytes, DWORD classification);
+ void v9x_wgpu_callback_enter(WORD id);
+ void v9x_wgpu_callback_exit(WORD id, DWORD result);
++void v9x_wgpu_flip_completed(void);
+ int v9x_wgpu_idle(void);
++typedef enum {
++    DRAIN_Resource,
++    DRAIN_Flip,
++    DRAIN_PresentRejected,
++    DRAIN_Mode,
++    DRAIN_Lock,
++    DRAIN_Blt,
++    DRAIN_Clear,
++    DRAIN_CpuRaster,
++    DRAIN_TargetSwitch,
++    DRAIN_TextureBatchIneligible,
++    DRAIN_TextureBatchRejected,
++    DRAIN_Flat,
++    DRAIN_Textured,
++    DRAIN_Rectangle,
++    DRAIN_Idle,
++    DRAIN_Other,
++} V9XResidentDrain;
++int v9x_wgpu_resident_flush(V9XResidentDrain why);
++int v9x_wgpu_resident_can_present(DWORD offset);
++int v9x_wgpu_resident_present(void);
++typedef enum {
++    BLT_PROFILE_DEPTH,
++    BLT_PROFILE_DEPTH_ACCEPTED,
++    BLT_PROFILE_COPY,
++    BLT_PROFILE_NO_FEATURE,
++    BLT_PROFILE_INVALID_FILL,
++    BLT_PROFILE_PIXEL_FORMAT,
++    BLT_PROFILE_GDI_OR_LOCKED,
++    BLT_PROFILE_TARGET,
++    BLT_PROFILE_FLIP_GUARD,
++    BLT_PROFILE_DEVICE_REJECT,
++    BLT_PROFILE_ACCEPTED,
++} V9XBltProfile;
++void v9x_wgpu_record_blt_profile(V9XBltProfile event);
++int v9x_wgpu_resident_fill_supported(void);
++int v9x_wgpu_disjoint_depthfill(const V9X_DDHAL_BLTDATA *data, DWORD offset,
++                                DWORD current, DWORD retiring, DWORD depth);
++int v9x_wgpu_disjoint_fill_allowed(const V9X_DDHAL_BLTDATA *data, DWORD offset, DWORD current, DWORD retiring);
++int v9x_wgpu_resident_colorfill(const V9X_DDHAL_BLTDATA *data, DWORD offset);
++int v9x_wgpu_release_scanout(void);
++int v9x_wgpu_portable_texture_batch(const void *packets, DWORD bytes, int offscreen);
++int v9x_present_resident_allowed(const V9X_DD_SURFACE_LCL *surface, DWORD offset);
+ int v9x_wgpu_present_idle(int wait);
+ /* Write back and invalidate framebuffer bytes [start, end), and widen the
+  * range the GPU has written, which eng_wgpu.c flushes once idle. */
+--- a/src/display32/engines/eng_wgpu.c
++++ b/src/display32/engines/eng_wgpu.c
+@@ -31,6 +31,8 @@
+ #include "velocity9x/wgpu_chain.h"
+ #include "velocity9x/wgpu_texture_clean.h"
+ #include "velocity9x/wgpu_access.h"
++#include "wgpu_triangle.h"
++#include "wgpu_rect.h"
+ 
+ /* Aperture reads are uncached, a fraction of a microsecond each. Enough for
+  * any batch this HAL sends; the monitor gives a stuck one three seconds
+@@ -116,6 +118,16 @@
+ {
+     return v9x_wgpu_gen8_perf;
+ }
++void v9x_wgpu_flip_completed(void)
++{
++    static DWORD completed_flips;
++    if (v9x_wgpu_ready()) {
++        volatile DWORD *out = v9x_wgpu_ap(V9X_WGPU_AP_FLIP_COMPLETE);
++        out[0] = ++completed_flips;
++        out[1] = V9X_WGPU_FLIP_COMPLETE_MAGIC;
++    }
++}
++
+ void v9x_wgpu_callback_enter(WORD id)
+ {
+     if (id >= V9X_DD_TRACE_ID_COUNT || !v9x_wgpu_ready()) return;
+@@ -162,7 +174,8 @@
+     DWORD started;
+     volatile DWORD *perf;
+ 
+-    if (v9x_hal == 0 || v9x_hal->fb.linear_base == 0ul || end <= start) {
++    if (v9x_hal == 0 || v9x_hal->fb.linear_base == 0ul || end <= start ||
++        v9x_wgpu_portable_adapter()) {
+         return;
+     }
+     if (end > v9x_hal->fb.vram_bytes) {
+@@ -241,6 +254,296 @@
+     record[2] = *v9x_wgpu_ap(V9X_WGPU_AP_SENT);
+     record[3] = extra;
+     v9x_trace_flush_fault(V9X_WGPU_FAULT_TAG, kind << 24 | (extra & 0xfffffful));
++}
++
++/* Fenix86's portable commands execute synchronously and publish coherent
++ * pixels. The legacy channel never sets the coherent rectangle bit. */
++/* A synchronous private backend exposes a fixed capability set for the
++ * lifetime of its aperture. Never cache failed probes or legacy mappings. */
++static DWORD portable_caps, portable_control, portable_ring;
++
++DWORD v9x_wgpu_portable_features(void)
++{
++    DWORD features;
++
++    if (!v9x_wgpu_ready()) {
++        portable_caps = 0ul;
++        return 0ul;
++    }
++    if (portable_caps && portable_control == v9x_hal->engine.control_linear_base &&
++        portable_ring == v9x_hal->engine.ring_linear_base)
++        return portable_caps;
++    portable_caps = 0ul;
++    features = v9x_wgpu_read32(V9X_WGPU_REG_FEATURES);
++    if ((features & 3ul) != 2ul ||
++        (v9x_wgpu_read32(V9X_WGPU_REG_STATUS) & V9X_WGPU_STATUS_READY) == 0ul)
++        return 0ul;
++    if (features & WGPU_FEATURE_SYNC_SUBMIT) {
++        portable_control = v9x_hal->engine.control_linear_base;
++        portable_ring = v9x_hal->engine.ring_linear_base;
++        portable_caps = features;
++    }
++    return features;
++}
++
++/* DriverInit receives the aperture stamp before the register mapping is
++ * refreshed. The compact aperture and zero graphics base identify that
++ * early layout. Verify the feature bit once the registers are available. */
++int v9x_wgpu_portable_adapter(void)
++{
++    if (v9x_hal == 0 || v9x_hal->engine.engine_type != V9X_DD_ENGINE_TYPE_WYSE_GEN8)
++        return 0;
++    if (v9x_wgpu_ready())
++        return (v9x_wgpu_portable_features() & WGPU_FEATURE_TRIANGLE) != 0ul;
++    return v9x_hal->engine.ring_linear_base != 0ul &&
++        v9x_hal->engine.ring_bytes == V9X_WGPU_APERTURE_MIN &&
++        v9x_hal->engine.reserve_offset == 0ul;
++}
++
++static void v9x_wgpu_copy_words(volatile DWORD *output, const void *input, DWORD count);
++#pragma aux v9x_wgpu_copy_words = "cld" "rep movsd" parm [edi] [esi] [ecx] modify exact [edi esi ecx];
++
++static WgpuColorWindow v9x_wgpu_resident;
++static int v9x_wgpu_resident_active, v9x_wgpu_resident_disabled, v9x_wgpu_direct_visible;
++
++static int v9x_wgpu_portable_submit(const void *packet, DWORD bytes, DWORD flag)
++{
++    volatile DWORD *command = v9x_wgpu_ap(V9X_WGPU_AP_SMOKE_BATCH);
++    volatile DWORD *descriptor = v9x_wgpu_ap(V9X_WGPU_AP_DESCRIPTOR);
++    volatile DWORD *sent = v9x_wgpu_ap(V9X_WGPU_AP_SENT);
++    DWORD fence = *sent + 1ul;
++
++    if (fence == 0ul) fence = 1ul;
++    if (bytes != 0ul)
++        v9x_wgpu_copy_words(command, packet, bytes / sizeof(DWORD));
++    descriptor[V9X_WGPU_DESC_BATCH] = bytes != 0ul ? V9X_WGPU_AP_SMOKE_BATCH : 0ul;
++    descriptor[V9X_WGPU_DESC_BYTES] = bytes;
++    descriptor[V9X_WGPU_DESC_FENCE] = fence;
++    descriptor[V9X_WGPU_DESC_FLAGS] = flag;
++    v9x_wc_drain();
++    if (portable_caps && portable_control == v9x_hal->engine.control_linear_base &&
++        portable_ring == v9x_hal->engine.ring_linear_base && V9X_WGPU_AP_FENCE == 0ul) {
++        v9x_wgpu_write32(WGPU_REG_SYNC_SUBMIT, V9X_WGPU_AP_DESCRIPTOR);
++        if (descriptor[V9X_WGPU_DESC_BATCH] != (WGPU_SYNC_RESULT_TAG | V9X_WGPU_SUBMIT_OK)) {
++            portable_caps = 0ul;
++            return 0;
++        }
++    } else {
++        v9x_wgpu_write32(V9X_WGPU_REG_FENCE_OFFSET, V9X_WGPU_AP_FENCE);
++        v9x_wgpu_write32(V9X_WGPU_REG_SUBMIT, V9X_WGPU_AP_DESCRIPTOR);
++        if (v9x_wgpu_read32(V9X_WGPU_REG_SUBMIT) != V9X_WGPU_SUBMIT_OK) return 0;
++    }
++    *sent = fence;
++    if (flag != WGPU_FLAG_RESIDENT_BEGIN && flag != WGPU_FLAG_BEGIN_STABLE_SAMPLERS && flag != WGPU_FLAG_RESIDENT_END &&
++        flag != WGPU_FLAG_RESIDENT_PRESENT && flag != WGPU_FLAG_RESIDENT_RELEASE &&
++        flag != WGPU_FLAG_RESIDENT_FILL && flag != WGPU_FLAG_RESIDENT_SWITCH)
++        v9x_present_note_submission();
++    return 1;
++}
++
++int v9x_wgpu_resident_can_present(DWORD offset)
++{
++    return v9x_wgpu_resident_active && !v9x_wgpu_resident_disabled &&
++        v9x_wgpu_resident.color_offset == offset &&
++        v9x_wgpu_resident.x == 0ul && v9x_wgpu_resident.y == 0ul &&
++        v9x_wgpu_resident.width == 640ul && v9x_wgpu_resident.height == 480ul &&
++        (v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_PRESENT) != 0ul;
++}
++
++int v9x_wgpu_resident_present(void)
++{
++    if (!v9x_wgpu_portable_submit(0, 0ul, WGPU_FLAG_RESIDENT_PRESENT))
++        return 0;
++    v9x_wgpu_direct_visible = 1;
++    if ((v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_DISJOINT_FILL) != 0ul) {
++        volatile DWORD *counts = v9x_wgpu_ap(0x0c00ul);
++        counts[0] = 0x32505257ul;
++        ++counts[v9x_wgpu_resident.color_offset == 0ul ? 1 : 2];
++    }
++    return 1;
++}
++
++int v9x_wgpu_release_scanout(void)
++{
++    if (!v9x_wgpu_direct_visible)
++        return 1;
++    if (!v9x_wgpu_portable_submit(0, 0ul, WGPU_FLAG_RESIDENT_RELEASE))
++        return 0;
++    v9x_wgpu_direct_visible = 0;
++    return 1;
++}
++
++static int resident_has_draws;
++static int resident_has_parked_window, parked_window_has_draws;
++static WgpuColorWindow v9x_wgpu_parked;
++
++static void record_resident_drain(V9XResidentDrain why, int ok)
++{
++    volatile DWORD *counts = v9x_wgpu_ap(0x0c40ul);
++    counts[0] = 0x314e5244ul;
++    ++counts[!ok ? 2 : (resident_has_draws ? 3u + why : 1)];
++}
++
++int v9x_wgpu_resident_flush(V9XResidentDrain why)
++{
++    if (!v9x_wgpu_resident_active)
++        return 1;
++    v9x_wgpu_resident_active = 0;
++    resident_has_parked_window = 0;
++    if (v9x_wgpu_portable_submit(0, 0ul, WGPU_FLAG_RESIDENT_END)) {
++        if ((v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_DISJOINT_FILL) != 0ul)
++            record_resident_drain(why, 1);
++        return 1;
++    }
++    if ((v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_DISJOINT_FILL) != 0ul)
++        record_resident_drain(why, 0);
++    v9x_wgpu_resident_disabled = 1;
++    return 0;
++}
++
++typedef enum {
++    SINGLE_SIZE,
++    SINGLE_FORMAT,
++    SINGLE_SURFACE,
++    SINGLE_NO_BLEND,
++    SINGLE_FEATURE,
++    SINGLE_DEPTH_REJECT,
++    SINGLE_OTHER_REJECT,
++    SINGLE_ACCEPTED,
++} V9XResidentSingle;
++
++static void record_resident_single(V9XResidentSingle result, int dirty)
++{
++    volatile DWORD *counts = v9x_wgpu_ap(0x0ca0ul);
++    counts[0] = 0x32474e53ul;
++    ++counts[1u + result + (dirty ? 8u : 0u)];
++}
++
++int v9x_wgpu_portable_command(const void *packet, DWORD bytes, DWORD flag)
++{
++    V9XResidentDrain why = DRAIN_Other;
++    if (flag == WGPU_FLAG_TRIANGLE && v9x_wgpu_resident_active && !v9x_wgpu_resident_disabled &&
++        bytes == sizeof(WgpuTriangleCommand)) {
++        const WgpuTriangleCommand *cmd = (const WgpuTriangleCommand *)packet;
++        if (cmd->pixel_bytes == 2ul && cmd->color_offset == v9x_wgpu_resident.color_offset &&
++            cmd->color_pitch == v9x_wgpu_resident.color_pitch &&
++            (v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_FLAT) &&
++            v9x_wgpu_portable_submit(packet, bytes, WGPU_FLAG_RESIDENT_FLAT)) {
++            resident_has_draws = 1;
++            return 1;
++        }
++    }
++    if (flag == WGPU_FLAG_TEXTURE_TRIANGLE && v9x_wgpu_resident_active && !v9x_wgpu_resident_disabled) {
++        const WgpuTextureTriangleCommand *texture = (const WgpuTextureTriangleCommand *)packet;
++        const WgpuTriangleCommand *cmd = &texture->triangle;
++        V9XResidentSingle result;
++        const int dirty = resident_has_draws;
++        if (bytes != sizeof(*texture))
++            result = SINGLE_SIZE;
++        else if (cmd->pixel_bytes != 2ul)
++            result = SINGLE_FORMAT;
++        else if (cmd->color_offset != v9x_wgpu_resident.color_offset ||
++                 cmd->color_pitch != v9x_wgpu_resident.color_pitch ||
++                 cmd->width != v9x_wgpu_resident.width || cmd->height != v9x_wgpu_resident.height)
++            result = SINGLE_SURFACE;
++        else if (!(texture->texture.flags & WGPU_TEXTURE_BLEND_ALPHA) &&
++                 !(v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_Z16))
++            result = SINGLE_NO_BLEND;
++        else if (!(v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_COLOR))
++            result = SINGLE_FEATURE;
++        else if (v9x_wgpu_portable_submit(packet, bytes, WGPU_FLAG_RESIDENT_DRAW)) {
++            record_resident_single(SINGLE_ACCEPTED, dirty);
++            resident_has_draws = 1;
++            return 1;
++        } else
++            result = cmd->flags & WGPU_TRIANGLE_DEPTH_TEST ? SINGLE_DEPTH_REJECT : SINGLE_OTHER_REJECT;
++        record_resident_single(result, dirty);
++    }
++    switch (flag) {
++    case WGPU_FLAG_TRIANGLE: why = DRAIN_Flat; break;
++    case WGPU_FLAG_TEXTURE_TRIANGLE: why = DRAIN_Textured; break;
++    case WGPU_FLAG_RECTANGLE: why = DRAIN_Rectangle; break;
++    }
++    return v9x_wgpu_resident_flush(why) && v9x_wgpu_portable_submit(packet, bytes, flag);
++}
++
++static int v9x_wgpu_select_resident(const WgpuColorWindow *request)
++{
++    const WgpuColorWindow window = *request;
++    volatile DWORD *counts;
++    int previous_dirty;
++
++    if (!(v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_SWITCH))
++        return 0;
++    counts = v9x_wgpu_ap(0x0d40ul);
++    counts[0] = 0x31535754ul;
++    if (!v9x_wgpu_portable_submit(&window, sizeof(window), WGPU_FLAG_RESIDENT_SWITCH)) {
++        ++counts[2];
++        return 0;
++    }
++    previous_dirty = resident_has_draws;
++    resident_has_draws = resident_has_parked_window && parked_window_has_draws;
++    parked_window_has_draws = previous_dirty;
++    resident_has_parked_window = 1;
++    v9x_wgpu_parked = v9x_wgpu_resident;
++    v9x_wgpu_resident = window;
++    ++counts[1];
++    return 1;
++}
++
++static int v9x_wgpu_switch_resident(const WgpuTriangleCommand *cmd)
++{
++    WgpuColorWindow window;
++    window.color_offset = cmd->color_offset;
++    window.color_pitch = cmd->color_pitch;
++    window.x = window.y = 0ul;
++    window.width = cmd->width;
++    window.height = cmd->height;
++    return v9x_wgpu_select_resident(&window);
++}
++
++int v9x_wgpu_portable_texture_batch(const void *packets, DWORD bytes, int offscreen)
++{
++    const WgpuTextureTriangleCommand *first = (const WgpuTextureTriangleCommand *)packets;
++    const WgpuTriangleCommand *cmd = &first->triangle;
++    V9XResidentDrain why = DRAIN_TextureBatchIneligible;
++    DWORD features = v9x_wgpu_portable_features();
++    int flat = first->texture.pixel_bytes == 0ul;
++    if (flat && !(features & WGPU_FEATURE_FLAT_BATCH))
++        return 0;
++    if (offscreen && !v9x_wgpu_resident_disabled && cmd->pixel_bytes == 2ul &&
++        (features & WGPU_FEATURE_RESIDENT_COLOR) &&
++        (flat ? (features & WGPU_FEATURE_RESIDENT_FLAT_BATCH) :
++                ((first->texture.flags & WGPU_TEXTURE_BLEND_ALPHA) ||
++                 (features & WGPU_FEATURE_RESIDENT_Z16)))) {
++        if (v9x_wgpu_resident_active &&
++            (cmd->color_offset != v9x_wgpu_resident.color_offset ||
++             cmd->color_pitch != v9x_wgpu_resident.color_pitch ||
++             cmd->width != v9x_wgpu_resident.width || cmd->height != v9x_wgpu_resident.height) &&
++            !v9x_wgpu_switch_resident(cmd) &&
++            !v9x_wgpu_resident_flush(DRAIN_TargetSwitch))
++            return 0;
++        if (!v9x_wgpu_resident_active) {
++            resident_has_draws = 0;
++            v9x_wgpu_resident.color_offset = cmd->color_offset;
++            v9x_wgpu_resident.color_pitch = cmd->color_pitch;
++            v9x_wgpu_resident.x = v9x_wgpu_resident.y = 0ul;
++            v9x_wgpu_resident.width = cmd->width;
++            v9x_wgpu_resident.height = cmd->height;
++            v9x_wgpu_resident_active = v9x_wgpu_portable_submit(&v9x_wgpu_resident,
++                sizeof(v9x_wgpu_resident), (features & WGPU_FEATURE_STABLE_SAMPLERS) ? WGPU_FLAG_BEGIN_STABLE_SAMPLERS : WGPU_FLAG_RESIDENT_BEGIN);
++        }
++        if (v9x_wgpu_resident_active) {
++            if (v9x_wgpu_portable_submit(packets, bytes,
++                    flat ? WGPU_FLAG_RESIDENT_FLAT_BATCH : WGPU_FLAG_RESIDENT_DRAW)) {
++                resident_has_draws = 1;
++                return 1;
++            }
++            why = DRAIN_TextureBatchRejected;
++        }
++    }
++    return v9x_wgpu_resident_flush(why) &&
++           v9x_wgpu_portable_submit(packets, bytes, flat ? WGPU_FLAG_FLAT_BATCH : WGPU_FLAG_TEXTURE_BATCH);
+ }
+ 
+ static int v9x_wgpu_idle_now(void)
+@@ -416,6 +719,10 @@
+         return 0;
+     }
+     if ((v9x_hal->engine.flags & V9X_DD_ENGINE_STATUS_VALIDATED) != 0ul) {
++        return 1;
++    }
++    if (v9x_wgpu_portable_features() != 0ul) {
++        v9x_hal->engine.flags |= V9X_DD_ENGINE_STATUS_VALIDATED;
+         return 1;
+     }
+     if (v9x_hal->engine.reserve_offset == 0ul ||
+@@ -490,6 +797,7 @@
+     if (!v9x_wgpu_validate()) {
+         return 0;
+     }
++    if (v9x_wgpu_portable_features() != 0ul) return v9x_wgpu_resident_flush(DRAIN_Idle);
+     if (!v9x_wgpu_flush_draws()) return 0;
+     if (!(wait && v9x_fault_injected())) {
+         if (v9x_wgpu_idle_now()) {
+@@ -519,12 +827,168 @@
+     return v9x_wgpu_wait_idle(0);
+ }
+ 
+-/* Gen8 fills colour and tiled Z with two triangles; copies retain the CPU
+- * fallback. The render engine owns cache maintenance for these fills. */
++/* The HAL has already validated the rectangle and the surface. The
++ * monitor validates the complete VRAM span independently before writing. */
++static void v9x_wgpu_build_fill(WgpuRectCommand *command, const V9X_DDHAL_BLTDATA *data,
++                                DWORD offset, DWORD bytes_per_pixel)
++{
++    command->op = WGPU_RECT_FILL;
++    command->pixel_bytes = bytes_per_pixel;
++    command->width = (DWORD)(data->rDest[2] - data->rDest[0]);
++    command->height = (DWORD)(data->rDest[3] - data->rDest[1]);
++    command->dst.offset = offset;
++    command->dst.pitch = (DWORD)data->lpDDDestSurface->lpGbl->lPitch;
++    command->dst.x = (DWORD)data->rDest[0];
++    command->dst.y = (DWORD)data->rDest[1];
++    command->color = data->bltFX.dwFillColor;
++    if (bytes_per_pixel == 2ul)
++        command->color &= 0xfffful;
++}
++
++void v9x_wgpu_record_blt_profile(V9XBltProfile event)
++{
++    volatile DWORD *counts;
++    if (!v9x_wgpu_resident_active || !resident_has_draws)
++        return;
++    counts = v9x_wgpu_ap(0x0d00ul);
++    counts[0] = 0x31544c42ul;
++    ++counts[1u + event];
++}
++
++int v9x_wgpu_resident_fill_supported(void)
++{
++    return v9x_wgpu_resident_active && !v9x_wgpu_resident_disabled &&
++        (v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_FILL) != 0ul;
++}
++
++int v9x_wgpu_disjoint_fill_allowed(const V9X_DDHAL_BLTDATA *data, DWORD offset, DWORD current, DWORD retiring)
++{
++    const WgpuColorWindow *window = &v9x_wgpu_resident;
++    const DWORD pitch = (DWORD)data->lpDDDestSurface->lpGbl->lPitch;
++    const DWORD limit = v9x_hal->fb.vram_bytes;
++    const DWORD right = (DWORD)data->rDest[2] * 2ul;
++    const DWORD last_row = (DWORD)(data->rDest[3] - 1);
++    DWORD display_span, displayed_end, first, end;
++    if ((v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_DISJOINT_FILL) == 0ul ||
++        current != window->color_offset || window->x || window->y ||
++        window->width != v9x_hal->fb.width || window->height != v9x_hal->fb.height ||
++        v9x_hal->info.vmiData.lDisplayPitch <= 0 ||
++        window->color_pitch != (DWORD)v9x_hal->info.vmiData.lDisplayPitch ||
++        current >= limit || !window->height ||
++        window->color_pitch > (limit - current) / window->height ||
++        offset >= limit || !pitch || right > pitch || right > limit - offset ||
++        last_row > (limit - offset - right) / pitch)
++        return 0;
++
++    /* Exclude all visible rows, including padding. The ordinary flip
++     * guard still protects the retiring front buffer. */
++    display_span = window->color_pitch * window->height;
++    displayed_end = current + display_span;
++    first = offset + (DWORD)data->rDest[1] * pitch + (DWORD)data->rDest[0] * 2ul;
++    end = offset + last_row * pitch + right;
++    if (retiring != 0xfffffffful && retiring != offset &&
++        (retiring >= limit || display_span > limit - retiring ||
++         (end > retiring && first < retiring + display_span)))
++        return 0;
++    return end <= current || first >= displayed_end;
++}
++
++/* Reject intersections with all color surfaces, including pitch padding.
++ * Validate the products with division before adding them to a base. */
++static int depth_fill_outside_span(DWORD first, DWORD end, DWORD base,
++                                   DWORD pitch, DWORD rows, DWORD limit)
++{
++    return base < limit && rows != 0ul && pitch != 0ul &&
++        pitch <= (limit - base) / rows &&
++        (end <= base || first >= base + pitch * rows);
++}
++
++int v9x_wgpu_disjoint_depthfill(const V9X_DDHAL_BLTDATA *data, DWORD offset,
++                                DWORD current, DWORD retiring, DWORD depth)
++{
++    DWORD pitch, right, last_row, limit, first, end, display_pitch, display_height;
++    WgpuRectCommand command = {0};
++
++    if (!v9x_wgpu_resident_fill_supported() ||
++        !(v9x_wgpu_portable_features() & WGPU_FEATURE_RESIDENT_DISJOINT_FILL) ||
++        v9x_wgpu_resident.x || v9x_wgpu_resident.y ||
++        v9x_hal->info.vmiData.lDisplayPitch <= 0l)
++        return 0;
++
++    /* Core BLT eligibility validated the depth rectangle. Bound the exact
++     * byte range again before comparing it with the three color spans. */
++    pitch = (DWORD)data->lpDDDestSurface->lpGbl->lPitch;
++    right = (DWORD)data->rDest[2] * 2ul;
++    last_row = (DWORD)data->rDest[3] - 1ul;
++    limit = v9x_hal->fb.vram_bytes;
++    if (offset >= limit || !pitch || right > pitch || right > limit - offset ||
++        last_row > (limit - offset - right) / pitch)
++        return 0;
++    first = offset + (DWORD)data->rDest[1] * pitch + (DWORD)data->rDest[0] * 2ul;
++    end = offset + last_row * pitch + right;
++    display_pitch = (DWORD)v9x_hal->info.vmiData.lDisplayPitch;
++    display_height = v9x_hal->fb.height;
++    if (!depth_fill_outside_span(first, end, v9x_wgpu_resident.color_offset,
++                                v9x_wgpu_resident.color_pitch, v9x_wgpu_resident.height, limit) ||
++        !depth_fill_outside_span(first, end, current, display_pitch, display_height, limit) ||
++        (retiring != 0xfffffffful &&
++         !depth_fill_outside_span(first, end, retiring, display_pitch, display_height, limit)))
++        return 0;
++
++    v9x_wgpu_build_fill(&command, data, offset, 2ul);
++    command.color = depth & 0xfffful;
++    return v9x_wgpu_portable_submit(&command, sizeof(command), WGPU_FLAG_RESIDENT_FILL);
++}
++
++int v9x_wgpu_resident_colorfill(const V9X_DDHAL_BLTDATA *data, DWORD offset)
++{
++    WgpuRectCommand command = {0};
++    v9x_wgpu_build_fill(&command, data, offset, 2ul);
++    /* Explicitly select a known parked surface before clearing it. The
++     * monitor still rejects aliases and ranges outside the selected window. */
++    if (resident_has_parked_window && command.dst.offset == v9x_wgpu_parked.color_offset &&
++        command.dst.pitch == v9x_wgpu_parked.color_pitch &&
++        command.dst.x >= v9x_wgpu_parked.x && command.dst.y >= v9x_wgpu_parked.y &&
++        command.width <= v9x_wgpu_parked.width && command.height <= v9x_wgpu_parked.height &&
++        command.dst.x - v9x_wgpu_parked.x <= v9x_wgpu_parked.width - command.width &&
++        command.dst.y - v9x_wgpu_parked.y <= v9x_wgpu_parked.height - command.height &&
++        !v9x_wgpu_select_resident(&v9x_wgpu_parked))
++        return 0;
++    if (!v9x_wgpu_portable_submit(&command, sizeof(command), WGPU_FLAG_RESIDENT_FILL))
++        return 0;
++    if (command.dst.offset == v9x_wgpu_resident.color_offset &&
++        command.dst.pitch == v9x_wgpu_resident.color_pitch)
++        resident_has_draws = 1;
++    return 1;
++}
++
++static int v9x_wgpu_portable_fill(const V9X_DDHAL_BLTDATA *data, DWORD offset,
++                                  DWORD bytes_per_pixel, int wait)
++{
++    WgpuRectCommand command = {0};
++
++    if (data == 0 || data->lpDDDestSurface == 0 || data->lpDDDestSurface->lpGbl == 0 ||
++        (bytes_per_pixel != 2ul && bytes_per_pixel != 4ul))
++        return V9X_BLT_DECLINED;
++    if (!v9x_wgpu_wait_idle(wait))
++        return V9X_BLT_BUSY;
++
++    v9x_wgpu_build_fill(&command, data, offset, bytes_per_pixel);
++    return v9x_wgpu_portable_command(&command, sizeof(command), WGPU_FLAG_RECTANGLE) ?
++        V9X_BLT_DONE : V9X_BLT_DECLINED;
++}
++
++/* Gen8 fills colour and tiled Z with two triangles. Portable WGPU can
++ * perform synchronous fills directly into the linear framebuffer. */
+ static int v9x_wgpu_fill(V9X_DDHAL_BLTDATA *data, DWORD offset,
+                          DWORD bytes_per_pixel, int wait)
+ {
+-    (void)offset;
++    DWORD features = v9x_wgpu_portable_features();
++    if (features != 0ul) {
++        if (features & WGPU_FEATURE_RECTANGLE)
++            return v9x_wgpu_portable_fill(data, offset, bytes_per_pixel, wait);
++        return V9X_BLT_DECLINED;
++    }
+     if (data != 0 && data->lpDDDestSurface != 0 &&
+         (data->lpDDDestSurface->ddsCaps & V9X_DDSCAPS_ZBUFFER) != 0ul) {
+         if (bytes_per_pixel != 2ul) {
+@@ -545,12 +1009,31 @@
+                          DWORD destination_offset, DWORD bytes_per_pixel,
+                          int wait)
+ {
+-    (void)data;
+-    (void)source_offset;
+-    (void)destination_offset;
+-    (void)bytes_per_pixel;
+-    (void)wait;
+-    return V9X_BLT_DECLINED;
++    WgpuRectCommand command = {0};
++
++    /* The HAL validated both surface rectangles and the SRCCOPY operation. */
++    if ((bytes_per_pixel != 2ul && bytes_per_pixel != 4ul) ||
++        !(v9x_wgpu_portable_features() & WGPU_FEATURE_RECTANGLE))
++        return V9X_BLT_DECLINED;
++    if (!v9x_wgpu_wait_idle(wait))
++        return V9X_BLT_BUSY;
++
++    command.op = WGPU_RECT_COPY;
++    command.pixel_bytes = bytes_per_pixel;
++    command.width = (DWORD)(data->rDest[2] - data->rDest[0]);
++    command.height = (DWORD)(data->rDest[3] - data->rDest[1]);
++    command.dst.offset = destination_offset;
++    command.dst.pitch = (DWORD)data->lpDDDestSurface->lpGbl->lPitch;
++    command.dst.x = (DWORD)data->rDest[0];
++    command.dst.y = (DWORD)data->rDest[1];
++    command.src.offset = source_offset;
++    command.src.pitch = (DWORD)data->lpDDSrcSurface->lpGbl->lPitch;
++    command.src.x = (DWORD)data->rSrc[0];
++    command.src.y = (DWORD)data->rSrc[1];
++
++    /* A rejected span, including aliases, reaches the overlap-safe CPU copy. */
++    return v9x_wgpu_portable_command(&command, sizeof(command), WGPU_FLAG_RECTANGLE) ?
++        V9X_BLT_DONE : V9X_BLT_DECLINED;
+ }
+ 
+ const V9X_ENGINE32_OPS v9x_engine32_wgpu = {
+--- a/src/display32/r3d/r3d.h
++++ b/src/display32/r3d/r3d.h
+@@ -115,6 +115,9 @@
+ #define V9X_R3D_ADDRESS_MIRROR 2ul
+ #define V9X_R3D_ADDRESS_CLAMP  3ul
+ #define V9X_R3D_ADDRESS_BORDER 4ul
++/* Internal two-axis modes for the portable Direct3D path. */
++#define V9X_R3D_ADDRESS_CLAMP_U 5ul
++#define V9X_R3D_ADDRESS_CLAMP_V 6ul
+ 
+ /* How the texel combines with the fragment colour: D3DTBLEND_*'s numbers.
+  * The split into a colour op and an alpha op that the plan describes comes
+@@ -256,6 +259,7 @@
+      * (V9X_R3D_ABI_WRITE_*).
+      */
+     v9x_u32 explicit_state;
++    v9x_u32 texture_perspective_disabled;
+     v9x_u32 scissor_left;
+     v9x_u32 scissor_top;
+     v9x_u32 scissor_right;
+--- a/src/display32/r3d/r3d_clip.c
++++ b/src/display32/r3d/r3d_clip.c
+@@ -51,5 +51,6 @@
+ static v9x_u32 v9x_r3d_lerp_color(v9x_u32 first, v9x_u32 second, float amount)
+ {
++    if (first == second) return first;
+     return ((v9x_u32)v9x_r3d_lerp_byte((v9x_u8)(first >> 24),
+                                        (v9x_u8)(second >> 24), amount) << 24) |
+            ((v9x_u32)v9x_r3d_lerp_byte((v9x_u8)(first >> 16),
+@@ -156,7 +157,7 @@
+         input[index] = triangle[index];
+     }
+     for (edge = 0ul; edge < 4ul && count != 0ul; ++edge) {
+-        V9X_R3D_VERTEX previous = input[count - 1ul];
++        V9X_R3D_VERTEX previous;
+         int previous_inside;
+         v9x_u32 output_count = 0ul;
+         /*
+@@ -173,6 +174,16 @@
+         float boundary = (edge == 0ul || edge == 2ul) ? 0.0f :
+             (edge == 1ul ? width : height);
+-
++
++        /* Leave an already-inside polygon in its current buffer. Test
++         * each remaining plane on the actual interpolated vertices. */
++        for (index = 0ul; index < count; ++index) {
++            float axis = edge < 2ul ? input[index].sx : input[index].sy;
++            if (!((edge & 1ul) ? axis <= boundary : axis >= boundary))
++                break;
++        }
++        if (index == count)
++            continue;
++        previous = input[count - 1ul];
+         if (edge < 2ul) {
+             previous_inside = edge == 0ul ? previous.sx >= boundary
+                                           : previous.sx <= boundary;
+--- a/src/glide/glide_surface.c
++++ b/src/glide/glide_surface.c
+@@ -17,6 +17,5 @@
+  * what every engine's Direct3D Z buffer takes. */
+ #define V9X_GLIDE_DEPTH_BITS 16ul
+ #define V9X_GLIDE_DISPLAY_BITS 16ul
+-#define V9X_GLIDE_EXTRA_BUFFERS 1ul
+-
++
+ static const char v9x_glide_window_class[] = "Velocity9xGlide";
+@@ -232,20 +231,11 @@
+     desc.dwFlags = DDSD_CAPS | DDSD_BACKBUFFERCOUNT;
+     desc.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE | DDSCAPS_FLIP |
+                           DDSCAPS_COMPLEX | DDSCAPS_3DDEVICE;
+-    /*
+-     * One buffer more than the game asked for. With two, the back buffer
+-     * after a flip is the one still on screen until the retrace latches
+-     * the flip, and drawing into it at once showed as flicker on the
+-     * netbook - the panel showing the frame under construction, as Final
+-     * Reality's open issue describes
+-     * (docs\issues\2026-09-18-final-reality-flicker-is-the-buffer-under-construction.md).
+-     * Finishing the engine and waiting a retrace after every flip cured it
+-     * at a fifth of the frame time (Michael watching, 2026-10-09). With
+-     * three, the buffer drawn next is neither shown nor waiting to be.
+-     * GrBuffer_t keeps its meaning: FRONT is what is shown, BACK is drawn.
+-     */
+-    desc.dwBackBufferCount = (color_buffers > 1ul ? color_buffers - 1ul : 1ul) +
+-                             V9X_GLIDE_EXTRA_BUFFERS;
++    /* Preserve the application's page rotation. Adding an unrequested
++     * third page alternates partial updates with uninitialized contents.
++     * The HAL tracks the retiring surface and device_wait_flip guards
++     * its first reuse, including direct framebuffer locks. */
++    desc.dwBackBufferCount = color_buffers > 1ul ? color_buffers - 1ul : 1ul;
+     hr = IDirectDraw_CreateSurface(v9x_glide_ddraw, &desc, &v9x_glide_primary, 0);
+     if (hr != DD_OK) {
+         v9x_glide_log3("device: flip chain of %lu hr=%08lX", desc.dwBackBufferCount,
+--- a/src/glide/glide_core.c
++++ b/src/glide/glide_core.c
+@@ -150,8 +150,13 @@
+  * whether the time is the game's, the DLL's or the engine's. Every
+  * machine the DLL has run on has a TSC (Atom N280, Pentium III).
+  */
++/* Reading the timestamp counter per triangle forces VM exits on classic VT-x. */
++#if defined(FENIX86_GLIDE_PROFILE) && FENIX86_GLIDE_PROFILE
+ static DWORD v9x_glide_rdtsc_low(void);
+ #pragma aux v9x_glide_rdtsc_low = 0x0f 0x31 value [eax] modify exact [eax edx];
++#else
++#define v9x_glide_rdtsc_low() 0ul
++#endif
+-
++
+ #define V9X_GLIDE_PROF_FRAME   0u   /* swap to swap: everything */
+ #define V9X_GLIDE_PROF_ENTRY   1u   /* inside grDrawTriangle and grDrawLine */
+--- a/src/glide3/glide3_dll.c
++++ b/src/glide3/glide3_dll.c
+@@ -44,8 +44,13 @@
+ #include "glide3_exports_gen.h"
+-
++
+ static const char v9x_glide3_build_id[] = "V9XGLD3 build=" V9X_BUILD_ID;
++/* Reading the timestamp counter per triangle forces VM exits on classic VT-x. */
++#if defined(FENIX86_GLIDE_PROFILE) && FENIX86_GLIDE_PROFILE
+ static DWORD v9x_glide3_rdtsc_low(void);
+ #pragma aux v9x_glide3_rdtsc_low = 0x0f 0x31 value [eax] modify exact [eax edx];
++#else
++#define v9x_glide3_rdtsc_low() 0ul
++#endif
+ static v9x_u32 v9x_glide3_primitive_cycles[2];
+ static v9x_u32 v9x_glide3_primitive_calls;
+ static v9x_u32 v9x_glide3_profile_tick;

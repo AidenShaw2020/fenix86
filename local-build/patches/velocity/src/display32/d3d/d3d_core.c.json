@@ -1,0 +1,95 @@
+[
+ [
+  1,
+  552
+ ],
+ "    case V9X_D3D_SELECT_GEN8:\n        return &v9x_d3d_engine_gen8;\n",
+ [
+  553,
+  1188
+ ],
+ "    /* WGPU's diagnostic VGA read traps to the host on every batch. */\n    if (v9x_hal->engine.engine_type != V9X_DD_ENGINE_TYPE_WYSE_GEN8) {\n        ++v9x_hal->d3d_diagnostics.vblank_samples;\n        if (v9x_in_vblank()) {\n            ++v9x_hal->d3d_diagnostics.vblank_in_blank;\n",
+ [
+  1174,
+  1175
+ ],
+ [
+  1193,
+  9112
+ ],
+ "/* Unused callback slots hold inclusive private render phase timings. They\n * use the existing WB counters and Flip publication, without per-draw I/O. */\n#define V9X_R3D_PROFILE_ENTRY 25u\n#define V9X_R3D_PROFILE_BODY 26u\n#define V9X_R3D_PROFILE_ACCEPTS 27u\n#define V9X_R3D_PROFILE_LIST 28u\n",
+ [
+  9112,
+  9112
+ ],
+ "static DWORD v9x_r3d_draw_body_impl(const V9X_R3D_ABI_DRAW *request,\n",
+ [
+  9114,
+  9163
+ ],
+ "    v9x_wgpu_callback_enter(V9X_R3D_PROFILE_ACCEPTS);\n    result = ops->accepts != 0 && ops->accepts(&draw);\n    v9x_wgpu_callback_exit(V9X_R3D_PROFILE_ACCEPTS, result);\n    if (!result) {\n",
+ [
+  9165,
+  9210
+ ],
+ "    v9x_wgpu_callback_enter(V9X_R3D_PROFILE_LIST);\n    result = v9x_r3d_draw_list(&list,\n                 (const V9X_R3D_VERTEX *)request->vertices,\n                 request->triangle_count);\n    v9x_wgpu_callback_exit(V9X_R3D_PROFILE_LIST, result);\n    if (result) {\n",
+ [
+  9213,
+  9222
+ ],
+ [
+  9113,
+  9115
+ ],
+ [
+  9120,
+  9121
+ ],
+ "    v9x_wgpu_callback_enter(V9X_R3D_PROFILE_BODY);\n    result = v9x_r3d_draw_body_impl(request, outcome);\n    v9x_wgpu_callback_exit(V9X_R3D_PROFILE_BODY, result);\n",
+ [
+  10101,
+  10103
+ ],
+ [
+  10076,
+  10076
+ ],
+ [
+  9224,
+  9849
+ ],
+ "    } else if (ops == &v9x_d3d_engine_gen8) {\n        out->engine = V9X_R3D_ABI_ENGINE_GEN8;\n        name = \"Velocity9x Intel Gen8\";\n",
+ [
+  9850,
+  9986
+ ],
+ "    } else if (ops == &v9x_d3d_engine_gen8) {\n        /* Gen8 samples the same video-memory texture formats as its D3D\n         * path. Without these limits the front ends retain CPU levels,\n         * which d3d_hsw_map.c refuses before the Gen8 draw can sample them.\n         * Keep the existing power-of-two contract and backend limits. */\n",
+ [
+  9984,
+  10103
+ ],
+ "static v9x_u32 V9X_R3D_CALL v9x_r3d_entry_draw_impl(const V9X_R3D_ABI_DRAW *draw,\n",
+ [
+  10105,
+  10155
+ ],
+ "/* Wrapping the unchanged entry balances profiling on every early return. */\n",
+ [
+  10104,
+  10106
+ ],
+ "    v9x_u32 result;\n",
+ [
+  10110,
+  10110
+ ],
+ "    v9x_wgpu_callback_enter(V9X_R3D_PROFILE_ENTRY);\n    result = v9x_r3d_entry_draw_impl(draw, outcome);\n    v9x_wgpu_callback_exit(V9X_R3D_PROFILE_ENTRY, result);\n",
+ [
+  10101,
+  10103
+ ],
+ [
+  10156,
+  10268
+ ]
+]

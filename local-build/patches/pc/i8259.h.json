@@ -1,0 +1,3 @@
+[
+ "#ifndef I8259_H\r\n#define I8259_H\r\n#include <stdbool.h>\n#include <stdint.h>\r\n\r\ntypedef struct PicState2 PicState2;\r\nPicState2 *i8259_init(void (*raise_fn)(void *, PicState2 *), void *obj);\r\nint i8259_read_irq(PicState2 *s);\r\nuint32_t i8259_ioport_read(PicState2 *s, uint32_t addr1);\r\nvoid i8259_ioport_write(PicState2 *s, uint32_t addr, uint32_t val);\r\nint i8259_read_irq(PicState2 *s);\r\nvoid i8259_set_irq(PicState2 *s, int irq, int level);\r\nuint32_t i8259_debug_master(PicState2 *s);\n#if defined(FENIX86_BUILD)\nbool i8259_irq_pending(const PicState2 *s);\n#endif\r\n\r\n#endif /* I8259_H */\r\n"
+]

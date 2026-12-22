@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  15
+ ],
+ "unsigned ps2_linux_to_set1(unsigned keycode);\n",
+ [
+  16,
+  17
+ ],
+ "void ps2_mouse_report(PS2MouseState *s);\n",
+ [
+  18,
+  37
+ ]
+]

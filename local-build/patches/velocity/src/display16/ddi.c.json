@@ -1,0 +1,15 @@
+[
+ [
+  1,
+  715
+ ],
+ "#ifdef V9X_WGPU_ROUTE\n                             v9x_dd_d3d_state_text()[0] == 'h'\n                             ? v9x_d3d_request_text(V9X_D3D_REQUEST_HARDWARE) :\n",
+ [
+  886,
+  886
+ ],
+ [
+  716,
+  1971
+ ]
+]

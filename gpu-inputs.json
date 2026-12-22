@@ -1,0 +1,5365 @@
+{
+  "upstream_repo": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git",
+  "licenses": {
+    "LICENSES/LICENSE.i915": {
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/LICENSES/LICENSE.i915",
+      "bytes": 2080,
+      "sha256": "8542aeabf2761935122d693561e16766ce1bcc2b0d003204f9040b7d6d929f2e"
+    },
+    "LICENSES/LICENSE.xe": {
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/LICENSES/LICENSE.xe",
+      "bytes": 2041,
+      "sha256": "26b3c946f1f378ff25bb3bb7c365d108a2bc0bf08619e5e08bc0e4f9aaa6ee1e"
+    },
+    "LICENSES/LICENSE.amdgpu": {
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/LICENSES/LICENSE.amdgpu",
+      "bytes": 2938,
+      "sha256": "572872598565dc3513470de971a32bf9db301f47afeef3636345eadae33b2eee"
+    },
+    "LICENSES/LICENCE.nvidia": {
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/LICENSES/LICENCE.nvidia",
+      "bytes": 6212,
+      "sha256": "bc5225a57f49c5249dcf238e4ae6437811677a2a8a7f579c3d839e058653ee44"
+    },
+    "LICENSES/LICENSE.radeon": {
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/LICENSE.radeon",
+      "bytes": 2943,
+      "sha256": "fc6223d4bfe9f2f9e2eddc44b9fe5721d0caf49f01cb08d602906add686d8c6f"
+    }
+  },
+  "files": [
+    {
+      "path": "i915/tgl_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/i915/tgl_guc_70.bin",
+      "license": "LICENSE.i915",
+      "vendor": "intel",
+      "archs": [
+        "Xe-LP"
+      ],
+      "kind": "intel-guc",
+      "bytes": 335424,
+      "sha256": "f5ccc49bb2e67c2d89dfe8b4f582f6cd253a15d6dc0381cfde3256d497480d90",
+      "chips": [
+        "INTEL_TGL"
+      ]
+    },
+    {
+      "path": "i915/dg2_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/i915/dg2_guc_70.bin",
+      "license": "LICENSE.i915",
+      "vendor": "intel",
+      "archs": [
+        "Xe-HPG/LPG"
+      ],
+      "kind": "intel-guc",
+      "bytes": 381760,
+      "sha256": "0a99363f9a2b3f8fb840ff8db227b9306b83da505d1faf24d50fa4868c9dd20d",
+      "chips": [
+        "INTEL_DG2"
+      ]
+    },
+    {
+      "path": "xe/bmg_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/xe/bmg_guc_70.bin",
+      "license": "LICENSE.xe",
+      "vendor": "intel",
+      "archs": [
+        "Xe2"
+      ],
+      "kind": "intel-guc",
+      "bytes": 394048,
+      "sha256": "dcb24691903fb670b867bf8fb4f4048dabef2021afd95296bfa80ba27c9a3f8c",
+      "chips": [
+        "INTEL_BMG"
+      ]
+    },
+    {
+      "path": "xe/ptl_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/xe/ptl_guc_70.bin",
+      "license": "LICENSE.xe",
+      "vendor": "intel",
+      "archs": [
+        "Xe3"
+      ],
+      "kind": "intel-guc",
+      "bytes": 369472,
+      "sha256": "b16050e2e2cab6de907f4bbfbb3b96481786e429486a77b7c38d9d54fab2d6af",
+      "chips": [
+        "INTEL_PTL"
+      ]
+    },
+    {
+      "path": "amdgpu/tahiti_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/tahiti_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 1"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "aabdb871219fe135cb125c4e38adababdd27a02519324f5534abc00f46b24b5b",
+      "chips": [
+        "AMD_TAHITI",
+        "AMD_PITCAIRN"
+      ]
+    },
+    {
+      "path": "amdgpu/tahiti_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/tahiti_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 1"
+      ],
+      "kind": "amd-me",
+      "bytes": 8832,
+      "sha256": "87617358bb876187786c422c3456fef1d072e6532382ecace0847259045131cb",
+      "chips": [
+        "AMD_TAHITI",
+        "AMD_PITCAIRN",
+        "AMD_OLAND",
+        "AMD_HAINAN"
+      ]
+    },
+    {
+      "path": "amdgpu/tahiti_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/tahiti_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 1"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8832,
+      "sha256": "04027c3a7c875aaf581ca438ae5ff93ec90002e0e057dc107e7b47048331ee3c",
+      "chips": [
+        "AMD_TAHITI",
+        "AMD_PITCAIRN",
+        "AMD_VERDE",
+        "AMD_OLAND",
+        "AMD_HAINAN"
+      ]
+    },
+    {
+      "path": "amdgpu/bonaire_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/bonaire_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "829c5148945eb3a46e1f9a5aa64f813f0ace11b1a82f90993c6a3f3ee458f7ca",
+      "chips": [
+        "AMD_BONAIRE"
+      ]
+    },
+    {
+      "path": "amdgpu/bonaire_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/bonaire_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "kind": "amd-me",
+      "bytes": 8832,
+      "sha256": "206aafa0549bdb4f47c6dc53ec040056ea109ba9e8a8c472c9e8a4d2a2cfe959",
+      "chips": [
+        "AMD_BONAIRE"
+      ]
+    },
+    {
+      "path": "amdgpu/bonaire_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/bonaire_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8832,
+      "sha256": "d776b5e6867d2c9588fe64aa34045f5bbf699c3275acbce1fcd4fa7c3fcaf6c2",
+      "chips": [
+        "AMD_BONAIRE"
+      ]
+    },
+    {
+      "path": "amdgpu/bonaire_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/bonaire_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 4456,
+      "sha256": "638602157d38a25e584e81710c9c3a36731c52599d92e010b77dd53890dc662a",
+      "chips": [
+        "AMD_BONAIRE",
+        "AMD_HAWAII",
+        "AMD_KABINI",
+        "AMD_KAVERI",
+        "AMD_MULLINS"
+      ]
+    },
+    {
+      "path": "amdgpu/tonga_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/tonga_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17044,
+      "sha256": "d8735c931a26ded131afc998d4288c012687e1f266b8e8fd010dfe18b5cc9e92",
+      "chips": [
+        "AMD_TONGA"
+      ]
+    },
+    {
+      "path": "amdgpu/tonga_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/tonga_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "kind": "amd-me",
+      "bytes": 17044,
+      "sha256": "c350d80cd2ce91f90606ef64e241c70e630056d964a602897cbd1c33758090b7",
+      "chips": [
+        "AMD_TONGA"
+      ]
+    },
+    {
+      "path": "amdgpu/tonga_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/tonga_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8852,
+      "sha256": "b4af0f8d8d3600f4b91b3e7e3021f7fa77eb539bbf6346d4e07d0b47311f6bf7",
+      "chips": [
+        "AMD_TONGA"
+      ]
+    },
+    {
+      "path": "amdgpu/tonga_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/tonga_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 10644,
+      "sha256": "6f5c9c79bdfd263dc95e83cdccc6ff0e262b7d0f08ef02cff8e8f43aa0f0384d",
+      "chips": [
+        "AMD_TONGA"
+      ]
+    },
+    {
+      "path": "amdgpu/vega10_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega10_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 21632,
+      "sha256": "bf8bf9e34e5b15b6d2378315b291d7f8227ec7c610004e72a5fc19724f0b1499",
+      "chips": [
+        "AMD_VEGA10"
+      ]
+    },
+    {
+      "path": "amdgpu/vega10_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega10_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "kind": "amd-me",
+      "bytes": 17536,
+      "sha256": "fdfc713030594d008dd861c1014a6fe87d02aeea24a37d016295de920f2cde6c",
+      "chips": [
+        "AMD_VEGA10"
+      ]
+    },
+    {
+      "path": "amdgpu/vega10_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega10_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "kind": "amd-ce",
+      "bytes": 9344,
+      "sha256": "6bb4c122368678975fa1108c44e7e6e643311fb332165bbde2743c76f888baea",
+      "chips": [
+        "AMD_VEGA10"
+      ]
+    },
+    {
+      "path": "amdgpu/vega10_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega10_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 17408,
+      "sha256": "c5e748cfbba6a655295d500880f11df435c8d4cb8db8f077a98579beadd4a13b",
+      "chips": [
+        "AMD_VEGA10"
+      ]
+    },
+    {
+      "path": "amdgpu/navi10_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi10_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "6245765e4dfd86bff9ae99abdf1829f1d68e64ff71ea4c34d23c6f197f14aba4",
+      "chips": [
+        "AMD_NAVI10"
+      ]
+    },
+    {
+      "path": "amdgpu/navi10_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi10_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "44bbf5fa1d0fc04a1b5ebc5159b8139a93c8a5026ffa5801c3ce17ab0a51fd42",
+      "chips": [
+        "AMD_NAVI10"
+      ]
+    },
+    {
+      "path": "amdgpu/navi10_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi10_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "f29dc48a371fc27a41a9c29afbbe4668c5655a73d917c3ff833c2dbbe546fd3a",
+      "chips": [
+        "AMD_NAVI10"
+      ]
+    },
+    {
+      "path": "amdgpu/navi10_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi10_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 33792,
+      "sha256": "1f06e4691b730191ba9e22647c6c4bec231dbe5ca0e1bfcacf35fb7b790119f0",
+      "chips": [
+        "AMD_NAVI10"
+      ]
+    },
+    {
+      "path": "amdgpu/sienna_cichlid_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/sienna_cichlid_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "fa904ab1609ab090d90edc0d11132fc9821a05800466b04a193c62d5a5c2d5ae",
+      "chips": [
+        "AMD_SIENNA_CICHLID"
+      ]
+    },
+    {
+      "path": "amdgpu/sienna_cichlid_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/sienna_cichlid_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "fbdf0e27e1c232e5b0a69f52efd5692a1803ec2a0d77201ea678dc8bc6407116",
+      "chips": [
+        "AMD_SIENNA_CICHLID"
+      ]
+    },
+    {
+      "path": "amdgpu/sienna_cichlid_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/sienna_cichlid_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "156769265ed26c8cb14902a13e14871732245daeffb793bdf394c1bd3de76f00",
+      "chips": [
+        "AMD_SIENNA_CICHLID"
+      ]
+    },
+    {
+      "path": "amdgpu/sienna_cichlid_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/sienna_cichlid_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 34048,
+      "sha256": "1aad9d95e1205d4a0c8da01670aa9fc6f77010ac04a321d8c644f581ada6c7ce",
+      "chips": [
+        "AMD_SIENNA_CICHLID"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_0_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_0_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 232096,
+      "sha256": "d57b34a2bd45c1c944834df16655612f5b3e34f59649cab138cc3095891f61b3",
+      "chips": [
+        "AMD_GC_11_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_0_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_0_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-me",
+      "bytes": 315120,
+      "sha256": "f274dc44529d749b1a9fa06276b8f32a2968a16ae801896bd11c53b234cc8e1b",
+      "chips": [
+        "AMD_GC_11_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_0_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_0_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-mes",
+      "bytes": 260624,
+      "sha256": "d29eaf0b99af83785f9d8cfe3ce791f0fb1ea426b2f5f0a756a50d3edb06c957",
+      "chips": [
+        "AMD_GC_11_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/psp_13_0_0_sos.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/psp_13_0_0_sos.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-psp-sos",
+      "bytes": 272400,
+      "sha256": "4a51299f6d0a15bbba9694419f7891e6accc01dbd2dd67c06add7bfd75a45ac6",
+      "chips": [
+        "AMD_GC_11_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_12_0_0_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_0_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 159616,
+      "sha256": "cb6eb3ce40c79b0ada234b70ed038983627af78287afd7e5e26123dbcf7e79f8",
+      "chips": [
+        "AMD_GC_12_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_12_0_0_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_0_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-me",
+      "bytes": 267568,
+      "sha256": "c288e326b9a5ccccac377455db3c25ace047a42a8e9e5a2239b5554dd2a9a9e7",
+      "chips": [
+        "AMD_GC_12_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_12_0_0_mes.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_0_mes.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-mes",
+      "bytes": 636048,
+      "sha256": "f8d4abff1de7c7c4be111aba44769e69cdae1819ab34800eb27ae25edd1847db",
+      "chips": [
+        "AMD_GC_12_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/psp_14_0_2_sos.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/psp_14_0_2_sos.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-psp-sos",
+      "bytes": 421216,
+      "sha256": "7b538448b57d4f9dd06b2eea90d4f86a16e65e3027cdecee8db71c2c5f1fa243",
+      "chips": [
+        "AMD_GC_12_0_0"
+      ]
+    },
+    {
+      "path": "nvidia/gm200/gr/fecs_bl.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gm200/gr/fecs_bl.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Maxwell",
+        "Pascal"
+      ],
+      "kind": "nv-fecs-bl",
+      "bytes": 576,
+      "sha256": "58a14906a9ad69a141ea417481a9464928aa0e56cff98a35753d712a91029ac7",
+      "chips": [
+        "NV_GM200",
+        "NV_GM206",
+        "NV_GP100",
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106"
+      ]
+    },
+    {
+      "path": "nvidia/gm200/gr/fecs_inst.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gm200/gr/fecs_inst.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Maxwell"
+      ],
+      "kind": "nv-fecs-inst",
+      "bytes": 16271,
+      "sha256": "674bdbcf56f011820838ff334688fb8a027aef6ca18371ac382d205491954ef8",
+      "chips": [
+        "NV_GM200",
+        "NV_GM206"
+      ]
+    },
+    {
+      "path": "nvidia/gm200/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gm200/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Maxwell"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 1968,
+      "sha256": "f0119aa688bff0a64334e34d015bea9ddd3a5a5cabd6877c9596ef74dd15d777",
+      "chips": [
+        "NV_GM200"
+      ]
+    },
+    {
+      "path": "nvidia/gm200/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gm200/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Maxwell"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 76,
+      "sha256": "fbb04dc17a67cfaee440130105fcabd3983e3f8562e8064155577f36d22c325b",
+      "chips": [
+        "NV_GM200"
+      ]
+    },
+    {
+      "path": "nvidia/gp100/gr/fecs_inst.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp100/gr/fecs_inst.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "kind": "nv-fecs-inst",
+      "bytes": 20955,
+      "sha256": "811c6d723111e4338b126741113ad4e86173b26a00697d06885b08acdc1cd84b",
+      "chips": [
+        "NV_GP100"
+      ]
+    },
+    {
+      "path": "nvidia/gp100/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp100/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 2028,
+      "sha256": "3e01234a632f258c75f49587c3eab2897d1f5bce58b1b8c336b753868e8ab930",
+      "chips": [
+        "NV_GP100"
+      ]
+    },
+    {
+      "path": "nvidia/gp100/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp100/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 76,
+      "sha256": "842d623c9a62992652e911d45402f489033a4b67ccf08caab5adeffed6e022ac",
+      "chips": [
+        "NV_GP100"
+      ]
+    },
+    {
+      "path": "nvidia/gv100/gr/fecs_bl.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gv100/gr/fecs_bl.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Volta"
+      ],
+      "kind": "nv-fecs-bl",
+      "bytes": 576,
+      "sha256": "4f073068949007e5e65a64c25ac60e1a60910fbb2e33c02cd4f4ce7379ac5825",
+      "chips": [
+        "NV_GV100"
+      ]
+    },
+    {
+      "path": "nvidia/gv100/gr/fecs_inst.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gv100/gr/fecs_inst.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Volta"
+      ],
+      "kind": "nv-fecs-inst",
+      "bytes": 25632,
+      "sha256": "00db0996214aa8f54450e4052af32c98b4c0fe29c0c6c4983d234025ddc1dab5",
+      "chips": [
+        "NV_GV100"
+      ]
+    },
+    {
+      "path": "nvidia/gv100/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gv100/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Volta"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 4788,
+      "sha256": "8912bf456eb0ca5e3026ab900003fe45a0795eaea29e7f26216dfc0ae1747431",
+      "chips": [
+        "NV_GV100"
+      ]
+    },
+    {
+      "path": "nvidia/gv100/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gv100/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Volta"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 192,
+      "sha256": "8b636da582662995aa5ed3b8f530299a8aca801934657c85e6a031fb8fd1eab1",
+      "chips": [
+        "NV_GV100"
+      ]
+    },
+    {
+      "path": "nvidia/ga102/gsp/booter_load-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/ga102/gsp/booter_load-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Ampere"
+      ],
+      "kind": "nv-booter-load",
+      "bytes": 61304,
+      "sha256": "4497e3eff7e95c774b8a569d17b27c08c9650158d10b229d2be81cdcad9a085b",
+      "chips": [
+        "NV_GA10X"
+      ]
+    },
+    {
+      "path": "nvidia/ga102/gsp/bootloader-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/ga102/gsp/bootloader-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Ampere"
+      ],
+      "kind": "nv-bootloader",
+      "bytes": 24684,
+      "sha256": "82428f532240727e95bb3083fbaaba9b2cc7b937314323f2d546ce7245f27fad",
+      "chips": [
+        "NV_GA10X"
+      ]
+    },
+    {
+      "path": "nvidia/ad102/gsp/booter_load-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/ad102/gsp/booter_load-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Ada"
+      ],
+      "kind": "nv-booter-load",
+      "bytes": 57720,
+      "sha256": "8b293e19b637c5e22c87a2428d1c71bb13e0904e8a88ac6b3c6c1f2679c6e37a",
+      "chips": [
+        "NV_AD10X"
+      ]
+    },
+    {
+      "path": "nvidia/ad102/gsp/bootloader-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/ad102/gsp/bootloader-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Ada"
+      ],
+      "kind": "nv-bootloader",
+      "bytes": 36972,
+      "sha256": "65ab2e6b6e0fca95365c4deac79a34582abcfeb15b6ae234138f22e7183118a8",
+      "chips": [
+        "NV_AD10X"
+      ]
+    },
+    {
+      "path": "nvidia/gb202/gsp/fmc-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gb202/gsp/fmc-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Blackwell"
+      ],
+      "kind": "nv-booter-load",
+      "bytes": 199820,
+      "sha256": "cb59a35c1d4bd1274d7267fd10243c29f843ff41c851b9cbd59f5af2ddd7fece",
+      "chips": [
+        "NV_GB20X"
+      ]
+    },
+    {
+      "path": "nvidia/gb202/gsp/bootloader-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gb202/gsp/bootloader-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Blackwell"
+      ],
+      "kind": "nv-bootloader",
+      "bytes": 200812,
+      "sha256": "d40b48e431d1707dc77af3605db358ed7a32ebfc2830eb74de2eddb4d3025071",
+      "chips": [
+        "NV_GB20X"
+      ]
+    },
+    {
+      "path": "nvidia/ga102/gsp/gsp-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/ga102/gsp/gsp-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Ampere",
+        "Ada",
+        "Blackwell"
+      ],
+      "kind": "nv-gsp",
+      "bytes": 63571696,
+      "sha256": "a8c3ebeed280323aedb51c061f321e73379cce7a9ae643a33dd03915df027f7f"
+    },
+    {
+      "path": "i915/adlp_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/i915/adlp_guc_70.bin",
+      "license": "LICENSE.i915",
+      "vendor": "intel",
+      "archs": [
+        "Xe-LP"
+      ],
+      "chips": [
+        "INTEL_ADLP"
+      ],
+      "kind": "intel-guc",
+      "bytes": 347904,
+      "sha256": "b8adfe80fd075b6a0d5073023eddc7528a1b6756b78f9b615dadde2a476075f7"
+    },
+    {
+      "path": "i915/dg1_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/i915/dg1_guc_70.bin",
+      "license": "LICENSE.i915",
+      "vendor": "intel",
+      "archs": [
+        "Xe-LP"
+      ],
+      "chips": [
+        "INTEL_DG1"
+      ],
+      "kind": "intel-guc",
+      "bytes": 321536,
+      "sha256": "207a58b3a60d1445daaab78e4cf794b71e8bed92e5093aac90f3aab52e530864"
+    },
+    {
+      "path": "i915/mtl_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/i915/mtl_guc_70.bin",
+      "license": "LICENSE.i915",
+      "vendor": "intel",
+      "archs": [
+        "Xe-HPG/LPG"
+      ],
+      "chips": [
+        "INTEL_MTL"
+      ],
+      "kind": "intel-guc",
+      "bytes": 320320,
+      "sha256": "87bbc6be7d19699635607e09161e9dddcfb1b33748be56d96e9764f3f28e1ba0"
+    },
+    {
+      "path": "xe/lnl_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/xe/lnl_guc_70.bin",
+      "license": "LICENSE.xe",
+      "vendor": "intel",
+      "archs": [
+        "Xe2"
+      ],
+      "chips": [
+        "INTEL_LNL"
+      ],
+      "kind": "intel-guc",
+      "bytes": 353088,
+      "sha256": "083d41e38469175306cf000a3cce1ac718a08d7b90e3e9cce28416bbb58f5799"
+    },
+    {
+      "path": "amdgpu/verde_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/verde_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 1"
+      ],
+      "chips": [
+        "AMD_VERDE"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "a76ae8ae9e7c32118247a23fdc53086f1c91026dca87b732d39893b33873158e"
+    },
+    {
+      "path": "amdgpu/verde_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/verde_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 1"
+      ],
+      "chips": [
+        "AMD_VERDE"
+      ],
+      "kind": "amd-me",
+      "bytes": 8832,
+      "sha256": "7bcda47e186e575668e51a6fd02c086ad122f7d79e69f3b57a109b11fb11e073"
+    },
+    {
+      "path": "amdgpu/oland_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/oland_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 1"
+      ],
+      "chips": [
+        "AMD_OLAND"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "1beadbc0b81464c8a85b9e2d981fb83f03ec11c365034332a978b94a6785148f"
+    },
+    {
+      "path": "amdgpu/hainan_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/hainan_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 1"
+      ],
+      "chips": [
+        "AMD_HAINAN"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "5bbb13eb48f3c87751e607958cd286ce2c9758c461cbe63a28e2f4e498a10789"
+    },
+    {
+      "path": "amdgpu/hawaii_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/hawaii_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "chips": [
+        "AMD_HAWAII"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "d0194b0a8856b57c8464bb09214fe8f66ea28ba8d979359b30efb50579d62447"
+    },
+    {
+      "path": "amdgpu/hawaii_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/hawaii_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "chips": [
+        "AMD_HAWAII"
+      ],
+      "kind": "amd-me",
+      "bytes": 8832,
+      "sha256": "fef325182b041b97fd9b1cb92b0d8556b6d399a83fc74f1d1114b4e3f590eb8d"
+    },
+    {
+      "path": "amdgpu/hawaii_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/hawaii_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "chips": [
+        "AMD_HAWAII"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8832,
+      "sha256": "173ff0d1633fa0e0a22e0b7e92780b4ec9bb0a72346f0c0ccd8ffe899078763a"
+    },
+    {
+      "path": "amdgpu/kabini_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/kabini_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "chips": [
+        "AMD_KABINI",
+        "AMD_MULLINS"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "11e6b126b1528374ee5d763edbf13b4966a35169e9ac8028f735e617cbf4211f"
+    },
+    {
+      "path": "amdgpu/kabini_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/kabini_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "chips": [
+        "AMD_KABINI",
+        "AMD_KAVERI",
+        "AMD_MULLINS"
+      ],
+      "kind": "amd-me",
+      "bytes": 8832,
+      "sha256": "bf462933ee4a6412b20c41f5bdf9ce1240c31ee691b3206348d00a6d024189d2"
+    },
+    {
+      "path": "amdgpu/kabini_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/kabini_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "chips": [
+        "AMD_KABINI",
+        "AMD_KAVERI",
+        "AMD_MULLINS"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8832,
+      "sha256": "938d3f602ce9029ac6188bda2eea036c3b68572a50ff407374e6e43b0865f374"
+    },
+    {
+      "path": "amdgpu/kaveri_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/kaveri_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 2"
+      ],
+      "chips": [
+        "AMD_KAVERI"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 8832,
+      "sha256": "ec115b371676408ba4eaadb63381b066469ab85a11f1b96eb29782334c702017"
+    },
+    {
+      "path": "amdgpu/fiji_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/fiji_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_FIJI"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17044,
+      "sha256": "91bda514a4d0d846d48321aa4d3c92ff1049fe53cbf3e007686553a29a9018de"
+    },
+    {
+      "path": "amdgpu/fiji_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/fiji_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_FIJI"
+      ],
+      "kind": "amd-me",
+      "bytes": 17044,
+      "sha256": "953747f5b93bd743bb75747b950be3e4ccbe481ac1f7110a58d399ac840f158a"
+    },
+    {
+      "path": "amdgpu/fiji_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/fiji_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_FIJI"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8852,
+      "sha256": "615693b2736f13c4ef3cd9220efe4d55df3c5d82fe128d3f1b34a45edba65fbd"
+    },
+    {
+      "path": "amdgpu/fiji_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/fiji_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_FIJI"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 10644,
+      "sha256": "b5cf6b3a3b7e6839a68a92ac8651d53d0ae41e1caee28c68155b2d7865f1cf4c"
+    },
+    {
+      "path": "amdgpu/topaz_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/topaz_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_TOPAZ"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17024,
+      "sha256": "d46247c24064b78443974799e934d01c880818c362788886e734ebca271b4fd3"
+    },
+    {
+      "path": "amdgpu/topaz_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/topaz_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_TOPAZ"
+      ],
+      "kind": "amd-me",
+      "bytes": 17024,
+      "sha256": "420ef37021ee1ffb3e4e410c4b6f537ff39895e13775e5ca1171e1bdf9dcf236"
+    },
+    {
+      "path": "amdgpu/topaz_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/topaz_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_TOPAZ"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8832,
+      "sha256": "39b60959b08623bb085735174360a5f870c55f30bf52f19c89f7f7ccedab348d"
+    },
+    {
+      "path": "amdgpu/topaz_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/topaz_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_TOPAZ"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 8576,
+      "sha256": "1480cfdd6ce7c28ece8c56f0b393f451276dcd1e341d9849e7eb5a5fc1b396e6"
+    },
+    {
+      "path": "amdgpu/carrizo_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/carrizo_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_CARRIZO"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17024,
+      "sha256": "1b49b4f0bc61c12901e4d5d09fa63c4a7b27a8474ce6424da99e80f581e9783a"
+    },
+    {
+      "path": "amdgpu/carrizo_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/carrizo_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_CARRIZO"
+      ],
+      "kind": "amd-me",
+      "bytes": 17024,
+      "sha256": "adb926ea4fc46a329d198ea690d8d5e98eb55d7511985561047566b6f80d7a9e"
+    },
+    {
+      "path": "amdgpu/carrizo_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/carrizo_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_CARRIZO"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8832,
+      "sha256": "332db9aa5d5cd3c20c464036713d68fc7ed0a4d57fad0db5f8c0843c10398e99"
+    },
+    {
+      "path": "amdgpu/carrizo_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/carrizo_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_CARRIZO"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 10624,
+      "sha256": "c8d3eadacddbaf54557690610dcedefb0445eadd3b6e8dbd3cb67602e90110ac"
+    },
+    {
+      "path": "amdgpu/stoney_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/stoney_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_STONEY"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17024,
+      "sha256": "0812c914e5daad0d65ae04651dbe6448004ca726dd18e478bfc45f354b46e8fc"
+    },
+    {
+      "path": "amdgpu/stoney_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/stoney_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_STONEY"
+      ],
+      "kind": "amd-me",
+      "bytes": 17024,
+      "sha256": "ad9ff687fe0bf670620ff6317382583bb2240ce65a866c02edb24a8697e47493"
+    },
+    {
+      "path": "amdgpu/stoney_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/stoney_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_STONEY"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8832,
+      "sha256": "fc3938a445fd744aab16523db079781afe0d064dcb416569a2c243fc256550ca"
+    },
+    {
+      "path": "amdgpu/stoney_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/stoney_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "GCN 3"
+      ],
+      "chips": [
+        "AMD_STONEY"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 10624,
+      "sha256": "c23d03726ffdfb1fe253cfbfe36ab82ce5e69bede0d6c4157de71edb967a5fbb"
+    },
+    {
+      "path": "amdgpu/polaris11_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/polaris11_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_POLARIS11"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17044,
+      "sha256": "ad2ca7d837f09f94491056af88e2d03de55d773a0f86fac238ebb9e13a0a88f8"
+    },
+    {
+      "path": "amdgpu/polaris11_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/polaris11_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_POLARIS11"
+      ],
+      "kind": "amd-me",
+      "bytes": 17044,
+      "sha256": "784ecf696e9a59b0baec4f010631c32f6bb0971a7965705660ca9244e728992b"
+    },
+    {
+      "path": "amdgpu/polaris12_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/polaris12_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_POLARIS12"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17044,
+      "sha256": "93506a0a72a45b6bb48dd06149a6eebf96d36991f32dc4ed67d3682cda920e22"
+    },
+    {
+      "path": "amdgpu/polaris12_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/polaris12_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_POLARIS12"
+      ],
+      "kind": "amd-me",
+      "bytes": 17044,
+      "sha256": "d18fd8dda14e0e6527d119866cf74aab143c6d70f6ad0906d6f3b391d79525ce"
+    },
+    {
+      "path": "amdgpu/polaris12_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/polaris12_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_POLARIS12"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8852,
+      "sha256": "5f051f19c5749ecd5daa94d9f542a25cd693274af6e394da048b1a0469bac87e"
+    },
+    {
+      "path": "amdgpu/vegam_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vegam_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_VEGAM"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 17044,
+      "sha256": "3c088e0cf4dadfe067c525a63337387659e1d81d8a5896ba6b8cbc5b36762950"
+    },
+    {
+      "path": "amdgpu/vegam_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vegam_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_VEGAM"
+      ],
+      "kind": "amd-me",
+      "bytes": 17044,
+      "sha256": "c63ac86b770df364dc23c50ed6360a4823ad0e37120df12e4fb74bf574e3b536"
+    },
+    {
+      "path": "amdgpu/vegam_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vegam_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_VEGAM"
+      ],
+      "kind": "amd-ce",
+      "bytes": 8852,
+      "sha256": "c0d4acb3f1bd1def58cee933103069ce2b6b6d9b6a63591bd811b51a05ac0d67"
+    },
+    {
+      "path": "amdgpu/vegam_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vegam_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Polaris"
+      ],
+      "chips": [
+        "AMD_VEGAM"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 12692,
+      "sha256": "9d964f4896b6713a1e41b8eca5ef665598290e4cc801d58fb2257845b7112040"
+    },
+    {
+      "path": "amdgpu/vega12_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega12_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA12"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 21632,
+      "sha256": "0af775b72758e07fbcc498241326d7475c4932ccff3eec7d1a90901c41b14221"
+    },
+    {
+      "path": "amdgpu/vega12_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega12_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA12"
+      ],
+      "kind": "amd-me",
+      "bytes": 17536,
+      "sha256": "d95737a20998d429f893b15d80de62aa114fe6825aae60a00afca2838bdf09a6"
+    },
+    {
+      "path": "amdgpu/vega12_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega12_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA12"
+      ],
+      "kind": "amd-ce",
+      "bytes": 9344,
+      "sha256": "ce02ea459f3e4c7767ed0c57df05c254210e923a38f205a2ea55dd26dad3f6c3"
+    },
+    {
+      "path": "amdgpu/vega12_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega12_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA12"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 17408,
+      "sha256": "d87f1befbfe685dec382a4a426171969306252971466c7dca695aaeb70d99c68"
+    },
+    {
+      "path": "amdgpu/vega20_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega20_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA20"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 21632,
+      "sha256": "37bfd1994b757ff3cef7edb81d0ab969831f689d0cfcf3e9f2f63d7bf148f197"
+    },
+    {
+      "path": "amdgpu/vega20_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega20_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA20"
+      ],
+      "kind": "amd-me",
+      "bytes": 17536,
+      "sha256": "a5889a7bb174437d11125565132de58e00a5ddf0b84104df96ed3930e5fd1c3c"
+    },
+    {
+      "path": "amdgpu/vega20_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega20_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA20"
+      ],
+      "kind": "amd-ce",
+      "bytes": 9344,
+      "sha256": "aa168fc7d3d99c323fd445674eb0227bb5fa0072d95e3e95e9e16e3b3ba55c0f"
+    },
+    {
+      "path": "amdgpu/vega20_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vega20_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_VEGA20"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 17408,
+      "sha256": "1457d02c5c7bc0d69b7aa456867cd99d73789441b34ff2c6c982a87d9d600875"
+    },
+    {
+      "path": "amdgpu/raven_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/raven_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RAVEN"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 21632,
+      "sha256": "7e05268b13337c3aa1701126f9052f7fdd7dd7d9bb3166c2cee2abd85b9dc183"
+    },
+    {
+      "path": "amdgpu/raven_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/raven_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RAVEN"
+      ],
+      "kind": "amd-me",
+      "bytes": 17536,
+      "sha256": "2e955e860ccbacbf2163c467da53410b186cebfc1cf30c41b3e6db5a76017a51"
+    },
+    {
+      "path": "amdgpu/raven_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/raven_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RAVEN"
+      ],
+      "kind": "amd-ce",
+      "bytes": 9344,
+      "sha256": "7770a26a59c84048f109765410d64dbfdefc313a448a400b92fabcee3f4eff7a"
+    },
+    {
+      "path": "amdgpu/raven_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/raven_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RAVEN"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 17408,
+      "sha256": "c7f19468456f1054fb7858f9bce82ce7245c455fe7e049f9e9397989d104372d"
+    },
+    {
+      "path": "amdgpu/renoir_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/renoir_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RENOIR"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 21632,
+      "sha256": "6551ea996a298fb9dd2072cdaa140187ee8e0b9f220bbd691fbe23c094a87539"
+    },
+    {
+      "path": "amdgpu/renoir_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/renoir_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RENOIR"
+      ],
+      "kind": "amd-me",
+      "bytes": 17536,
+      "sha256": "f066821b6703dd3bbc203db7440978e274cd985da2f6b42980ddc41a7ebb0233"
+    },
+    {
+      "path": "amdgpu/renoir_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/renoir_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RENOIR"
+      ],
+      "kind": "amd-ce",
+      "bytes": 9344,
+      "sha256": "d98bbdfb47fc6134622ebc1f69ae0494dd3c1a5119a0b63d22f0c01bfe60b78e"
+    },
+    {
+      "path": "amdgpu/renoir_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/renoir_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "Vega"
+      ],
+      "chips": [
+        "AMD_RENOIR"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 17408,
+      "sha256": "cba8658ea950a99115ca46ee88c9622240632a0ca1731abbcd18b6d9be9e09de"
+    },
+    {
+      "path": "amdgpu/navi14_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi14_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI14"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "2da97a1c3677a2d2f30b277be14ea702b9100fc884d2181c1978ff7e186e911c"
+    },
+    {
+      "path": "amdgpu/navi14_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi14_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI14"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "bc1288d34084ebca95bd27b882421776c2d0481ec0597733903507a884db55de"
+    },
+    {
+      "path": "amdgpu/navi14_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi14_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI14"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "4d239c4e8b3e90088955ece6ca80d6e840503f151f9d987c172a76025029fd5f"
+    },
+    {
+      "path": "amdgpu/navi14_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi14_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI14"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 33792,
+      "sha256": "b86560000000a8cb7b1cd0f9f7211d204b547d2849212c7f051b63cba9f177ab"
+    },
+    {
+      "path": "amdgpu/navy_flounder_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navy_flounder_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_NAVY_FLOUNDER"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "549cb69a1e270bdb0355271f47b4e3f466fca6c64dd300ba3d4ae4dbb9036108"
+    },
+    {
+      "path": "amdgpu/navy_flounder_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navy_flounder_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_NAVY_FLOUNDER"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "73c895203323ae1630b2b59688c6df2829499fd18543c3d2f3bfd94c861d4dd3"
+    },
+    {
+      "path": "amdgpu/navy_flounder_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navy_flounder_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_NAVY_FLOUNDER"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "6d62d58b9996135852e33610108906ba3c4f69026f20cfa4f455f0d50af23fca"
+    },
+    {
+      "path": "amdgpu/navy_flounder_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navy_flounder_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_NAVY_FLOUNDER"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 34048,
+      "sha256": "232a6016e81e62559411de2fcd8532587da3474dd7b480fd8fc09e0db93f6b5d"
+    },
+    {
+      "path": "amdgpu/dimgrey_cavefish_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/dimgrey_cavefish_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_DIMGREY_CAVEFISH"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "94a9a434c100209aa0b9d4ff5b023e91943d14a3d73e652b7ae0309d8a6ea8b9"
+    },
+    {
+      "path": "amdgpu/dimgrey_cavefish_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/dimgrey_cavefish_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_DIMGREY_CAVEFISH"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "2a7987abc4e5b358588e3db667096fd8021a0b6e75d79a4b953695561e6361b3"
+    },
+    {
+      "path": "amdgpu/dimgrey_cavefish_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/dimgrey_cavefish_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_DIMGREY_CAVEFISH"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "5ca83eb729c449d14a474c1bd5d29cdd3ba331f678a2013c4abf3b56a7b2bccb"
+    },
+    {
+      "path": "amdgpu/dimgrey_cavefish_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/dimgrey_cavefish_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_DIMGREY_CAVEFISH"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 34048,
+      "sha256": "7f645b4aaed29dab5db54f5dd6ced67e16bffa0e877769f88b4040a8dbe93f9c"
+    },
+    {
+      "path": "amdgpu/beige_goby_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/beige_goby_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_BEIGE_GOBY"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "3b655d0dea35ccbd1352414e64bc933f7ff4f84eda40b382681863fa35c20a85"
+    },
+    {
+      "path": "amdgpu/beige_goby_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/beige_goby_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_BEIGE_GOBY"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "a133027a81b728409ffcd38ca1d37b87c40f24d1d336697ff80b04ff36b6287c"
+    },
+    {
+      "path": "amdgpu/beige_goby_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/beige_goby_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_BEIGE_GOBY"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "13aecf0a22dbc3071ade01355b27a4f90a0f46fc699064ab63e08392e65bbeab"
+    },
+    {
+      "path": "amdgpu/beige_goby_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/beige_goby_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_BEIGE_GOBY"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 34048,
+      "sha256": "61c4352b22f28f493ced87d1725fc2c3f985fb3889ae8da13da91bc507683f60"
+    },
+    {
+      "path": "amdgpu/gc_11_0_2_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_2_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_2"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 107968,
+      "sha256": "7fb5ae619395caafda0697310cce04a07e8583035dd517c660d43e45cdbe0dc2"
+    },
+    {
+      "path": "amdgpu/gc_11_0_2_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_2_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_2"
+      ],
+      "kind": "amd-me",
+      "bytes": 198624,
+      "sha256": "86b48ea19b01a7b5529da3eb1d65f5848b39159f1313c05cddd18feb73dd9651"
+    },
+    {
+      "path": "amdgpu/gc_11_0_2_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_2_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_2"
+      ],
+      "kind": "amd-mes",
+      "bytes": 202112,
+      "sha256": "ba078ce093244ac5e086d5968e912cb70676212f3557b164691f62660047d4bb"
+    },
+    {
+      "path": "amdgpu/psp_13_0_7_sos.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/psp_13_0_7_sos.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_2"
+      ],
+      "kind": "amd-psp-sos",
+      "bytes": 248496,
+      "sha256": "94db505fa6482f258c33a0a8d412050f6d843ab4ada368252e988f82f8a26fa8"
+    },
+    {
+      "path": "amdgpu/gc_11_0_3_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_3_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_3"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 107968,
+      "sha256": "981818a6f611afd24f4f48dacd4ba6ba589f9f97bf36ac64300130ec97052b39"
+    },
+    {
+      "path": "amdgpu/gc_11_0_3_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_3_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_3"
+      ],
+      "kind": "amd-me",
+      "bytes": 198624,
+      "sha256": "bd6082c77e46e3a486971fe89387e58176a4bfeb305947178decbbd66d4ceacc"
+    },
+    {
+      "path": "amdgpu/gc_11_0_3_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_3_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_3"
+      ],
+      "kind": "amd-mes",
+      "bytes": 202176,
+      "sha256": "ea46b434b2662dbd4ba84cc4e5c63cec1571b7516b929080e87a113a04e207d7"
+    },
+    {
+      "path": "amdgpu/psp_13_0_10_sos.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/psp_13_0_10_sos.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_3"
+      ],
+      "kind": "amd-psp-sos",
+      "bytes": 360352,
+      "sha256": "0bcaaad9cd8578d3841ae69155a6bd4fc3ceae8f4fb5a6ba4f576e7ace94d1d9"
+    },
+    {
+      "path": "amdgpu/gc_12_0_1_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_1_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "chips": [
+        "AMD_GC_12_0_1"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 159616,
+      "sha256": "490bcd26a62e389b3f58acf5c087d324d2324b3188797ff6a36b7a6cdf1ca9ff"
+    },
+    {
+      "path": "amdgpu/gc_12_0_1_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_1_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "chips": [
+        "AMD_GC_12_0_1"
+      ],
+      "kind": "amd-me",
+      "bytes": 267600,
+      "sha256": "fd5eb0f205a3bb7ec41f42e83a54bdc69151706b02bbee073fa775b8270e4bec"
+    },
+    {
+      "path": "amdgpu/gc_12_0_1_mes.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_1_mes.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "chips": [
+        "AMD_GC_12_0_1"
+      ],
+      "kind": "amd-mes",
+      "bytes": 643536,
+      "sha256": "306c99718564ff613813b0c15a8e0dd1797488fac01de60702fac0d079c1731d"
+    },
+    {
+      "path": "amdgpu/psp_14_0_3_sos.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/psp_14_0_3_sos.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "chips": [
+        "AMD_GC_12_0_1"
+      ],
+      "kind": "amd-psp-sos",
+      "bytes": 435632,
+      "sha256": "28469a0857c813c54a0492423cdf0b0caf757428400036377e19c47e5af62478"
+    },
+    {
+      "path": "nvidia/tu116/gsp/booter_load-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/tu116/gsp/booter_load-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Turing"
+      ],
+      "chips": [
+        "NV_TU11X"
+      ],
+      "kind": "nv-booter-load",
+      "bytes": 59016,
+      "sha256": "9bd01804b4b91d92904e7735b025e07a3c935bc6fb92e3833e85c297546025b9"
+    },
+    {
+      "path": "nvidia/ga100/gsp/booter_load-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/ga100/gsp/booter_load-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Ampere"
+      ],
+      "chips": [
+        "NV_GA100"
+      ],
+      "kind": "nv-booter-load",
+      "bytes": 60664,
+      "sha256": "46bafe32b2d1f59713fc8369b5e59e7267d7da4413ad6486aef69d50daa764cd"
+    },
+    {
+      "path": "nvidia/ga100/gsp/bootloader-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/ga100/gsp/bootloader-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Ampere"
+      ],
+      "chips": [
+        "NV_GA100"
+      ],
+      "kind": "nv-bootloader",
+      "bytes": 4196,
+      "sha256": "e7670009c98791b8030953ab1d22ecdbf3e073744d928fa15f6267de4eceaad3"
+    },
+    {
+      "path": "xe/nvl_guc_70.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/xe/nvl_guc_70.bin",
+      "license": "LICENSE.xe",
+      "vendor": "intel",
+      "archs": [
+        "Xe3"
+      ],
+      "chips": [
+        "INTEL_NVL"
+      ],
+      "kind": "intel-guc",
+      "bytes": 377664,
+      "sha256": "dd709f1804a67c55e5b72aac510d37dc8989dd93bdb196face3e6b00626d5177"
+    },
+    {
+      "path": "nvidia/gm206/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gm206/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM206"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 1968,
+      "sha256": "47d32161bd243261be59a7ebbe184681f6d0f7d43b62fba60559d90dc83c4061"
+    },
+    {
+      "path": "nvidia/gm206/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gm206/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM206"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 76,
+      "sha256": "2845a954e261632b1b1593263e7ce44ed3bd3404dbe12a6043dec8930135c28f"
+    },
+    {
+      "path": "nvidia/gp102/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp102/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 2256,
+      "sha256": "041dfad51dc4964b99a1aa90b9ed1526195fbc66b969b5b6ad9b86b9cb3952c2"
+    },
+    {
+      "path": "nvidia/gp102/gr/fecs_inst.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp102/gr/fecs_inst.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP106"
+      ],
+      "kind": "nv-fecs-inst",
+      "bytes": 20927,
+      "sha256": "5112f12dbfdc5eb9fb5b00b443039e0d40c2be4d2a9fba2ccb2706c0000f947f"
+    },
+    {
+      "path": "nvidia/gp102/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp102/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 192,
+      "sha256": "05bcaff805826200be9a1f80a96387918132d0a26068689318af80bd24c502a9"
+    },
+    {
+      "path": "nvidia/gp104/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp104/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP104"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 2576,
+      "sha256": "5dc0528718dcff24a292fb4a92bd1d73967eeb11e2e838852853496ede46dea0"
+    },
+    {
+      "path": "nvidia/gp104/gr/fecs_inst.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp104/gr/fecs_inst.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP104"
+      ],
+      "kind": "nv-fecs-inst",
+      "bytes": 22760,
+      "sha256": "d4f0706e226fd447899fa05bdc94a6ed3f71c67e3ebdb881f47ecd0c7d294e63"
+    },
+    {
+      "path": "nvidia/gp104/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp104/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP104"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 192,
+      "sha256": "9a47560b4a60c6c203fed3e4dbbf5db5da481400ee13b94c921ff9f703609b9f"
+    },
+    {
+      "path": "nvidia/gp106/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp106/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP106"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 2256,
+      "sha256": "49288ac6c6e48f2e329d7c92a99cfcb259ab479f45744feb21b55e78c75a54a9"
+    },
+    {
+      "path": "nvidia/gp106/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp106/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP106"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 192,
+      "sha256": "1bcf5680d39eac6f0b641867836729c39f560de6d209c260583e6b080a75d996"
+    },
+    {
+      "path": "nvidia/gp107/gr/fecs_bl.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp107/gr/fecs_bl.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-fecs-bl",
+      "bytes": 576,
+      "sha256": "e683be6f7b2012f4e5e6f4995086a5f0ef5bc4fd687f24dcedc5df7070f3a43d"
+    },
+    {
+      "path": "nvidia/gp107/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp107/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 2756,
+      "sha256": "e61962ec88d1cc0c38f2397c6a5e8f3521d9299472e586700011fe621ee85999"
+    },
+    {
+      "path": "nvidia/gp107/gr/fecs_inst.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp107/gr/fecs_inst.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-fecs-inst",
+      "bytes": 22879,
+      "sha256": "e68760571d3da8734485e819d79202f7ead21797ee8b4b67eb579aab1489f02a"
+    },
+    {
+      "path": "nvidia/gp107/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp107/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 192,
+      "sha256": "6682d9eb17e81108484dc84c73f1e765ea7d8607ca3a96834ec1682f8e014856"
+    },
+    {
+      "path": "nvidia/gp108/gr/fecs_bl.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp108/gr/fecs_bl.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "kind": "nv-fecs-bl",
+      "bytes": 576,
+      "sha256": "e683be6f7b2012f4e5e6f4995086a5f0ef5bc4fd687f24dcedc5df7070f3a43d"
+    },
+    {
+      "path": "nvidia/gp108/gr/fecs_data.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp108/gr/fecs_data.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "kind": "nv-fecs-data",
+      "bytes": 2248,
+      "sha256": "a6655aadb7c6b4bcc55dc26221587634433ea2c87f332d95096bae40492e0130"
+    },
+    {
+      "path": "nvidia/gp108/gr/fecs_inst.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp108/gr/fecs_inst.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "kind": "nv-fecs-inst",
+      "bytes": 21161,
+      "sha256": "52516f129a4e646cc5be8ae9998add9e83c7232555f8566007980b63792405e7"
+    },
+    {
+      "path": "nvidia/gp108/gr/fecs_sig.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp108/gr/fecs_sig.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "kind": "nv-fecs-sig",
+      "bytes": 192,
+      "sha256": "d020cc1812c2c3fe4495c47cdac62db658aa596a1cd5a898a8e17a8c86982eca"
+    },
+    {
+      "path": "nvidia/gb100/gsp/fmc-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gb100/gsp/fmc-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Blackwell"
+      ],
+      "chips": [
+        "NV_GB10X"
+      ],
+      "kind": "nv-booter-load",
+      "bytes": 198028,
+      "sha256": "bc7497c2d8116cceec2fe5638081d60b8f9c0e3dceb0b57dc93950c84909ce21"
+    },
+    {
+      "path": "nvidia/gb100/gsp/bootloader-570.144.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gb100/gsp/bootloader-570.144.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Blackwell"
+      ],
+      "chips": [
+        "NV_GB10X"
+      ],
+      "kind": "nv-bootloader",
+      "bytes": 200812,
+      "sha256": "daebc2235c9756f2418c2116815a4bb94fc330506f5af60d883e4a740d397062"
+    },
+    {
+      "path": "amdgpu/navi12_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi12_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI12"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "8f977d40665aa1d4fed9f74b0a44f07555a008f125c4e5e6527a10ee51c5d555"
+    },
+    {
+      "path": "amdgpu/navi12_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi12_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI12"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "b03aa30b4dda3173d1bec0cfa30bcc3ad759ea1c19b5d80ee54b2edbc571f4eb"
+    },
+    {
+      "path": "amdgpu/navi12_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi12_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI12"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "629cb46be3d7a41047436489a0ff1fb278301d972063edefb8ad6bf1aa23dea4"
+    },
+    {
+      "path": "amdgpu/navi12_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/navi12_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 1"
+      ],
+      "chips": [
+        "AMD_NAVI12"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 33792,
+      "sha256": "d2b0c674c777912e8581f9275b3555f4fafda09dd957bd5ddaedc438f6ce6a33"
+    },
+    {
+      "path": "amdgpu/vangogh_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vangogh_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_VANGOGH"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "425359a89c32fa4b9ae7ce487f23a76e51c9003882185c30d7b167bbeefdc6ba"
+    },
+    {
+      "path": "amdgpu/vangogh_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vangogh_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_VANGOGH"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "922444d873abfe592af8f3ea0faa61a053ce94269ad3dd19dbd72cb5a96eceeb"
+    },
+    {
+      "path": "amdgpu/vangogh_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vangogh_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_VANGOGH"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "de39ff5c1f45a4a3d2b7e0760a2ff64a593e5f3e03e82600c62e18bc72f48e01"
+    },
+    {
+      "path": "amdgpu/vangogh_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/vangogh_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_VANGOGH"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 135424,
+      "sha256": "7e81b24cb357e3373bf0d7b94bff53c8b0225fd87d07d6940d98241d9ec572fd"
+    },
+    {
+      "path": "amdgpu/yellow_carp_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/yellow_carp_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_YELLOW_CARP"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "b817f15a37ae080d5037a159732d60be24dda0bed74b6a3ba609d7c38f4d29a7"
+    },
+    {
+      "path": "amdgpu/yellow_carp_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/yellow_carp_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_YELLOW_CARP"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "e2eeb8958a08231813943dabffd0e18ab65e7c0338a36155b9e6584ce55df31f"
+    },
+    {
+      "path": "amdgpu/yellow_carp_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/yellow_carp_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_YELLOW_CARP"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "bd1fd7a357d7c9aa489469166435aa2d3e2ee1b324d4be35e9a648c794281674"
+    },
+    {
+      "path": "amdgpu/yellow_carp_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/yellow_carp_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_YELLOW_CARP"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 34048,
+      "sha256": "be8cdc90616c6aa1e92cf1307e18515958a5c6b80552e20fa4452e2e61c18fd4"
+    },
+    {
+      "path": "amdgpu/cyan_skillfish2_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/cyan_skillfish2_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_CYAN_SKILLFISH"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "50e56dc1913571ff589425d2b059bddfc5e8a2b4bc22d3eb78cac75d1e0479a1"
+    },
+    {
+      "path": "amdgpu/cyan_skillfish2_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/cyan_skillfish2_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_CYAN_SKILLFISH"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "d4ed4d968de0d7720f7c8215d42fdae727bf99cdf43cee6f8f864dc2584b17e2"
+    },
+    {
+      "path": "amdgpu/cyan_skillfish2_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/cyan_skillfish2_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_CYAN_SKILLFISH"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "5946efbf7e46ccfe7e9f965da56c35b1187469d1c1a49c8a9eff433eb3ab4723"
+    },
+    {
+      "path": "amdgpu/cyan_skillfish2_sdma.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/cyan_skillfish2_sdma.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_CYAN_SKILLFISH"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 33792,
+      "sha256": "15d0d3626da7f2513f03b13bb7e02eeeeccab276276ae27d0b6067b5f25e9e95"
+    },
+    {
+      "path": "amdgpu/gc_10_3_6_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_10_3_6_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_6"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "042f5d2d223aac6a62b500a47d0d0bf33984200110da0ffca4fe5df9a96571c0"
+    },
+    {
+      "path": "amdgpu/gc_10_3_6_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_10_3_6_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_6"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "776d2299bc4f3abffd4a7999f5a21a4e38aced8b6b4c199a83610dbabf08176d"
+    },
+    {
+      "path": "amdgpu/gc_10_3_6_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_10_3_6_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_6"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "ed5fe8488d16ecc0923ff34afe8aa67177d5e1f3242e1de48ef1643b263ba33b"
+    },
+    {
+      "path": "amdgpu/sdma_5_2_6.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/sdma_5_2_6.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_6"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 34048,
+      "sha256": "3a163db00eb7e4752be8adbd61cf7dd8f08d924e59a6f798ced7dfcd89f340ed"
+    },
+    {
+      "path": "amdgpu/gc_10_3_7_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_10_3_7_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_7"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "3ae29aac3f424f7de97f82ce7158beba69509afb2dcbf1a428dc315df474a524"
+    },
+    {
+      "path": "amdgpu/gc_10_3_7_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_10_3_7_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_7"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "9eb0b56e9bcc9dad5d53437b162226fcb37e5df102832260f1232832f3658edf"
+    },
+    {
+      "path": "amdgpu/gc_10_3_7_ce.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_10_3_7_ce.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_7"
+      ],
+      "kind": "amd-ce",
+      "bytes": 263296,
+      "sha256": "50415ecc31306104d3f8bf1c19fc7680e1b478f85a48445b4d02ba8dca5576de"
+    },
+    {
+      "path": "amdgpu/sdma_5_2_7.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/sdma_5_2_7.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 2"
+      ],
+      "chips": [
+        "AMD_GC_10_3_7"
+      ],
+      "kind": "amd-sdma",
+      "bytes": 34048,
+      "sha256": "16fe80dc866b323e15a06f51646ef0f036878ad34da66921fcdb8167207d6b2b"
+    },
+    {
+      "path": "amdgpu/gc_11_0_1_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_1_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_1"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "449c72cae1c57838185197ad4003aeee7ccbdba892a28bb2624d9e85f57a2df1"
+    },
+    {
+      "path": "amdgpu/gc_11_0_1_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_1_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_1"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "62c5e749ad848941e5d8b85f66eeb2b969ee82919724dfd94dbf6e354be8befc"
+    },
+    {
+      "path": "amdgpu/gc_11_0_1_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_1_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_1"
+      ],
+      "kind": "amd-mes",
+      "bytes": 266976,
+      "sha256": "962f56c7e661479e3cabf89c1fcd6344f10cfa8b8d1f672fc445bb21414c1392"
+    },
+    {
+      "path": "amdgpu/gc_11_0_4_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_4_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_4"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "e475f7e1afd6d475c164f109446bdb76c37bb02db45b945fe17ceb7a80cd984f"
+    },
+    {
+      "path": "amdgpu/gc_11_0_4_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_4_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_4"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "e310c7293da21f8042fb60b867cc97107191e21104e1a73523fa7bc3f1176e5f"
+    },
+    {
+      "path": "amdgpu/gc_11_0_4_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_4_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_0_4"
+      ],
+      "kind": "amd-mes",
+      "bytes": 266976,
+      "sha256": "c6f3be38e4ce7194f7e9f4d074ac33393ca53616083c526401563669fc79e986"
+    },
+    {
+      "path": "amdgpu/gc_11_5_0_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_0_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_0"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "82ccf0265d841351183b011a79422799431f0c11f6d11165d64d7dfe404bda31"
+    },
+    {
+      "path": "amdgpu/gc_11_5_0_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_0_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_0"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "338019a1fcdab39729e3f492ffc9f5970c2c81b12c8a4f431494ca28cfdadedf"
+    },
+    {
+      "path": "amdgpu/gc_11_5_0_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_0_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_0"
+      ],
+      "kind": "amd-mes",
+      "bytes": 266944,
+      "sha256": "f1ba70e8f45f0f1eb1c5a450b766adf5fc4f772c255d49a64682a6577153f5db"
+    },
+    {
+      "path": "amdgpu/gc_11_5_1_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_1_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_1"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "633404d8db1dc03fe997f7d0d0e15ef908069727abaf9de55841be3f3c97348b"
+    },
+    {
+      "path": "amdgpu/gc_11_5_1_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_1_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_1"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "4c4dd30c22d4f7f2c5d3a19c645f505e30cdac115a91c65791e2651b22932175"
+    },
+    {
+      "path": "amdgpu/gc_11_5_1_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_1_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_1"
+      ],
+      "kind": "amd-mes",
+      "bytes": 267232,
+      "sha256": "588c11015b4bfdd81ff814c96d059552d204942f1beb772aeb5d46d006e35945"
+    },
+    {
+      "path": "amdgpu/gc_11_5_2_pfp.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_2_pfp.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_2"
+      ],
+      "kind": "amd-pfp",
+      "bytes": 263424,
+      "sha256": "baee1456dd1800cdaedd4998c2dd7d76cdc0cf0ec928679fe67b02485905ea2c"
+    },
+    {
+      "path": "amdgpu/gc_11_5_2_me.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_2_me.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_2"
+      ],
+      "kind": "amd-me",
+      "bytes": 263424,
+      "sha256": "cab2999186d26c0e9a3d46b5a43d2854d88be880cb764c096ad2b43038566384"
+    },
+    {
+      "path": "amdgpu/gc_11_5_2_mes_2.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_2_mes_2.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "chips": [
+        "AMD_GC_11_5_2"
+      ],
+      "kind": "amd-mes",
+      "bytes": 266944,
+      "sha256": "cb5cd48191809aa8a2290a79d5e3fc2a540b2ed1f57a753c2f0f28915743d1cd"
+    },
+    {
+      "path": "nvidia/gk104/gr/fecs_inst.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-inst",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_KEPLER"
+      ],
+      "size": 3072,
+      "sha256": "ab9b40f705fdc221ae15a0df552d18dcffba3deb47b281de9c98931d26ca5262",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgk104.fuc3.h",
+      "bytes": 3072
+    },
+    {
+      "path": "nvidia/gk104/gr/fecs_data.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-data",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_KEPLER"
+      ],
+      "size": 772,
+      "sha256": "3d4dc9a6c009e844ce7d538496cb267ad78984f0256ccfc29c73412a446806a6",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgk104.fuc3.h",
+      "bytes": 772
+    },
+    {
+      "path": "nvidia/gk110/gr/fecs_inst.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-inst",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK110"
+      ],
+      "size": 3072,
+      "sha256": "9753829d8b15862b1f2db4bb1a08ec81738df1a8f10077ba873e2332d463b2f0",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgk110.fuc3.h",
+      "bytes": 3072
+    },
+    {
+      "path": "nvidia/gk110/gr/fecs_data.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-data",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK110"
+      ],
+      "size": 772,
+      "sha256": "3d4dc9a6c009e844ce7d538496cb267ad78984f0256ccfc29c73412a446806a6",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgk110.fuc3.h",
+      "bytes": 772
+    },
+    {
+      "path": "nvidia/gk208/gr/fecs_inst.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-inst",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK208"
+      ],
+      "size": 2560,
+      "sha256": "b3d192b4423fe1e150bd66b819374724ddb2ba9c40f92e4c83aba03139b85d3f",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgk208.fuc5.h",
+      "bytes": 2560
+    },
+    {
+      "path": "nvidia/gk208/gr/fecs_data.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-data",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK208"
+      ],
+      "size": 772,
+      "sha256": "3d4dc9a6c009e844ce7d538496cb267ad78984f0256ccfc29c73412a446806a6",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgk208.fuc5.h",
+      "bytes": 772
+    },
+    {
+      "path": "nvidia/gm107/gr/fecs_inst.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-inst",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM107"
+      ],
+      "size": 2560,
+      "sha256": "b3d192b4423fe1e150bd66b819374724ddb2ba9c40f92e4c83aba03139b85d3f",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgm107.fuc5.h",
+      "bytes": 2560
+    },
+    {
+      "path": "nvidia/gm107/gr/fecs_data.bin",
+      "vendor": "nvidia",
+      "kind": "nv-fecs-data",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM107"
+      ],
+      "size": 772,
+      "sha256": "3d4dc9a6c009e844ce7d538496cb267ad78984f0256ccfc29c73412a446806a6",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgm107.fuc5.h",
+      "bytes": 772
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_KEPLER"
+      ],
+      "path": "nvidia/gk104/gr/gpccs_inst.bin",
+      "bytes": 1792,
+      "sha256": "06755b84556ea0395918beeb41f5d32cb9ac46c95792bdf802b494b0744b2bf7",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgk104.fuc3.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_KEPLER"
+      ],
+      "path": "nvidia/gk104/gr/gpccs_data.bin",
+      "bytes": 108,
+      "sha256": "67859e7b5e6e4002910d5ae94d2668828c867a7d0ef1787624dd97cc8839b405",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgk104.fuc3.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-grctx-csdata",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_KEPLER"
+      ],
+      "path": "nvidia/gk104/gr/grctx_csdata.bin",
+      "bytes": 436,
+      "sha256": "9af1acdef8631cacdcb2cdb8f6b1600ea1882318ae3959828ae6e971d14b42e2",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgk104.c",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK110"
+      ],
+      "path": "nvidia/gk110/gr/gpccs_inst.bin",
+      "bytes": 1792,
+      "sha256": "048a905208468c55a0f5246a6a2eb8df9334abe43c2f8a53537e9e7b35a6507c",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgk110.fuc3.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK110"
+      ],
+      "path": "nvidia/gk110/gr/gpccs_data.bin",
+      "bytes": 108,
+      "sha256": "67859e7b5e6e4002910d5ae94d2668828c867a7d0ef1787624dd97cc8839b405",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgk110.fuc3.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-grctx-csdata",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK110"
+      ],
+      "path": "nvidia/gk110/gr/grctx_csdata.bin",
+      "bytes": 452,
+      "sha256": "e11b59738b4af895c7c4fa7431ae1cbcc50b363bff4bddbb3c820b917124fd77",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgk110.c",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK208"
+      ],
+      "path": "nvidia/gk208/gr/gpccs_inst.bin",
+      "bytes": 1536,
+      "sha256": "ccc302340f23f6624bd278038b696b27eb20cc5a256547ea9a244aff6e3164b6",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgk208.fuc5.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK208"
+      ],
+      "path": "nvidia/gk208/gr/gpccs_data.bin",
+      "bytes": 108,
+      "sha256": "67859e7b5e6e4002910d5ae94d2668828c867a7d0ef1787624dd97cc8839b405",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgk208.fuc5.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-grctx-csdata",
+      "archs": [
+        "Kepler"
+      ],
+      "chips": [
+        "NV_GK208"
+      ],
+      "path": "nvidia/gk208/gr/grctx_csdata.bin",
+      "bytes": 460,
+      "sha256": "4afb9ae46532bb36dacb36ae17422902558c79b2945d3a84791bf9e9306058e8",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgk208.c",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM107"
+      ],
+      "path": "nvidia/gm107/gr/gpccs_inst.bin",
+      "bytes": 2048,
+      "sha256": "c17dfc1c15fcfdf072fae745350bba699363646f6f03844f65dffbd6901d8b14",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgm107.fuc5.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM107"
+      ],
+      "path": "nvidia/gm107/gr/gpccs_data.bin",
+      "bytes": 108,
+      "sha256": "67859e7b5e6e4002910d5ae94d2668828c867a7d0ef1787624dd97cc8839b405",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgm107.fuc5.h",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-grctx-csdata",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM107"
+      ],
+      "path": "nvidia/gm107/gr/grctx_csdata.bin",
+      "bytes": 488,
+      "sha256": "96f5befcf3551ed0eb4ffc9aaaa9b4d07a01924563157fefeb40b2df01f5f696",
+      "source": "linux-v6.14:drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgm107.c",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-bl",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM200",
+        "NV_GM206"
+      ],
+      "path": "nvidia/gm200/acr/bl.bin",
+      "bytes": 832,
+      "sha256": "5b6abc625aefb3cd2a8617d87f1a8308e98fcfc1dfffe0857d77a5185dd45965",
+      "source": "linux-firmware:nvidia/gm200/acr/bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-bl",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP100"
+      ],
+      "path": "nvidia/gp100/acr/bl.bin",
+      "bytes": 832,
+      "sha256": "6b7b484b343a3a1ed58072893cb491bd97b5fd5e380acbfc50a1970cba77d766",
+      "source": "linux-firmware:nvidia/gp100/acr/bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-bl",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106",
+        "NV_GP107",
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp102/acr/bl.bin",
+      "bytes": 1280,
+      "sha256": "01326cc997716bebb0eab9fe1f463fffa0ee586079e4ca0e5bb096ab6fcfedab",
+      "source": "linux-firmware:nvidia/gp102/acr/bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-bl",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/acr/bl.bin",
+      "bytes": 1280,
+      "sha256": "01326cc997716bebb0eab9fe1f463fffa0ee586079e4ca0e5bb096ab6fcfedab",
+      "source": "linux-firmware:nvidia/gv100/acr/bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-load",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM200"
+      ],
+      "path": "nvidia/gm200/acr/ucode_load.bin",
+      "bytes": 10144,
+      "sha256": "c8259b7db94acf8c01df1a282fd73d9bdfadce70ae9e27c9b17d5d1ddb901a64",
+      "source": "linux-firmware:nvidia/gm200/acr/ucode_load.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-load",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM206"
+      ],
+      "path": "nvidia/gm206/acr/ucode_load.bin",
+      "bytes": 10144,
+      "sha256": "2621ad9ea92995814e0327365b3ffeb367433da4c9b1fc0c4c14f93e58915792",
+      "source": "linux-firmware:nvidia/gm206/acr/ucode_load.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-load",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP100"
+      ],
+      "path": "nvidia/gp100/acr/ucode_load.bin",
+      "bytes": 9632,
+      "sha256": "81f3f97490ee8b9b725169d9e9c85ebea782f30c0481064a39d50addf164da73",
+      "source": "linux-firmware:nvidia/gp100/acr/ucode_load.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-load",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106",
+        "NV_GP107",
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp102/acr/ucode_load.bin",
+      "bytes": 17152,
+      "sha256": "5d2ce92a781c6c42a781a50badfbfc7db9267945996ee46aaa15429facdf2920",
+      "source": "linux-firmware:nvidia/gp102/acr/ucode_load.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-load",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/acr/ucode_load.bin",
+      "bytes": 18688,
+      "sha256": "b349f0355548716770531eb9082544bb84de059f17bbf3952fb09dd27d8673d4",
+      "source": "linux-firmware:nvidia/gv100/acr/ucode_load.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-bl",
+      "archs": [
+        "Maxwell",
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GM200",
+        "NV_GM206",
+        "NV_GP100",
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106"
+      ],
+      "path": "nvidia/gm200/gr/gpccs_bl.bin",
+      "bytes": 576,
+      "sha256": "af1d42219e8184c10ab89fcd93607b36b2240c9c56e239ec797946890c8064c2",
+      "source": "linux-firmware:nvidia/gm200/gr/gpccs_bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-bl",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "path": "nvidia/gp107/gr/gpccs_bl.bin",
+      "bytes": 576,
+      "sha256": "302d719d56b68b5641d659b05a84dde870072c31ecf931491f5303ebce1d62c5",
+      "source": "linux-firmware:nvidia/gp107/gr/gpccs_bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-bl",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp108/gr/gpccs_bl.bin",
+      "bytes": 576,
+      "sha256": "302d719d56b68b5641d659b05a84dde870072c31ecf931491f5303ebce1d62c5",
+      "source": "linux-firmware:nvidia/gp108/gr/gpccs_bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-bl",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/gr/gpccs_bl.bin",
+      "bytes": 576,
+      "sha256": "302d719d56b68b5641d659b05a84dde870072c31ecf931491f5303ebce1d62c5",
+      "source": "linux-firmware:nvidia/gv100/gr/gpccs_bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM200"
+      ],
+      "path": "nvidia/gm200/gr/gpccs_data.bin",
+      "bytes": 2056,
+      "sha256": "08fa664897c6615f504905613b4797d3a22372ce668587cdccbb7ee947c6a64b",
+      "source": "linux-firmware:nvidia/gm200/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM206"
+      ],
+      "path": "nvidia/gm206/gr/gpccs_data.bin",
+      "bytes": 2056,
+      "sha256": "e665c3469164e179ea791bfb5e25261830054ccd12616481b627e731045088ca",
+      "source": "linux-firmware:nvidia/gm206/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP100"
+      ],
+      "path": "nvidia/gp100/gr/gpccs_data.bin",
+      "bytes": 2080,
+      "sha256": "a2b7809a88c9e1b9120b9855a0887517d0813783b151b5b0d3de513ce0b1cd0a",
+      "source": "linux-firmware:nvidia/gp100/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102"
+      ],
+      "path": "nvidia/gp102/gr/gpccs_data.bin",
+      "bytes": 1832,
+      "sha256": "b91be1dffbc24afade1045ec2c3eeff2437f667a0f2eb5c462d2338fbd7beb2d",
+      "source": "linux-firmware:nvidia/gp102/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP104"
+      ],
+      "path": "nvidia/gp104/gr/gpccs_data.bin",
+      "bytes": 1832,
+      "sha256": "6db54b7a0b75ac9fbb8feb64488c36c843eec47bf4dccd72b29b7f4c55bdee5e",
+      "source": "linux-firmware:nvidia/gp104/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP106"
+      ],
+      "path": "nvidia/gp106/gr/gpccs_data.bin",
+      "bytes": 1832,
+      "sha256": "4f468ae62a5abbb158ce6303962755ca3f77df4ea697b7aadc6a970a5920ee27",
+      "source": "linux-firmware:nvidia/gp106/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "path": "nvidia/gp107/gr/gpccs_data.bin",
+      "bytes": 2100,
+      "sha256": "bc16310ec9c2128e7c8c51e23152b29f0f1ee7088494f11cf852e98afe19992c",
+      "source": "linux-firmware:nvidia/gp107/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp108/gr/gpccs_data.bin",
+      "bytes": 2092,
+      "sha256": "0a9da8135cfed3810e9715c50c1853f395b1b08a9833d35d2a14f644136900e7",
+      "source": "linux-firmware:nvidia/gp108/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-data",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/gr/gpccs_data.bin",
+      "bytes": 2128,
+      "sha256": "a2d5a7589728dd26feb213412bf99c4487b20e7f2a44cb1aefe1c50b3e893c4f",
+      "source": "linux-firmware:nvidia/gv100/gr/gpccs_data.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM200",
+        "NV_GM206"
+      ],
+      "path": "nvidia/gm200/gr/gpccs_inst.bin",
+      "bytes": 9768,
+      "sha256": "2dc59a73d9e5551c69b9c1e6e305de3e6fc701f2d9b92a710be416a54da591b7",
+      "source": "linux-firmware:nvidia/gm200/gr/gpccs_inst.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP100"
+      ],
+      "path": "nvidia/gp100/gr/gpccs_inst.bin",
+      "bytes": 12458,
+      "sha256": "c9043b58d26e85ac2e9d23286c27b55f234f16d73b385c7eb8c7b7472d8a7957",
+      "source": "linux-firmware:nvidia/gp100/gr/gpccs_inst.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP106"
+      ],
+      "path": "nvidia/gp102/gr/gpccs_inst.bin",
+      "bytes": 13307,
+      "sha256": "36ad0ee74de6b79a4101cc6c4d4aa7618c49a967571c044b37f51d0f536cd52c",
+      "source": "linux-firmware:nvidia/gp102/gr/gpccs_inst.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP104"
+      ],
+      "path": "nvidia/gp104/gr/gpccs_inst.bin",
+      "bytes": 13307,
+      "sha256": "36ad0ee74de6b79a4101cc6c4d4aa7618c49a967571c044b37f51d0f536cd52c",
+      "source": "linux-firmware:nvidia/gp104/gr/gpccs_inst.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "path": "nvidia/gp107/gr/gpccs_inst.bin",
+      "bytes": 12587,
+      "sha256": "1ef4cc6d4798577850102dcddc300fe905e091dc7ddc9d6289360f6ef1291f76",
+      "source": "linux-firmware:nvidia/gp107/gr/gpccs_inst.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp108/gr/gpccs_inst.bin",
+      "bytes": 13095,
+      "sha256": "f76c317f4a4f9b4b1b542ed7fa41fec76339e84aed52b21e4cea6b330525db56",
+      "source": "linux-firmware:nvidia/gp108/gr/gpccs_inst.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-inst",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/gr/gpccs_inst.bin",
+      "bytes": 12643,
+      "sha256": "81ca0d73b1d5212cec30522a848326928f0c039d7b5b5caf44a423a42de6cecb",
+      "source": "linux-firmware:nvidia/gv100/gr/gpccs_inst.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM200"
+      ],
+      "path": "nvidia/gm200/gr/gpccs_sig.bin",
+      "bytes": 76,
+      "sha256": "5565560b0729dd3b4af0dbd03b85394ae2836e91fc87120deed278e49e4cb572",
+      "source": "linux-firmware:nvidia/gm200/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM206"
+      ],
+      "path": "nvidia/gm206/gr/gpccs_sig.bin",
+      "bytes": 76,
+      "sha256": "07f6fe18cf0313ec6064e3f1712fc180a208c5f1712fc754c9b5635340aee9f2",
+      "source": "linux-firmware:nvidia/gm206/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP100"
+      ],
+      "path": "nvidia/gp100/gr/gpccs_sig.bin",
+      "bytes": 76,
+      "sha256": "bcf9d59222233b08981340ed80f437dacc60aee9bafc7646c9a6f425c720dc56",
+      "source": "linux-firmware:nvidia/gp100/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102"
+      ],
+      "path": "nvidia/gp102/gr/gpccs_sig.bin",
+      "bytes": 192,
+      "sha256": "722e4b6b95964783c036c4fc60c958cdbac305b2202d1f9734a38c96cbd45e64",
+      "source": "linux-firmware:nvidia/gp102/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP104"
+      ],
+      "path": "nvidia/gp104/gr/gpccs_sig.bin",
+      "bytes": 192,
+      "sha256": "3468062a8f2e02b47a00993e6190fbd2569747b4304fe9eb06f93fdacb626299",
+      "source": "linux-firmware:nvidia/gp104/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP106"
+      ],
+      "path": "nvidia/gp106/gr/gpccs_sig.bin",
+      "bytes": 192,
+      "sha256": "b9681338ccbc9d367fcc76c0e2dfae935dc9c8b932c2a2b218e6a81450438b1f",
+      "source": "linux-firmware:nvidia/gp106/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "path": "nvidia/gp107/gr/gpccs_sig.bin",
+      "bytes": 192,
+      "sha256": "7eab77572dce601d91055d3efe5e8d4bfc1350367af324204bfd76282eebd9ef",
+      "source": "linux-firmware:nvidia/gp107/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp108/gr/gpccs_sig.bin",
+      "bytes": 192,
+      "sha256": "3d612479349b75f56ed5986781e2ce2b0b5a26cdbc5601a17d2bcdca42fba8a2",
+      "source": "linux-firmware:nvidia/gp108/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-gpccs-sig",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/gr/gpccs_sig.bin",
+      "bytes": 192,
+      "sha256": "b445350b653bc25a038aa27eeeb884052f038b289769489485ef03dcab4f1f96",
+      "source": "linux-firmware:nvidia/gv100/gr/gpccs_sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-sec2-desc",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106",
+        "NV_GP107",
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp102/sec2/desc-1.bin",
+      "bytes": 656,
+      "sha256": "0d0ce7988281fc9115d3c6320e7b904d530719ddeacdd85ea29f744ba7b039ee",
+      "source": "linux-firmware:nvidia/gp102/sec2/desc-1.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-sec2-image",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106",
+        "NV_GP107",
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp102/sec2/image-1.bin",
+      "bytes": 109568,
+      "sha256": "90404a9c365eb9b2d3f692c255bc3b50af9313ccae73306df369ec712c4b511e",
+      "source": "linux-firmware:nvidia/gp102/sec2/image-1.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-sec2-sig",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106",
+        "NV_GP107",
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp102/sec2/sig-1.bin",
+      "bytes": 192,
+      "sha256": "14c3524427b08a6dca1fc846f3830387ee835c3257792860783e5e4148833ebb",
+      "source": "linux-firmware:nvidia/gp102/sec2/sig-1.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-unload-bl",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106",
+        "NV_GP107",
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp102/acr/unload_bl.bin",
+      "bytes": 1280,
+      "sha256": "dcee20bfa564da6a8fadc21dd9e0087d45f630b8b18f8e296954a3b8f0e28173",
+      "source": "linux-firmware:nvidia/gp102/acr/unload_bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-unload",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP102",
+        "NV_GP104",
+        "NV_GP106",
+        "NV_GP107",
+        "NV_GP108"
+      ],
+      "path": "nvidia/gp102/acr/ucode_unload.bin",
+      "bytes": 3328,
+      "sha256": "1f139e5ada193fc191ed9a235a53901076d0008f3ea15ab7ca66d33748ea6a03",
+      "source": "linux-firmware:nvidia/gp102/acr/ucode_unload.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-sec2-desc",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/sec2/desc.bin",
+      "bytes": 656,
+      "sha256": "e342eaf5673e41f5979d6062c89c8d36c7bec3b5be1af0c43f87ce575a8fec70",
+      "source": "linux-firmware:nvidia/gv100/sec2/desc.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-sec2-image",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/sec2/image.bin",
+      "bytes": 91136,
+      "sha256": "1ff237d56dd51aa2577261f324ae680b2e5f973d8217595a3a8929e4bea3a718",
+      "source": "linux-firmware:nvidia/gv100/sec2/image.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-sec2-sig",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/sec2/sig.bin",
+      "bytes": 192,
+      "sha256": "d7cf400a4fff6cb25896b713e6774488b5a7c8b77fa4b64abd2b31c8485ac4c9",
+      "source": "linux-firmware:nvidia/gv100/sec2/sig.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-unload-bl",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/acr/unload_bl.bin",
+      "bytes": 1280,
+      "sha256": "dcee20bfa564da6a8fadc21dd9e0087d45f630b8b18f8e296954a3b8f0e28173",
+      "source": "linux-firmware:nvidia/gv100/acr/unload_bl.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-unload",
+      "archs": [
+        "Volta"
+      ],
+      "chips": [
+        "NV_GV100"
+      ],
+      "path": "nvidia/gv100/acr/ucode_unload.bin",
+      "bytes": 6400,
+      "sha256": "6df87cfa73816b01711b6debd64fb0af9973e28ebe101f45e2da798ab8b5970b",
+      "source": "linux-firmware:nvidia/gv100/acr/ucode_unload.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-unload",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM200"
+      ],
+      "path": "nvidia/gm200/acr/ucode_unload.bin",
+      "bytes": 1440,
+      "sha256": "5109fe637e33e8c6d76a5f4bf93ef4f73e7ea5ba942ee15a934773b8d073576f",
+      "source": "linux-firmware:nvidia/gm200/acr/ucode_unload.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-unload",
+      "archs": [
+        "Maxwell"
+      ],
+      "chips": [
+        "NV_GM206"
+      ],
+      "path": "nvidia/gm206/acr/ucode_unload.bin",
+      "bytes": 1440,
+      "sha256": "e716e6479860a94e746420b26c26eb7486c87898d36a1c882211191e116315a7",
+      "source": "linux-firmware:nvidia/gm206/acr/ucode_unload.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "vendor": "nvidia",
+      "kind": "nv-acr-unload",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP100"
+      ],
+      "path": "nvidia/gp100/acr/ucode_unload.bin",
+      "bytes": 1440,
+      "sha256": "9f98f87c143f174f6fc5076b867fd263cf9c8771aff850f3271489cb623b0a2e",
+      "source": "linux-firmware:nvidia/gp100/acr/ucode_unload.bin",
+      "license": "LICENSES/LICENCE.nvidia"
+    },
+    {
+      "path": "nvidia/gf100/gr/fecs_inst.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_FERMI",
+        "NV_GF104",
+        "NV_GF108",
+        "NV_GF119"
+      ],
+      "kind": "nv-fecs-inst",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgf100.fuc3.h?h=v6.14",
+      "sha256": "49a974303f135a0fab0eccb67033971a5ae986e8af95915392916460477b9a71",
+      "bytes": 3072
+    },
+    {
+      "path": "nvidia/gf100/gr/fecs_data.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_FERMI",
+        "NV_GF104",
+        "NV_GF108",
+        "NV_GF119"
+      ],
+      "kind": "nv-fecs-data",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgf100.fuc3.h?h=v6.14",
+      "sha256": "3d4dc9a6c009e844ce7d538496cb267ad78984f0256ccfc29c73412a446806a6",
+      "bytes": 772
+    },
+    {
+      "path": "nvidia/gf100/gr/gpccs_inst.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_FERMI",
+        "NV_GF104",
+        "NV_GF108",
+        "NV_GF119"
+      ],
+      "kind": "nv-gpccs-inst",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgf100.fuc3.h?h=v6.14",
+      "sha256": "8d7c97954c29e2517e33ab6d2b89d3524d3c4228666be36739ff264874788c30",
+      "bytes": 1792
+    },
+    {
+      "path": "nvidia/gf100/gr/gpccs_data.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_FERMI",
+        "NV_GF104",
+        "NV_GF108",
+        "NV_GF119"
+      ],
+      "kind": "nv-gpccs-data",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgf100.fuc3.h?h=v6.14",
+      "sha256": "9fd2779b854220b4b3ff63a13321e1a31c0acb0c3c77d4499d436f42b85b52a8",
+      "bytes": 100
+    },
+    {
+      "path": "nvidia/gf117/gr/fecs_inst.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF117"
+      ],
+      "kind": "nv-fecs-inst",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgf117.fuc3.h?h=v6.14",
+      "sha256": "49a974303f135a0fab0eccb67033971a5ae986e8af95915392916460477b9a71",
+      "bytes": 3072
+    },
+    {
+      "path": "nvidia/gf117/gr/fecs_data.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF117"
+      ],
+      "kind": "nv-fecs-data",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/hubgf117.fuc3.h?h=v6.14",
+      "sha256": "3d4dc9a6c009e844ce7d538496cb267ad78984f0256ccfc29c73412a446806a6",
+      "bytes": 772
+    },
+    {
+      "path": "nvidia/gf117/gr/gpccs_inst.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF117"
+      ],
+      "kind": "nv-gpccs-inst",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgf117.fuc3.h?h=v6.14",
+      "sha256": "06755b84556ea0395918beeb41f5d32cb9ac46c95792bdf802b494b0744b2bf7",
+      "bytes": 1792
+    },
+    {
+      "path": "nvidia/gf117/gr/gpccs_data.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF117"
+      ],
+      "kind": "nv-gpccs-data",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/fuc/gpcgf117.fuc3.h?h=v6.14",
+      "sha256": "67859e7b5e6e4002910d5ae94d2668828c867a7d0ef1787624dd97cc8839b405",
+      "bytes": 108
+    },
+    {
+      "path": "nvidia/gf100/gr/grctx_csdata.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_FERMI"
+      ],
+      "kind": "nv-grctx-csdata",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgf100.c?h=v6.14",
+      "sha256": "781b4ff7ca0cc8e517175bb969b21f0c533ee339946d41e32de87c89afdd16d4",
+      "bytes": 356
+    },
+    {
+      "path": "nvidia/gf104/gr/grctx_csdata.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF104"
+      ],
+      "kind": "nv-grctx-csdata",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgf104.c?h=v6.14",
+      "sha256": "f8d637dcb65a24df665615602d416419bece91be3fdd2590dc84ad017e049f27",
+      "bytes": 368
+    },
+    {
+      "path": "nvidia/gf108/gr/grctx_csdata.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF108"
+      ],
+      "kind": "nv-grctx-csdata",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgf108.c?h=v6.14",
+      "sha256": "e3ed2f4e55b9affacf77ef091998226befca77ff18aaa7f34296de629facbdf3",
+      "bytes": 380
+    },
+    {
+      "path": "nvidia/gf117/gr/grctx_csdata.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF117"
+      ],
+      "kind": "nv-grctx-csdata",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgf117.c?h=v6.14",
+      "sha256": "1de8892c4c826ebf15f98676ecd9b78b31fd2b7f54c888408f2a3ebf62759166",
+      "bytes": 376
+    },
+    {
+      "path": "nvidia/gf119/gr/grctx_csdata.bin",
+      "vendor": "nvidia",
+      "archs": [
+        "Fermi"
+      ],
+      "chips": [
+        "NV_GF119"
+      ],
+      "kind": "nv-grctx-csdata",
+      "license": "LICENSES/LICENSE.nouveau-fuc-MIT",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/drivers/gpu/drm/nouveau/nvkm/engine/gr/ctxgf119.c?h=v6.14",
+      "sha256": "9197438aa8ed8c84142a108288aa578eddc433f041b184c21d8a105f61c7df10",
+      "bytes": 380
+    },
+    {
+      "path": "radeon/RV770_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV770"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV770_pfp.bin",
+      "sha256": "bdaefcfb54b5fec41aa8b3de8fe98ecfab57616db40cf6107d0609ebe15dc966",
+      "bytes": 3392
+    },
+    {
+      "path": "radeon/RV770_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV770"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV770_me.bin",
+      "sha256": "99c54f6a5a8e30cf57135cdd44e11d7252f5274ac1f5145e5f8c3b2995f629d0",
+      "bytes": 5440
+    },
+    {
+      "path": "radeon/RV730_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV730"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV730_pfp.bin",
+      "sha256": "7fd6822683b36a31173b42faa12a1cf2ab99b90db6bbca5fa8ca72ecedc833d5",
+      "bytes": 3392
+    },
+    {
+      "path": "radeon/RV730_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV730"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV730_me.bin",
+      "sha256": "8e8434837a357e183bb7d6ec6b055bf3b99d83ce3bffb076acf575f49d6ef15c",
+      "bytes": 5440
+    },
+    {
+      "path": "radeon/RV710_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV710"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV710_pfp.bin",
+      "sha256": "7fd6822683b36a31173b42faa12a1cf2ab99b90db6bbca5fa8ca72ecedc833d5",
+      "bytes": 3392
+    },
+    {
+      "path": "radeon/RV710_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV710"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV710_me.bin",
+      "sha256": "91f43071fd815b2d89722338923b6dc7e201752a2cab28d33b3b5152d251aa13",
+      "bytes": 5440
+    },
+    {
+      "path": "radeon/CYPRESS_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_CYPRESS"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CYPRESS_pfp.bin",
+      "sha256": "5f4e98e1bd41bbbba68fb4c1b8761ab0fd7c2f9f4f088c44b1464b7c2e08a9e2",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/CYPRESS_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_CYPRESS"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CYPRESS_me.bin",
+      "sha256": "3890437894d09dbb0b99900e661a8a0d3ad264a650b6ad2d84e5b8e1156cc9a0",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/JUNIPER_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_JUNIPER"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/JUNIPER_pfp.bin",
+      "sha256": "5f4e98e1bd41bbbba68fb4c1b8761ab0fd7c2f9f4f088c44b1464b7c2e08a9e2",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/JUNIPER_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_JUNIPER"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/JUNIPER_me.bin",
+      "sha256": "3890437894d09dbb0b99900e661a8a0d3ad264a650b6ad2d84e5b8e1156cc9a0",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/REDWOOD_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_REDWOOD"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/REDWOOD_pfp.bin",
+      "sha256": "bf614bcdd72fd23a919d2bf39ec065824f0c327e50b9ba3d9d39cb675764fcf3",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/REDWOOD_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_REDWOOD"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/REDWOOD_me.bin",
+      "sha256": "bc98d6afb1fa179dc2113e0c16bb609f4d395020cfb7e47652304ccf5206cade",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/CEDAR_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_CEDAR"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CEDAR_pfp.bin",
+      "sha256": "bf614bcdd72fd23a919d2bf39ec065824f0c327e50b9ba3d9d39cb675764fcf3",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/CEDAR_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_CEDAR"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CEDAR_me.bin",
+      "sha256": "86cec272c18673356c0e8d774d7ed48976baa631f79734225522a928e9089db4",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/PALM_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_PALM"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/PALM_pfp.bin",
+      "sha256": "8629622819275fcf7b8b1abee45eddae64bbdcc617d213fc360903721c2dafdf",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/PALM_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_PALM"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/PALM_me.bin",
+      "sha256": "ef469b88574a39b6d918ee24996dce6388995dad6809ab934f4669bf5b60b950",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/SUMO_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_SUMO"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/SUMO_pfp.bin",
+      "sha256": "79689a0d0d435212b91b40cc5c0b5ca487a94fc965d330930f1ee43f2c8d37a1",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/SUMO_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_SUMO"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/SUMO_me.bin",
+      "sha256": "c38edbbb6512603e072cfc9255f2e12fbe2c45cbc000d069b6d0b05a96a7bc56",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/SUMO2_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_SUMO2"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/SUMO2_pfp.bin",
+      "sha256": "f01086b904bca54198e83ce8edc73f4119c07128e6dec2bde6e3bc1a9026da40",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/SUMO2_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 2"
+      ],
+      "chips": [
+        "AMD_SUMO2"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/SUMO2_me.bin",
+      "sha256": "c38edbbb6512603e072cfc9255f2e12fbe2c45cbc000d069b6d0b05a96a7bc56",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/BARTS_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_BARTS"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/BARTS_pfp.bin",
+      "sha256": "c9cfed97f54c24190761524e2fbbab80ff1ac07f09d84bb3c955c2337ea7e4f6",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/BARTS_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_BARTS"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/BARTS_me.bin",
+      "sha256": "37fa5fb7cdb13df94c9a64d7ba752b63119f063f64326b67ec54656cd184363b",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/TURKS_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_TURKS"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/TURKS_pfp.bin",
+      "sha256": "65d98665384252ddd627c365dbfd2f238b0538570d9e1dad6d4382bb93723089",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/TURKS_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_TURKS"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/TURKS_me.bin",
+      "sha256": "37fa5fb7cdb13df94c9a64d7ba752b63119f063f64326b67ec54656cd184363b",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/CAICOS_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_CAICOS"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CAICOS_pfp.bin",
+      "sha256": "210b9c42cf7866fcacf9239016142e799f52901ef3b001f7081fc92ff2c43401",
+      "bytes": 4480
+    },
+    {
+      "path": "radeon/CAICOS_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_CAICOS"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CAICOS_me.bin",
+      "sha256": "37fa5fb7cdb13df94c9a64d7ba752b63119f063f64326b67ec54656cd184363b",
+      "bytes": 5504
+    },
+    {
+      "path": "radeon/CAYMAN_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_CAYMAN"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CAYMAN_pfp.bin",
+      "sha256": "8fbe3f47f1499f6dd683245bccee38560d5d476aac488344d13aba45832ac4d9",
+      "bytes": 8704
+    },
+    {
+      "path": "radeon/CAYMAN_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_CAYMAN"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/CAYMAN_me.bin",
+      "sha256": "2cc5431d404f4d8e27eaa4f157b8c6481680dc87ecfc00b5f0f2a917c6dcf3c7",
+      "bytes": 8704
+    },
+    {
+      "path": "radeon/ARUBA_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_ARUBA"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/ARUBA_pfp.bin",
+      "sha256": "70f9a3bf69f39215795d7d868b2f28a3e6dd140515fb7ac3a132a9b730c6b443",
+      "bytes": 8704
+    },
+    {
+      "path": "radeon/ARUBA_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 3"
+      ],
+      "chips": [
+        "AMD_ARUBA"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/ARUBA_me.bin",
+      "sha256": "d1b2ce040adf9b2229abd53cb9439dfe3b8e30b7ffe7fba6b2f90803b9e859c3",
+      "bytes": 8704
+    },
+    {
+      "path": "radeon/R600_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_R600"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/R600_pfp.bin",
+      "sha256": "87e8cf139b918d34389e425cde183e6f45d6aa5692b7f6ea56c9657539af81eb",
+      "bytes": 2304
+    },
+    {
+      "path": "radeon/R600_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_R600"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/R600_me.bin",
+      "sha256": "94ee102cbffdd94d34c823f72280f0455fa814bb2251087a92de01c4a891b014",
+      "bytes": 21504
+    },
+    {
+      "path": "radeon/RV610_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV610"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV610_pfp.bin",
+      "sha256": "c0f58b75401acef29861a399430ce51681a39771ca30d020de24358dc1909246",
+      "bytes": 2304
+    },
+    {
+      "path": "radeon/RV610_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV610"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV610_me.bin",
+      "sha256": "566508c94ab890868242298a338e9362e893115a349f8548d26b9280ef9f4b4f",
+      "bytes": 21504
+    },
+    {
+      "path": "radeon/RV620_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV620"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV620_pfp.bin",
+      "sha256": "c0f58b75401acef29861a399430ce51681a39771ca30d020de24358dc1909246",
+      "bytes": 2304
+    },
+    {
+      "path": "radeon/RV620_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV620"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV620_me.bin",
+      "sha256": "566508c94ab890868242298a338e9362e893115a349f8548d26b9280ef9f4b4f",
+      "bytes": 21504
+    },
+    {
+      "path": "radeon/RV630_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV630"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV630_pfp.bin",
+      "sha256": "c0f58b75401acef29861a399430ce51681a39771ca30d020de24358dc1909246",
+      "bytes": 2304
+    },
+    {
+      "path": "radeon/RV630_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV630"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV630_me.bin",
+      "sha256": "2a7e310ab6fd2d8c466ddbb394ae0da26303b1da9f924c04d7cbc4f47836e9e0",
+      "bytes": 21504
+    },
+    {
+      "path": "radeon/RV635_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV635"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV635_pfp.bin",
+      "sha256": "c0f58b75401acef29861a399430ce51681a39771ca30d020de24358dc1909246",
+      "bytes": 2304
+    },
+    {
+      "path": "radeon/RV635_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV635"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV635_me.bin",
+      "sha256": "2a7e310ab6fd2d8c466ddbb394ae0da26303b1da9f924c04d7cbc4f47836e9e0",
+      "bytes": 21504
+    },
+    {
+      "path": "radeon/RV670_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV670"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV670_pfp.bin",
+      "sha256": "c0f58b75401acef29861a399430ce51681a39771ca30d020de24358dc1909246",
+      "bytes": 2304
+    },
+    {
+      "path": "radeon/RV670_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RV670"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RV670_me.bin",
+      "sha256": "7630b5499e2f73b81098dac53b047480cb58bcba07e6604d2cee481ed1c7bc7b",
+      "bytes": 21504
+    },
+    {
+      "path": "radeon/RS780_pfp.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RS780"
+      ],
+      "kind": "amd-pfp",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RS780_pfp.bin",
+      "sha256": "f917ac9a3371e7315c295a2d29dfcc421be6f5aba1320b8b714df23105de9d69",
+      "bytes": 2304
+    },
+    {
+      "path": "radeon/RS780_me.bin",
+      "vendor": "amd",
+      "archs": [
+        "TeraScale 1"
+      ],
+      "chips": [
+        "AMD_RS780"
+      ],
+      "kind": "amd-me",
+      "license": "LICENSES/LICENSE.radeon",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/radeon/RS780_me.bin",
+      "sha256": "f366be108b207332d52551693541ee3062467ff495bbe09245b4d084a340609e",
+      "bytes": 21504
+    },
+    {
+      "path": "amdgpu/gc_11_0_0_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_0_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 185376,
+      "sha256": "dabd49039772d02f5fd5e48dc21d35ad52a6b1283b470dabca86ca159c4c7c8e",
+      "chips": [
+        "AMD_GC_11_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_0_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_0_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "b4f8fc056b45709a6abf48e7885fb1b4ab8d3cc092cbfa2c554a78564a6403bc",
+      "chips": [
+        "AMD_GC_11_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_1_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_1_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 157040,
+      "sha256": "5f07dc1f0a75ecd9cb56d805ea869184a50ed9e43d811ebf833b8906534650ef",
+      "chips": [
+        "AMD_GC_11_0_1"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_1_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_1_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "ac71f4eec713fc35b4a1fe27531e3eb04edd81eeac2cef64df01ac50d8510805",
+      "chips": [
+        "AMD_GC_11_0_1"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_2_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_2_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 178848,
+      "sha256": "b43eb2fd0600f50a1a5796bc9983d6b39b5c20960234920f5e89cb362193e0b8",
+      "chips": [
+        "AMD_GC_11_0_2"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_2_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_2_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "9befca62b0b0cfd252c3df4a9edca295526f4d43821cd99a6326454995a6ca2d",
+      "chips": [
+        "AMD_GC_11_0_2"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_3_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_3_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 179104,
+      "sha256": "890d8e0123efb40c0179dd8ac3e9af073a0b87cbbccfec1db54e5ed2315a8d39",
+      "chips": [
+        "AMD_GC_11_0_3"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_3_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_3_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "beaf704d5acdf4623456b0d0cbcea8b8e428058340cd922a259a9045f5c457a3",
+      "chips": [
+        "AMD_GC_11_0_3"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_4_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_4_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 159152,
+      "sha256": "257ced82d7bec41249b06592ee0c44fb8f9262de2c6af9c52dc6f6a8a702063e",
+      "chips": [
+        "AMD_GC_11_0_4"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_0_4_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_0_4_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "ac71f4eec713fc35b4a1fe27531e3eb04edd81eeac2cef64df01ac50d8510805",
+      "chips": [
+        "AMD_GC_11_0_4"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_5_0_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_0_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 166528,
+      "sha256": "0dc8b6ef5530a4a53938c8baa0d49cd458607d95233237859fa98d44feb3e985",
+      "chips": [
+        "AMD_GC_11_5_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_5_0_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_0_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "469add57cafead90ab1953d6039cd8e39bc50dfd78aa5fd78f019ccf66a0af41",
+      "chips": [
+        "AMD_GC_11_5_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_5_1_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_1_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 161040,
+      "sha256": "92731ecabbeb77865fb71787b4268dc738a58779f1190bdc2056482cb88a08f6",
+      "chips": [
+        "AMD_GC_11_5_1"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_5_1_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_1_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "0aaca8a01b2237fca1b3c0cd082b5e12a271df334ff368bbf8e2be17f192b785",
+      "chips": [
+        "AMD_GC_11_5_1"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_5_2_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_2_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 162096,
+      "sha256": "c9ad70b8ac309257cb8929bb6b4efa6b551ec1e5229d7a419332a9797f31fc9e",
+      "chips": [
+        "AMD_GC_11_5_2"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_11_5_2_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_11_5_2_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 3"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "fb684842839c61a0706a19df8e15eb8afc17e20c14267eb71e7d7d824c180acf",
+      "chips": [
+        "AMD_GC_11_5_2"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_12_0_0_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_0_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 150704,
+      "sha256": "6436b582734a413456fff3d3c7195e71cc9e78a7ed31ee21c83ffd6fae1ad186",
+      "chips": [
+        "AMD_GC_12_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_12_0_0_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_0_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "aa15e5b3156bffc45e0c50bccbcd364fbd3f958531b695b7487a803d780b8328",
+      "chips": [
+        "AMD_GC_12_0_0"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_12_0_1_rlc.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_1_rlc.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-rlc",
+      "bytes": 150848,
+      "sha256": "6ba4459532246a5c415d3cb33c9b1248294e48f67b827e2accb292a8d1a5c0ec",
+      "chips": [
+        "AMD_GC_12_0_1"
+      ]
+    },
+    {
+      "path": "amdgpu/gc_12_0_1_imu.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/gc_12_0_1_imu.bin",
+      "license": "LICENSE.amdgpu",
+      "vendor": "amd",
+      "archs": [
+        "RDNA 4"
+      ],
+      "kind": "amd-imu",
+      "bytes": 132352,
+      "sha256": "b3b301fb636efc77b63ce4d2ced0f90c851d03c19681852faa45598e6f5773fd",
+      "chips": [
+        "AMD_GC_12_0_1"
+      ]
+    }
+  ],
+  "total_files": 348,
+  "total_bytes": 92330946,
+  "extra": {
+    "amdgpu/polaris10_me.bin": [
+      "radeon-polaris-sdma-probe/polaris10-firmware/polaris10_me.bin",
+      "db550bf611ed416a93057b207014ee78b0abe90e5474995b56e915133ff4d1b0"
+    ],
+    "amdgpu/polaris10_pfp.bin": [
+      "radeon-polaris-sdma-probe/polaris10-firmware/polaris10_pfp.bin",
+      "066cf60af4cf266eb302c8d327513159d964e1bef9dacbb65a6b07483bbd440a"
+    ],
+    "amdgpu/polaris10_ce.bin": [
+      "radeon-polaris-sdma-probe/polaris10-firmware/polaris10_ce.bin",
+      "d1664bd98b69bf21c2fb4e6654860e6648d2a202eeb2175e718982ffb7be1dc5"
+    ],
+    "amdgpu/polaris10_sdma.bin": [
+      "radeon-polaris-sdma-probe/polaris10-firmware/polaris10_sdma.bin",
+      "e27b3ec976f87e32883b9190e653b20d27f9e77da8dd2d77eeb10c35ee9f1e61"
+    ],
+    "nvidia/tu102/gsp/booter_load-570.144.bin": [
+      "turing-nvidia-copy-probe/firmware-570.144/booter_load-570.144.bin",
+      "7bb181f544a942299bbf4642da6d9bb58bfed8459725094e2ace56647cd3ec8c"
+    ],
+    "nvidia/tu102/gsp/bootloader-570.144.bin": [
+      "turing-nvidia-copy-probe/firmware-570.144/bootloader-570.144.bin",
+      "12e987b636c2f00fa40f42fd95097515c0817b158119c584049a37faf38f8f96"
+    ],
+    "nvidia/tu102/gsp/gsp-570.144.bin": [
+      "turing-nvidia-copy-probe/firmware-570.144/gsp-570.144.bin",
+      "3052aee2872182a14d8d7c069e3a14fe4642405894b24692c4aca4101dfb1809"
+    ]
+  }
+}

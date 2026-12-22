@@ -1,0 +1,20 @@
+[
+ [
+  1,
+  123
+ ],
+ [
+  130,
+  130
+ ],
+ " * The wyseDOS render channel (include\\velocity9x\\wyse_wgpu.h): an Intel\n * Gen8 3D engine lent to the guest beside the QEMU std-vga the VBE family\n * drives. Batches go into the channel's aperture and are run by the\n * monitor, which owns the GPU's ring and page table (engines\\eng_wgpu.c).\n * No blitter: a Gen8 render ring takes no XY_* commands. control_linear_base\n * is the register page, ring_linear_base and ring_bytes the aperture, and\n * reserve_offset the aperture's graphics address.\n",
+ [
+  122,
+  122
+ ],
+ "#define V9X_DD_ENGINE_TYPE_WYSE_GEN8    15ul\n",
+ [
+  124,
+  387
+ ]
+]

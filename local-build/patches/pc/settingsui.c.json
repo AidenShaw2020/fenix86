@@ -1,0 +1,744 @@
+[
+ "/*\n * The settings menu, on Win+F11.\n",
+ [
+  3,
+  3
+ ],
+ " * Every row is one entry in the table below, including the tabs and the\n * headings, so the layout is data rather than a sequence of draw calls and\n * the cursor only has to know how to skip what it cannot select.  A tab row\n * starts a page (CPU, GPU, SOUND, ...); Tab / PgDn and PgUp step through them.\n",
+ [
+  9,
+  11
+ ],
+ "#include \"cpu_profile.h\"\n#include \"uikeys.h\"\n",
+ [
+  13,
+  13
+ ],
+ "#if defined(FENIX86_BUILD)\n#include \"../native/settings.h\"\n",
+ [
+  145,
+  145
+ ],
+ "#include \"osd.h\"\n",
+ [
+  16,
+  16
+ ],
+ [
+  15,
+  15
+ ],
+ [
+  20,
+  20
+ ],
+ [
+  24,
+  24
+ ],
+ "    STATE_CLOSED,\n    STATE_MAIN,\n    STATE_SAVED,           /* a short confirmation over the menu */\n    STATE_SAVE_FAILED,\n    STATE_CONFIRM_RESTART, /* saved, and something needs the machine rebuilt */\n    STATE_CONFIRM_BIGMEM   /* more memory than DOS will map */\n} State;\n",
+ [
+  22,
+  22
+ ],
+ "/*\n * When a change takes hold, which is not the same question for every row.\n",
+ [
+  6,
+  6
+ ],
+ " * EFFECT_RESTART is a real requirement rather than caution: CR0's ET bit is\n * set from whether a coprocessor exists, and only at reset, and the BIOS\n * reads the memory size and the equipment byte out of the CMOS when it posts.\n * The processor generation is softer - CPUID is the only thing that reads it\n * - but software asks once, at startup, so changing it under a running DOS\n * would only make the machine disagree with what is already installed.\n",
+ [
+  6,
+  6
+ ],
+ " * EFFECT_DEVICE is immediate and complete in one direction only.  The enable\n * flags gate both the port responses and the mixer, so switching a device off\n * silences it at once; switching one on cannot make a program that has\n * already chosen its sound card go and look again.\n",
+ [
+  9,
+  9
+ ],
+ [
+  24,
+  24
+ ],
+ "    EFFECT_NOW,       /* host side: nothing in the guest has to agree */\n    EFFECT_DEVICE,    /* the hardware changes under whatever is running */\n    EFFECT_RESTART\n} RowEffect;\n",
+ [
+  22,
+  22
+ ],
+ [
+  24,
+  24
+ ],
+ "    ROW_TAB,              /* starts a page; its label is the tab's name */\n    ROW_HEADING,\n    ROW_TOGGLE,\n    ROW_CHOICE,           /* one of a list of numbers */\n    ROW_VOLUME, ROW_BIND, ROW_GAP, ROW_ACTION\n} RowKind;\n",
+ [
+  22,
+  22
+ ],
+ "typedef struct {\n    RowKind kind;\n    /* Null when the label depends on the rest of the configuration; see\n     * row_label(). */\n    const char *label;\n    int (*get)(void);\n    void (*set)(int);\n",
+ [
+  276,
+  276
+ ],
+ "    int option_count;\n    RowEffect effect;\n} Row;\n",
+ [
+  277,
+  277
+ ],
+ "static const int mouse_speed_options[] = { 25, 50, 75, 100, 125, 150, 200, 300, 400 };\nstatic const int cpu_options[] = {\n    PC_CPU_386, PC_CPU_486, PC_CPU_PENTIUM, PC_CPU_PENTIUM_II, PC_CPU_PENTIUM_III\n};\n#if !defined(FENIX86_BUILD)\nstatic const int power_restore_options[] = { POWER_RESTORE_OFF, POWER_RESTORE_ON, POWER_RESTORE_LAST };\nstatic const int power_button_options[] = { 0, 1 };\n",
+ [
+  171,
+  171
+ ],
+ "static const int picture_options[] = { PICTURE_4_3, PICTURE_FILL, PICTURE_SHARP_2X };\n#if WYSE_BUILD\nbool wyse_display_switch(int output);\nstatic bool display_switch_failed;\n",
+ [
+  172,
+  172
+ ],
+ "static void display_output_preview(int output)\n{\n    display_switch_failed = !wyse_display_switch(output);\n    if (!display_switch_failed) config_set_display_output(output);\n",
+ [
+  170,
+  170
+ ],
+ [
+  172,
+  172
+ ],
+ "static const int display_options[] = { DISPLAY_AUTO, DISPLAY_MONITOR_1, DISPLAY_MONITOR_2, DISPLAY_MIRROR };\n",
+ [
+  171,
+  172
+ ],
+ "static const Row templates[] = {\n    { ROW_TAB,     \"CPU\",                  0, 0, 0, 0, EFFECT_NOW },\n    /* Null options: the sizes depend on the processor, because it is the\n     * board rather than the chip that limits them.  Fetched when the row is\n     * used; see row_options(). */\n    { ROW_CHOICE,  \"Memory\",               config_get_mem_size_mb, config_set_mem_size_mb,\n                                           0, 0, EFFECT_RESTART },\n    { ROW_CHOICE,  \"Processor\",            config_get_cpu_gen, config_set_cpu_gen,\n                                           cpu_options, sizeof cpu_options / sizeof *cpu_options, EFFECT_RESTART },\n    { ROW_TOGGLE,  0,                      config_get_fpu, config_set_fpu, 0, 0, EFFECT_RESTART },\n    /* Null options: the clocks depend on the processor; see row_options(). */\n    { ROW_CHOICE,  \"Speed\",                config_get_speed_mhz, config_set_speed_mhz, 0, 0, EFFECT_NOW },\n",
+ [
+  172,
+  172
+ ],
+ "    { ROW_TAB,     \"GPU\",                  0, 0, 0, 0, EFFECT_NOW },\n    { ROW_HEADING, \"VGA\",                  0, 0, 0, 0, EFFECT_NOW },\n    { ROW_CHOICE,  \"Video memory\",         config_get_vga_mem_kb, config_set_vga_mem_kb,\n                                           0, 0, EFFECT_RESTART },\n    { ROW_CHOICE,  \"Picture\",              config_get_picture, config_set_picture,\n                                           picture_options, 3, EFFECT_NOW },\n#if WYSE_BUILD\n    { ROW_CHOICE,  \"Display output\",       config_get_display_output, display_output_preview,\n                                           display_options, sizeof display_options / sizeof *display_options, EFFECT_NOW },\n#elif defined(FENIX86_BUILD)\n    { ROW_CHOICE,  \"Display output\",       bare_mirror_get, bare_mirror_set, 0, 0, EFFECT_NOW },\n",
+ [
+  171,
+  171
+ ],
+ "    { ROW_HEADING, \"Voodoo2 3D card\",      0, 0, 0, 0, EFFECT_NOW },\n    { ROW_TOGGLE,  \"Voodoo2\",              config_get_voodoo2, config_set_voodoo2, 0, 0, EFFECT_RESTART },\n    /* Null options: see row_options(). */\n    { ROW_CHOICE,  \"Voodoo2 memory\",       config_get_voodoo2_mem, config_set_voodoo2_mem,\n                                           0, 0, EFFECT_RESTART },\n    { ROW_HEADING, \"Windows 3D\",            0, 0, 0, 0, EFFECT_NOW },\n#if defined(FENIX86_BUILD)\n    { ROW_TOGGLE,  \"Windows 3D accelerator\", bare_3d_get, bare_3d_set, 0, 0, EFFECT_RESTART },\n    { ROW_CHOICE,  \"Windows 3D memory\", bare_3d_memory, bare_settings_wgpu_set, 0, 0, EFFECT_RESTART },\n",
+ [
+  140,
+  140
+ ],
+ "    { ROW_TOGGLE,  \"Windows 3D accelerator\", config_get_wgpu, config_set_wgpu,\n                                           0, 0, EFFECT_RESTART },\n    { ROW_CHOICE,  \"Windows 3D memory\", config_get_wgpu_mem, config_set_wgpu_mem,\n                                           0, 0, EFFECT_RESTART },\n",
+ [
+  145,
+  145
+ ],
+ [
+  147,
+  147
+ ],
+ "    { ROW_TAB,     \"SOUND\",                0, 0, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"Volume\",               config_get_volume, config_set_volume, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"Headphones\",           config_get_mix_headphones, config_set_mix_headphones, 0, 0, EFFECT_NOW },\n    { ROW_HEADING, \"Devices\",              0, 0, 0, 0, EFFECT_NOW },\n    { ROW_TOGGLE,  \"PC speaker\",           config_get_pcspeaker, config_set_pcspeaker, 0, 0, EFFECT_DEVICE },\n    { ROW_TOGGLE,  \"AdLib\",                config_get_adlib, config_set_adlib, 0, 0, EFFECT_DEVICE },\n    { ROW_TOGGLE,  \"Sound Blaster\",        config_get_soundblaster, config_set_soundblaster, 0, 0, EFFECT_DEVICE },\n    { ROW_TOGGLE,  \"Roland MPU-401\",       config_get_mpu401, config_set_mpu401, 0, 0, EFFECT_DEVICE },\n    { ROW_TOGGLE,  \"Tandy 3-voice\",        config_get_tandy, config_set_tandy, 0, 0, EFFECT_DEVICE },\n    { ROW_TOGGLE,  \"Covox on LPT2\",        config_get_covox, config_set_covox, 0, 0, EFFECT_DEVICE },\n    { ROW_TOGGLE,  \"Disney Sound Source\",  config_get_dss, config_set_dss, 0, 0, EFFECT_DEVICE },\n    { ROW_HEADING, \"Mixer\",                0, 0, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"PC speaker\",           config_get_mix_pcspeaker, config_set_mix_pcspeaker, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"AdLib / OPL3\",         config_get_mix_adlib, config_set_mix_adlib, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"Sound Blaster\",        config_get_mix_soundblaster, config_set_mix_soundblaster, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"MIDI\",                 config_get_mix_midi, config_set_mix_midi, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"Tandy\",                config_get_mix_tandy, config_set_mix_tandy, 0, 0, EFFECT_NOW },\n    { ROW_VOLUME,  \"Covox / Sound Source\", config_get_mix_covox, config_set_mix_covox, 0, 0, EFFECT_NOW },\n",
+ [
+  147,
+  147
+ ],
+ "#if defined(FENIX86_BUILD)\n    { ROW_HEADING, \"Audio output\",         0, 0, 0, 0, EFFECT_NOW },\n    { ROW_CHOICE,  \"HDA analog output\",    bare_settings_hda_analog_get, bare_settings_hda_analog_set,\n                                            0, 0, EFFECT_NOW },\n    { ROW_CHOICE,  \"Host audio output\",    bare_settings_audio_get, bare_settings_audio_set,\n                                            0, 0, EFFECT_RESTART },\n",
+ [
+  145,
+  145
+ ],
+ [
+  147,
+  147
+ ],
+ "    { ROW_TAB,     \"INPUT\",                0, 0, 0, 0, EFFECT_NOW },\n#if defined(FENIX86_BUILD)\n    { ROW_HEADING, \"Devices\",              0, 0, 0, 0, EFFECT_NOW },\n",
+ [
+  145,
+  145
+ ],
+ "    { ROW_TOGGLE,  \"Mouse\",                config_get_mouse, config_set_mouse, 0, 0, EFFECT_DEVICE },\n    { ROW_CHOICE,  \"Mouse speed\",          config_get_mouse_speed, config_set_mouse_speed,\n                                           mouse_speed_options, 9, EFFECT_NOW },\n    { ROW_TOGGLE,  \"Invert mouse Y\",       config_get_mouse_invert_y, config_set_mouse_invert_y, 0, 0, EFFECT_NOW },\n    { ROW_TOGGLE,  \"Joystick\",             config_get_joystick, config_set_joystick, 0, 0, EFFECT_DEVICE },\n",
+ [
+  147,
+  147
+ ],
+ "#if defined(FENIX86_BUILD)\n    { ROW_HEADING, \"Key mapping\", 0, 0, 0, 0, EFFECT_NOW },\n    { ROW_BIND, \"Volume down\", 0, 0, 0, BIND_VOLUME_DOWN, EFFECT_NOW },\n    { ROW_BIND, \"Volume up\", 0, 0, 0, BIND_VOLUME_UP, EFFECT_NOW },\n    { ROW_BIND, \"Mute / unmute\", 0, 0, 0, BIND_MUTE, EFFECT_NOW },\n    { ROW_BIND, \"Headphones volume down\", 0, 0, 0, BIND_PHONES_DOWN, EFFECT_NOW },\n    { ROW_BIND, \"Headphones volume up\", 0, 0, 0, BIND_PHONES_UP, EFFECT_NOW },\n    { ROW_BIND, \"Settings\", 0, 0, 0, BIND_SETTINGS, EFFECT_NOW },\n    { ROW_BIND, \"Disk manager\", 0, 0, 0, BIND_DISKS, EFFECT_NOW },\n    { ROW_BIND, \"Display output\", 0, 0, 0, BIND_DISPLAY, EFFECT_NOW },\n",
+ [
+  145,
+  145
+ ],
+ "    { ROW_TAB,     \"POWER\",                0, 0, 0, 0, EFFECT_NOW },\n#if !defined(FENIX86_BUILD)\n    { ROW_CHOICE,  \"When power returns\",   config_get_power_restore, config_set_power_restore,\n                                           power_restore_options, 3, EFFECT_NOW },\n    { ROW_CHOICE,  \"Power button\",         config_get_power_button, config_set_power_button,\n                                           power_button_options, 2, EFFECT_NOW },\n",
+ [
+  140,
+  140
+ ],
+ "    { ROW_HEADING, \"Power behaviour\", 0, 0, 0, 0, EFFECT_NOW },\n    { ROW_TOGGLE,  \"Restart after guest shutdown\", bare_restart_get, bare_restart_set, 0, 0, EFFECT_NOW },\n    { ROW_TOGGLE,  \"Sleep when lid closes\", bare_lid_get, bare_lid_set, 0, 0, EFFECT_NOW },\n    { ROW_HEADING, \"Machine\", 0, 0, 0, 0, EFFECT_NOW },\n    { ROW_ACTION, \"Resume\", 0, 0, 0, SETTINGS_RESUME, EFFECT_NOW },\n    { ROW_ACTION, \"Reset guest\", 0, 0, 0, SETTINGS_RESET, EFFECT_NOW },\n    { ROW_ACTION, \"Laptop power\", 0, 0, 0, SETTINGS_LAPTOP, EFFECT_NOW },\n    { ROW_ACTION, \"Power off computer\", 0, 0, 0, SETTINGS_HOST_OFF, EFFECT_NOW },\n",
+ [
+  145,
+  145
+ ],
+ "};\n#define ALL_ROWS ((int)(sizeof templates / sizeof templates[0]))\n#if defined(FENIX86_BUILD)\n/* Allow a spacer before each heading except the first one on a page. */\nstatic Row rows[2 * ALL_ROWS];\nstatic int row_count;\nstatic bool panel_changed, capturing, laptop_power;\nvoid settingsui_laptop_power(bool available) { laptop_power = available; }\nstatic const char *binding_error;\n#define ROW_COUNT row_count\nstatic void append_row(const Row *r)\n{\n    if (r->kind == ROW_HEADING && row_count && rows[row_count-1].kind != ROW_TAB)\n        rows[row_count++] = (Row){ .kind = ROW_GAP };\n    rows[row_count++] = *r;\n",
+ [
+  146,
+  147
+ ],
+ "/* Minimal firmware fixtures keep the original SOUND / INPUT / GPU layout.\n * They have no machine record and must not advertise machine settings. */\nstatic void prepare_pages(void)\n{\n    row_count = 0;\n    for (int i = 0; i < ALL_ROWS; ++i) {\n        const Row *r = templates + i;\n        if (r->get == bare_lid_get && !bare_lid_available()) continue;\n        if (r->kind == ROW_ACTION && r->option_count == SETTINGS_LAPTOP && !laptop_power) continue;\n        if (!bare_settings_machine()) {\n            if (r->kind == ROW_TAB && !strcmp(r->label, \"SOUND\")) {\n                for (; i < ALL_ROWS && !(templates[i].kind == ROW_TAB &&\n                     !strcmp(templates[i].label, \"POWER\")); ++i) {\n                    const Row *a = templates + i;\n                    if (a->kind == ROW_BIND || (a->kind == ROW_HEADING && !strcmp(a->label, \"Key mapping\"))) continue;\n                    if (a->get != config_get_mouse && a->get != config_get_joystick &&\n                        a->get != config_get_mix_headphones) append_row(a);\n",
+ [
+  543,
+  543
+ ],
+ "                rows[row_count++] = (Row){ ROW_TAB, \"GPU\", 0, 0, 0, 0, EFFECT_NOW };\n                rows[row_count++] = (Row){ ROW_CHOICE, \"Windows 3D workspace\", bare_settings_wgpu_get,\n                                           bare_settings_wgpu_set, 0, 0, EFFECT_RESTART };\n                return;\n",
+ [
+  554,
+  554
+ ],
+ "        } else append_row(r);\n",
+ [
+  559,
+  559
+ ],
+ [
+  568,
+  568
+ ],
+ [
+  546,
+  546
+ ],
+ "#define rows templates\n#define ROW_COUNT ALL_ROWS\n",
+ [
+  548,
+  548
+ ],
+ [
+  560,
+  560
+ ],
+ "#define PANEL_X  13\n#define PANEL_Y  1\n#define PANEL_W  54\n#define PANEL_H  24\n/* The tab bar under the title, then the page's rows down to the two note\n * lines above the footer; a page scrolls when it has more. */\n#define TABS_Y     (PANEL_Y + 2)\n#define LIST_TOP   (PANEL_Y + 4)\n#define LIST_ROWS  (PANEL_Y + PANEL_H - 4 - LIST_TOP)\n",
+ [
+  560,
+  560
+ ],
+ "static State state;\nstatic int cursor = 1;                 /* row 0 is the first tab */\nstatic int scroll = 1;                 /* the first row on screen */\n",
+ [
+  560,
+  560
+ ],
+ "/* The page a row is on: its tab row, and the row after its last. */\nstatic int page_start(int row)\n{\n    while (row > 0 && rows[row].kind != ROW_TAB) row--;\n    return row;\n",
+ [
+  568,
+  569
+ ],
+ "static int page_end(int start)\n{\n    int row = start + 1;\n    while (row < ROW_COUNT && rows[row].kind != ROW_TAB) row++;\n    return row;\n",
+ [
+  568,
+  569
+ ],
+ "static bool selectable(int row)\n{\n    return rows[row].kind != ROW_TAB && rows[row].kind != ROW_HEADING && rows[row].kind != ROW_GAP;\n",
+ [
+  568,
+  568
+ ],
+ "static bool restart_requested;\nstatic int mem_before_confirm;         /* to put back if the answer is no */\n",
+ [
+  569,
+  569
+ ],
+ "bool settingsui_restart_requested(void) { return restart_requested; }\nvoid settingsui_clear_restart(void) { restart_requested = false; }\n",
+ [
+  569,
+  569
+ ],
+ "static void draw(void);\n",
+ [
+  569,
+  569
+ ],
+ "void settingsui_init(void)\n{\n#if defined(FENIX86_BUILD)\n    prepare_pages();\n",
+ [
+  548,
+  548
+ ],
+ "    state = STATE_CLOSED;\n    cursor = scroll = 1;\n",
+ [
+  568,
+  569
+ ],
+ "bool settingsui_is_open(void) { return state != STATE_CLOSED; }\n",
+ [
+  569,
+  569
+ ],
+ "#ifdef FENIX86_BUILD\nint settingsui_action(void)\n{\n    return state == STATE_MAIN && !capturing && rows[cursor].kind == ROW_ACTION ?\n           rows[cursor].option_count : SETTINGS_NONE;\n",
+ [
+  568,
+  569
+ ],
+ "void settingsui_redraw(void)\n{\n    draw();\n",
+ [
+  568,
+  568
+ ],
+ [
+  548,
+  548
+ ],
+ [
+  560,
+  560
+ ],
+ "void settingsui_open(void)\n{\n    if (state != STATE_CLOSED) return;\n    state = STATE_MAIN;\n#if defined(FENIX86_BUILD)\n    capturing = false;\n    binding_error = NULL;\n    panel_changed = false;\n",
+ [
+  548,
+  548
+ ],
+ "#if WYSE_BUILD\n    display_switch_failed = false;\n",
+ [
+  548,
+  548
+ ],
+ [
+  232,
+  232
+ ],
+ "    draw();\n",
+ [
+  234,
+  235
+ ],
+ "void settingsui_close(void)\n{\n#if defined(FENIX86_BUILD)\n    bare_settings_revert_boot_changes();\n    config_clear_changes();\n",
+ [
+  171,
+  171
+ ],
+ "    state = STATE_CLOSED;\n",
+ [
+  252,
+  254
+ ],
+ "/* ------------------------------------------------------------------------ */\n",
+ [
+  254,
+  254
+ ],
+ "/*\n * What the floating-point row is called depends on the processor, because the\n * part it describes does: a separate chip beside a 386, the difference\n * between a 486SX and a 486DX, and not a choice at all on a Pentium.\n",
+ [
+  88,
+  88
+ ],
+ "static const char *row_label(const Row *r)\n{\n    if (r->label) return r->label;\n    switch (config_get_cpu_gen()) {\n    case 3:  return \"387 coprocessor\";\n    case 4:  return \"Integrated FPU (486DX)\";\n    default: return \"Integrated FPU\";\n",
+ [
+  157,
+  157
+ ],
+ [
+  146,
+  147
+ ],
+ "static const int *row_options(const Row *r, int *count)\n{\n    if (r->options) { *count = r->option_count; return r->options; }\n#if defined(FENIX86_BUILD)\n    if (r->set == config_set_mem_size_mb) return bare_machine_ram_options(count);\n    if (r->set == config_set_vga_mem_kb) return bare_machine_vga_options(count);\n    if (r->set == bare_settings_wgpu_set) {\n        const int *opt = bare_settings_wgpu_options(count);\n        if (r->get == bare_3d_memory && *count) { --*count; ++opt; }\n        return opt;\n",
+ [
+  157,
+  157
+ ],
+ "    if (r->set == bare_mirror_set) return bare_output_options(count);\n    if (r->set == bare_settings_audio_set) return bare_settings_audio_options(count);\n    if (r->set == bare_settings_hda_analog_set) return bare_settings_hda_analog_options(count);\n",
+ [
+  145,
+  145
+ ],
+ "    if (r->set == config_set_vga_mem_kb) return config_vga_mem_options(count);\n    if (r->set == config_set_speed_mhz) return config_speed_options(count);\n    if (r->set == config_set_voodoo2_mem) return config_voodoo2_mem_options(count);\n    if (r->set == config_set_wgpu_mem) return config_wgpu_mem_options(count);\n    return config_mem_options(count);\n",
+ [
+  146,
+  147
+ ],
+ "static int fpu_is_fixed(const Row *r)\n{\n    return r->get == config_get_fpu && config_get_cpu_gen() >= 5;\n",
+ [
+  146,
+  147
+ ],
+ "static bool row_locked(const Row *r)\n{\n#if defined(FENIX86_BUILD)\n    if (fpu_is_fixed(r)) return true;\n    if (r->get == bare_settings_audio_get && bare_audio_live()) return false;\n    if (r->get == bare_mirror_get || (r->kind == ROW_BIND && r->option_count == BIND_DISPLAY))\n        return !bare_mirror_available();\n    if (r->get == bare_settings_hda_analog_get) return !bare_audio_pins_available();\n    if (r->get == bare_lid_get) return !bare_lid_available();\n    if (r->get == config_get_speed_mhz) return !bare_cpu_speed_available();\n    if (r->get == bare_3d_get && !bare_3d_memory()) return true;\n    if (r->get == bare_3d_memory && !bare_3d_get()) return true;\n    if ((r->set == config_set_voodoo2 || r->set == config_set_voodoo2_mem) &&\n        !bare_machine_voodoo()) return true;\n    if (r->effect == EFFECT_RESTART && r->kind == ROW_TOGGLE)\n        return !bare_settings_available();\n    if (r->effect == EFFECT_RESTART) {\n        int count;\n        row_options(r, &count);\n        return count <= 1 || !bare_settings_available();\n",
+ [
+  157,
+  157
+ ],
+ [
+  145,
+  145
+ ],
+ "    return fpu_is_fixed(r);\n",
+ [
+  146,
+  147
+ ],
+ "static void format_value(const Row *r, char *out, size_t cap)\n{\n    const int v = r->get ? r->get() : 0;\n#if defined(FENIX86_BUILD)\n    if (r->kind == ROW_ACTION) { snprintf(out, cap, \"[Enter]\"); return; }\n    if (r->kind == ROW_BIND) {\n        unsigned key = bare_binding(r->option_count);\n        if (row_locked(r)) snprintf(out, cap, \"unavailable\");\n        else if (capturing && r == rows + cursor) snprintf(out, cap, \"Press a key...\");\n        else if (!key) snprintf(out, cap, \"Unassigned\");\n        else snprintf(out, cap, \"%s%s\", key & BIND_WIN ? \"Win+\" : \"\", bare_binding_name(key));\n",
+ [
+  156,
+  157
+ ],
+ "    if (r->get == bare_mirror_get) {\n        snprintf(out, cap, \"%s\", bare_output_label(v));\n",
+ [
+  156,
+  157
+ ],
+ "    if ((r->get == bare_settings_hda_analog_get && !bare_audio_pins_available()) ||\n        (r->get == bare_lid_get && !bare_lid_available()) ||\n        (r->get == config_get_speed_mhz && !bare_cpu_speed_available())) {\n        snprintf(out, cap, \"unavailable\");\n",
+ [
+  156,
+  157
+ ],
+ [
+  145,
+  145
+ ],
+ "    switch (r->kind) {\n    case ROW_TOGGLE:\n        if (fpu_is_fixed(r)) snprintf(out, cap, \"always\");\n        else                 snprintf(out, cap, \"%s\", v ? \"on\" : \"off\");\n        break;\n    case ROW_VOLUME: {\n        /* A bar reads faster than a number for something you adjust by ear. */\n        char bar[20];\n        const int filled = (v * 12 + 8) / 16;\n        for (int i = 0; i < 12; i++) bar[i] = i < filled ? '\\xDB' : '\\xB0';\n        bar[12] = 0;\n        snprintf(out, cap, \"%s %2d\", bar, v);\n        break;\n",
+ [
+  157,
+  157
+ ],
+ "    case ROW_CHOICE:\n#if defined(FENIX86_BUILD)\n        if (r->set == bare_settings_audio_set) {\n            const char *route = v == BARE_AUDIO_ANALOG ? \"analog\" :\n                v == BARE_AUDIO_DIGITAL ? \"digital\" : v == BARE_AUDIO_BOTH ? \"digital + analog\" : v == BARE_AUDIO_OFF ? \"off\" : \"automatic\";\n            snprintf(out, cap, \"%s\", route);\n",
+ [
+  286,
+  286
+ ],
+ [
+  342,
+  342
+ ],
+ "        if (r->set == bare_settings_hda_analog_set) {\n            const char *route = v == BARE_HDA_ANALOG_SPEAKER ? \"speaker\" :\n                v == BARE_HDA_ANALOG_HEADPHONES ? \"headphones\" :\n                v == BARE_HDA_ANALOG_BOTH ? \"speaker + phones\" :\n                v == BARE_HDA_ANALOG_LINE_OUT ? \"line-out\" : \"automatic\";\n            snprintf(out, cap, \"%s\", route);\n",
+ [
+  341,
+  342
+ ],
+ "        if (r->set == bare_settings_wgpu_set) {\n            if (v) snprintf(out, cap, \"%d MB\", v);\n            else   snprintf(out, cap, \"off\");\n",
+ [
+  341,
+  342
+ ],
+ [
+  406,
+  406
+ ],
+ "        if (r->set == config_set_cpu_gen)\n            snprintf(out, cap, \"%s\", pc_cpu_profile_name(v));\n        else if (r->set == config_set_vga_mem_kb) {\n            /* Kilobytes below a megabyte, because 256 KB is the size this\n             * card is remembered by and \"0 MB\" would be nonsense. */\n            if (v < 1024) snprintf(out, cap, \"%d KB\", v);\n            else          snprintf(out, cap, \"%d MB\", v / 1024);\n",
+ [
+  342,
+  342
+ ],
+ "        else if (r->set == config_set_mouse_speed)\n            snprintf(out, cap, \"%d %%\", v);\n        else if (r->set == config_set_power_restore)\n            snprintf(out, cap, \"%s\", v == POWER_RESTORE_OFF ? \"stay off\" :\n                                     v == POWER_RESTORE_ON  ? \"power on\" : \"last state\");\n        else if (r->set == config_set_speed_mhz) {\n            if (v) snprintf(out, cap, \"%d MHz\", v);\n            else   snprintf(out, cap, \"full speed\");\n",
+ [
+  342,
+  342
+ ],
+ "        else if (r->get == config_get_display_output)\n            snprintf(out, cap, \"%s\", v == DISPLAY_MONITOR_1 ? \"monitor 1 only\" :\n                                     v == DISPLAY_MONITOR_2 ? \"monitor 2 only\" :\n                                     v == DISPLAY_MIRROR ? \"mirror\" : \"automatic\");\n#if defined(FENIX86_BUILD)\n        else if (r->set == config_set_picture)\n            snprintf(out, cap, \"%s\", v == PICTURE_FILL ? \"fill screen\" :\n                                    v == PICTURE_SHARP_2X ? \"native pixels\" : \"4:3\");\n",
+ [
+  140,
+  140
+ ],
+ "        else if (r->set == config_set_picture)\n            snprintf(out, cap, \"%s\", v == PICTURE_FILL ? \"fill the screen\" :\n                                     v == PICTURE_SHARP_2X ? \"sharp, 2x pixels\" : \"4:3\");\n",
+ [
+  145,
+  145
+ ],
+ "        else if (r->set == config_set_voodoo2_mem)\n            snprintf(out, cap, \"%d MB\", v);\n        else if (r->set == config_set_wgpu_mem) {\n            snprintf(out, cap, \"%d MB\", v);\n",
+ [
+  342,
+  342
+ ],
+ "        else if (r->set == config_set_power_button)\n            snprintf(out, cap, \"%s\", v ? \"hold 4 s to switch off\" : \"press to switch off\");\n        else\n            snprintf(out, cap, \"%d MB\", v);\n        break;\n    default:\n        out[0] = 0;\n        break;\n",
+ [
+  413,
+  415
+ ],
+ "static void draw(void)\n{\n",
+ [
+  231,
+  231
+ ],
+ "    osd_draw_box_titled(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, \"Settings\", OSD_ATTR_NORMAL);\n",
+ [
+  235,
+  235
+ ],
+ "    const int x = PANEL_X + 2;\n",
+ [
+  235,
+  235
+ ],
+ "    /* The tab bar, centred: every page's name, the current one highlighted. */\n    const int first = page_start(cursor) + 1, end = page_end(first - 1);\n    {\n        int width = -1;\n        for (int i = 0; i < ROW_COUNT; i++)\n            if (rows[i].kind == ROW_TAB) width += (int)strlen(rows[i].label) + 3;\n        int tx = PANEL_X + (PANEL_W - width) / 2;\n        for (int i = 0; i < ROW_COUNT; i++) {\n            if (rows[i].kind != ROW_TAB) continue;\n            char name[16];\n            snprintf(name, sizeof name, \" %s \", rows[i].label);\n            osd_print(tx, TABS_Y, name, i == first - 1 ? OSD_ATTR_SELECTED : OSD_ATTR_NORMAL);\n            tx += (int)strlen(name) + 1;\n",
+ [
+  342,
+  342
+ ],
+ [
+  413,
+  413
+ ],
+ [
+  415,
+  415
+ ],
+ "    /* Keep the cursor on screen, and the heading above it with it. */\n    const int want = rows[cursor - 1].kind == ROW_HEADING ? cursor - 1 : cursor;\n    if (scroll < first || scroll >= end) scroll = first;\n    if (want < scroll) scroll = want;\n    if (cursor >= scroll + LIST_ROWS) scroll = cursor - LIST_ROWS + 1;\n    if (rows[scroll].kind == ROW_GAP) ++scroll;\n    if (scroll > first)\n        osd_putchar(PANEL_X + PANEL_W - 2, LIST_TOP, '\\x1E', OSD_ATTR_HINT);\n    if (scroll + LIST_ROWS < end)\n        osd_putchar(PANEL_X + PANEL_W - 2, LIST_TOP + LIST_ROWS - 1, '\\x1F', OSD_ATTR_HINT);\n",
+ [
+  415,
+  415
+ ],
+ "    for (int i = scroll; i < end && i < scroll + LIST_ROWS; i++) {\n        const Row *r = &rows[i];\n        const int y = LIST_TOP + i - scroll;\n",
+ [
+  415,
+  415
+ ],
+ "        if (r->kind == ROW_GAP) continue;\n        if (r->kind == ROW_HEADING) {\n            osd_print(x, y, row_label(r), OSD_ATTR(OSD_YELLOW, OSD_BLUE));\n            continue;\n",
+ [
+  342,
+  343
+ ],
+ "        const bool selected = (i == cursor);\n        const uint8_t label_attr = selected ? OSD_ATTR_SELECTED : OSD_ATTR_NORMAL;\n        const uint8_t value_attr = selected ? OSD_ATTR_SELECTED : OSD_ATTR_VALUE;\n",
+ [
+  343,
+  343
+ ],
+ "        if (selected) {\n            /* The bar runs the width of the list so the rounded ends line up\n             * with the panel rather than with the longest label. */\n            for (int c = x - 1; c < PANEL_X + PANEL_W - 2; c++)\n                osd_putchar(c, y, ' ', OSD_ATTR_SELECTED);\n",
+ [
+  342,
+  343
+ ],
+ "        osd_print(x + 1, y, row_label(r), label_attr);\n",
+ [
+  343,
+  343
+ ],
+ "        char value[40];\n        format_value(r, value, sizeof value);\n        int vx = PANEL_X + PANEL_W - 4 - (int)strlen(value);\n        osd_print(vx, y, value, value_attr);\n",
+ [
+  343,
+  343
+ ],
+ "        bool show_arrows = selected;\n#if defined(FENIX86_BUILD)\n        show_arrows = show_arrows && r->kind != ROW_ACTION && r->kind != ROW_BIND && !row_locked(r);\n",
+ [
+  406,
+  406
+ ],
+ "        if (show_arrows) {\n            osd_putchar(vx - 2, y, '\\x11', value_attr);   /* left arrow  */\n            osd_putchar(PANEL_X + PANEL_W - 3, y, '\\x10', value_attr);\n",
+ [
+  342,
+  342
+ ],
+ "        if (r->effect == EFFECT_RESTART\n#if defined(FENIX86_BUILD)\n            && !(r->get == bare_settings_audio_get && bare_audio_live())\n",
+ [
+  406,
+  406
+ ],
+ "            )\n            osd_putchar(x, y, '\\x07', selected ? OSD_ATTR_SELECTED\n                                               : OSD_ATTR(OSD_BROWN, OSD_BLUE));\n",
+ [
+  413,
+  413
+ ],
+ [
+  415,
+  415
+ ],
+ "    const int footer = PANEL_Y + PANEL_H - 2;\n#if defined(FENIX86_BUILD)\n    if (rows[cursor].kind == ROW_BIND) {\n        const char *note = row_locked(&rows[cursor]) ? \"No compatible second output at startup\" :\n            binding_error ? binding_error : capturing ?\n            \"Key or Win + key    Esc cancel\" : \"Space assign    Del clear    Enter save\";\n        osd_print(x, footer - 2, note, OSD_ATTR_HIGHLIGHT);\n",
+ [
+  413,
+  413
+ ],
+ "    if (rows[cursor].get == bare_mirror_get && (!bare_mirror_available() || bare_mirror_failed()))\n        osd_print(x, footer - 2, bare_mirror_failed() ? \"Could not enable second output\" :\n                  \"No compatible second output at startup\", OSD_ATTR_HINT);\n    else if (rows[cursor].get == bare_mirror_get && bare_mirror_live() != bare_mirror_get()) {\n        char live[48];\n        snprintf(live, sizeof(live), \"Currently using %s\", bare_output_label(bare_mirror_live()));\n        osd_print(x, footer - 2, live, OSD_ATTR_HINT);\n",
+ [
+  413,
+  413
+ ],
+ "    if (rows[cursor].effect == EFFECT_RESTART &&\n        !(rows[cursor].get == bare_settings_audio_get && bare_audio_live())) {\n        const char *note = fpu_is_fixed(&rows[cursor]) ? \"Included in this processor\" :\n            !bare_settings_available() ? \"A settings disk is required to change this\" :\n            row_locked(&rows[cursor]) ? \"Fixed by the selected hardware profile\" :\n            \"\\x07 takes effect when Fenix86 restarts\";\n        osd_print(x, footer - 2, note, OSD_ATTR(OSD_BROWN, OSD_BLUE));\n",
+ [
+  413,
+  413
+ ],
+ "    if (bare_settings_available() && (panel_changed || config_has_changes() || bare_settings_dirty()))\n        osd_print(x, footer - 1, \"changed, not yet saved\", OSD_ATTR_HINT);\n    if (rows[cursor].kind == ROW_ACTION || rows[cursor].kind == ROW_BIND)\n        osd_print(x, footer, \"Tab page    Up/Down choose    Esc back\", OSD_ATTR_HINT);\n    else if (bare_settings_available())\n        osd_print(x, footer, \"Tab page  \\x18\\x19 choose  \\x1B\\x1A change  Enter save  Esc\", OSD_ATTR_HINT);\n    else {\n        osd_print(x, footer - 1, \"Applies for this session\", OSD_ATTR_HINT);\n        osd_print(x, footer, \"Tab page  \\x18\\x19 choose  \\x1B\\x1A change  Esc close\", OSD_ATTR_HINT);\n",
+ [
+  413,
+  413
+ ],
+ [
+  546,
+  546
+ ],
+ "    osd_print(x, footer,\n              \"Tab page  \\x18\\x19 choose  \\x1B\\x1A change  Enter save  Esc\",\n              OSD_ATTR_HINT);\n",
+ [
+  560,
+  560
+ ],
+ "    /*\n     * Only the rows that need the machine restarted say anything.  The\n     * others were labelled too - \"applies now\", and a note that a running\n     * program will not re-detect a device - and at a glance that reads as\n     * part of the list rather than as a remark about the row under the\n     * cursor.  A line that is always there stops being read.\n     */\n#if WYSE_BUILD\n    if (rows[cursor].get == config_get_display_output && display_switch_failed)\n        osd_print(x, footer - 2, \"Could not switch display output\", OSD_ATTR_HINT);\n    else\n",
+ [
+  548,
+  548
+ ],
+ "    if (rows[cursor].effect == EFFECT_RESTART)\n        osd_print(x, footer - 2, \"\\x07 takes effect when the machine restarts\",\n                  OSD_ATTR(OSD_BROWN, OSD_BLUE));\n",
+ [
+  560,
+  560
+ ],
+ "    if (config_has_changes())\n        osd_print(x, footer - 1, \"changed, not yet saved\", OSD_ATTR_HINT);\n",
+ [
+  548,
+  548
+ ],
+ [
+  560,
+  560
+ ],
+ "    if (state == STATE_SAVED || state == STATE_SAVE_FAILED) {\n        const int w = 34, h = 3;\n        const int dx = (OSD_COLS - w) / 2, dy = 10;\n        osd_draw_box(dx, dy, w, h, OSD_ATTR(OSD_WHITE, OSD_GREEN));\n#if defined(FENIX86_BUILD)\n        osd_print_center(dy + 1, state == STATE_SAVED ? \"Settings saved\" : \"Could not save settings\",\n",
+ [
+  546,
+  546
+ ],
+ "        osd_print_center(dy + 1, \"Saved to 386/config.ini\",\n",
+ [
+  548,
+  548
+ ],
+ "                         OSD_ATTR(OSD_WHITE, OSD_BLUE));\n    } else if (state == STATE_CONFIRM_RESTART) {\n        const int w = 50, h = 4;\n        const int dx = (OSD_COLS - w) / 2, dy = 9;\n        osd_draw_box(dx, dy, w, h, OSD_ATTR(OSD_WHITE, OSD_BROWN));\n        osd_print_center(dy + 1, \"Saved. Restart the machine now?\",\n                         OSD_ATTR(OSD_WHITE, OSD_BLUE));\n        osd_print_center(dy + 2, \"Y restart    N keep running\",\n                         OSD_ATTR_HINT);\n    } else if (state == STATE_CONFIRM_BIGMEM) {\n        /*\n         * Measured, not guessed: MEM reports the same 66,057,376 bytes of\n         * extended memory whether the machine was built with 64 MB or with\n         * 128.  The limit is HIMEM.SYS's own, and a Pentium board of the\n         * period with 128 MB fitted behaved in exactly this way under DOS.\n         * Worth asking about rather than leaving to look like a fault.\n         */\n        const int w = 52, h = 5;\n        const int dx = (OSD_COLS - w) / 2, dy = 9;\n        osd_draw_box(dx, dy, w, h, OSD_ATTR(OSD_WHITE, OSD_RED));\n        osd_print_center(dy + 1, \"DOS reaches only the first 64 MB\",\n                         OSD_ATTR(OSD_WHITE, OSD_BLUE));\n        osd_print_center(dy + 2, \"The rest is fitted and unreachable\",\n                         OSD_ATTR_HINT);\n        osd_print_center(dy + 3, \"Y keep it    N go back to 64 MB\",\n                         OSD_ATTR_HINT);\n",
+ [
+  559,
+  559
+ ],
+ [
+  568,
+  569
+ ],
+ "/* ------------------------------------------------------------------------ */\n",
+ [
+  569,
+  569
+ ],
+ "/* Up and down stay on the page, wrapping round within it. */\nstatic void move_cursor(int delta)\n{\n    const int start = page_start(cursor), end = page_end(start);\n    int i = cursor;\n    for (int guard = 0; guard < ROW_COUNT; guard++) {\n        i += delta;\n        if (i <= start) i = end - 1;\n        if (i >= end) i = start + 1;\n        if (selectable(i)) { cursor = i; return; }\n",
+ [
+  564,
+  564
+ ],
+ [
+  568,
+  569
+ ],
+ "/* The first row that can be chosen on the next or the previous page. */\nstatic void change_page(int delta)\n{\n    int start = page_start(cursor);\n    for (int guard = 0; guard < ROW_COUNT; guard++) {\n        if (delta > 0) {\n            start = page_end(start);\n            if (start >= ROW_COUNT) start = 0;\n        } else {\n            start = start > 0 ? page_start(start - 1) : page_start(ROW_COUNT - 1);\n",
+ [
+  555,
+  555
+ ],
+ "        for (int i = start + 1; i < page_end(start); i++)\n            if (selectable(i)) { cursor = i; scroll = start + 1; return; }\n",
+ [
+  559,
+  559
+ ],
+ [
+  568,
+  569
+ ],
+ "static void change(int delta)\n{\n    const Row *r = &rows[cursor];\n    if (!r->get || !r->set) return;\n    if (row_locked(r)) return;\n    const int v = r->get();\n",
+ [
+  569,
+  569
+ ],
+ "    switch (r->kind) {\n    case ROW_TOGGLE:\n        r->set(!v);\n        break;\n    case ROW_VOLUME: {\n        int n = v + delta;\n        if (n < 0) n = 0;\n        if (n > 16) n = 16;\n        r->set(n);\n        break;\n",
+ [
+  564,
+  564
+ ],
+ "    case ROW_CHOICE: {\n        if (r->get == config_get_mem_size_mb) mem_before_confirm = v;\n        int n = 0;\n        const int *opt = row_options(r, &n);\n        int idx = 0;\n        for (int i = 0; i < n; i++)\n            if (opt[i] == v) { idx = i; break; }\n        idx += delta;\n        if (idx < 0) idx = n - 1;\n        if (idx >= n) idx = 0;\n        r->set(opt[idx]);\n        /* Ask on the way past 64 MB, not on every press above it, so that\n         * stepping from 128 to 256 does not repeat the question. */\n        if (r->get == config_get_mem_size_mb && opt[idx] > 64 && v <= 64)\n            state = STATE_CONFIRM_BIGMEM;\n        break;\n",
+ [
+  564,
+  564
+ ],
+ "    default:\n        break;\n",
+ [
+  564,
+  564
+ ],
+ "#if defined(FENIX86_BUILD)\n    if (r->get() != v) panel_changed = true;\n",
+ [
+  548,
+  548
+ ],
+ [
+  568,
+  569
+ ],
+ "#if defined(FENIX86_BUILD)\n/* Receive raw Set 1 slots before menu navigation translates the arrows. */\nbool settingsui_binding_key(unsigned slot, bool win, bool modified)\n{\n    if (state != STATE_MAIN || !capturing) return false;\n    if (slot == KEY_ESC) {\n        capturing = false;\n        binding_error = NULL;\n",
+ [
+  188,
+  188
+ ],
+ "        binding_error = modified ? \"Use a key alone or with Win\" :\n            bare_binding_set(rows[cursor].option_count, slot | (win ? BIND_WIN : 0));\n        capturing = binding_error != NULL;\n",
+ [
+  191,
+  191
+ ],
+ "    draw();\n",
+ [
+  683,
+  684
+ ],
+ [
+  548,
+  548
+ ],
+ [
+  560,
+  560
+ ],
+ "bool settingsui_handle_key(int keycode, bool is_down)\n{\n    if (state == STATE_CLOSED) return false;\n",
+ [
+  589,
+  590
+ ],
+ "    if (state == STATE_SAVED || state == STATE_SAVE_FAILED) { /* any key dismisses it */\n        state = STATE_MAIN;\n        draw();\n        return true;\n",
+ [
+  564,
+  565
+ ],
+ "    if (state == STATE_CONFIRM_RESTART) {\n        if (keycode == KEY_Y || keycode == KEY_ENTER) {\n            restart_requested = true;\n            config_clear_changes();\n            settingsui_close();\n        } else if (keycode == KEY_N || keycode == KEY_ESC) {\n            state = STATE_MAIN;\n            config_clear_changes();\n            draw();\n",
+ [
+  555,
+  555
+ ],
+ "        return true;\n",
+ [
+  559,
+  560
+ ],
+ "    if (state == STATE_CONFIRM_BIGMEM) {\n        if (keycode == KEY_N || keycode == KEY_ESC)\n            config_set_mem_size_mb(mem_before_confirm > 64 ? 64 : mem_before_confirm);\n        if (keycode == KEY_Y || keycode == KEY_N ||\n            keycode == KEY_ENTER || keycode == KEY_ESC) {\n            state = STATE_MAIN;\n            draw();\n",
+ [
+  555,
+  555
+ ],
+ "        return true;\n",
+ [
+  559,
+  560
+ ],
+ "#if defined(FENIX86_BUILD)\n    if (capturing) return true;\n    if (rows[cursor].kind == ROW_BIND && (keycode == KEY_SPACE || keycode == KEY_DELETE)) {\n        if (row_locked(&rows[cursor])) return true;\n        capturing = keycode == KEY_SPACE;\n        binding_error = NULL;\n        if (!capturing) bare_binding_set(rows[cursor].option_count, 0);\n        draw();\n        return true;\n",
+ [
+  559,
+  559
+ ],
+ [
+  548,
+  548
+ ],
+ "    switch (keycode) {\n    case KEY_TAB:\n    case KEY_PAGEDOWN: change_page(+1); draw(); break;\n    case KEY_PAGEUP:   change_page(-1); draw(); break;\n    case KEY_UP:    move_cursor(-1); draw(); break;\n    case KEY_DOWN:  move_cursor(+1); draw(); break;\n    case KEY_LEFT:  change(-1); draw(); break;\n    case KEY_RIGHT: change(+1); draw(); break;\n    case KEY_SPACE: change(+1); draw(); break;\n    case KEY_ENTER:\n#if defined(FENIX86_BUILD)\n        if (bare_settings_available()) {\n            state = bare_settings_save() ? STATE_SAVED : STATE_SAVE_FAILED;\n            if (state == STATE_SAVED) panel_changed = false;\n            draw();\n        } else {\n            settingsui_close();\n",
+ [
+  555,
+  555
+ ],
+ [
+  546,
+  546
+ ],
+ "        if (config_save_all()) {\n            state = config_needs_restart() ? STATE_CONFIRM_RESTART : STATE_SAVED;\n            if (state == STATE_SAVED) config_clear_changes();\n",
+ [
+  555,
+  555
+ ],
+ "        draw();\n",
+ [
+  548,
+  548
+ ],
+ "        break;\n    case KEY_ESC:\n        settingsui_close();\n        break;\n    default:\n        break;\n",
+ [
+  559,
+  559
+ ],
+ [
+  683,
+  684
+ ]
+]

@@ -1,0 +1,10 @@
+Velocity9x wyseDOS fork: wysedos-g5k
+Upstream: https://github.com/michaeldale/velocity9x
+Base commit: d70d0424828806882019e2c89d2366934c21ff28
+Modified sources are included, not an unmodified upstream release.
+GPL version 3; see LICENSE and NOTICES.TXT.
+Build: Open Watcom v2 + separately obtained Windows 98 DDK.
+See velocity9x/docs/BUILDING.md and scripts/run-checks.ps1.
+The DDK, toolchain, games and guest operating system are not included.
+Required upstream test references are included; other historical
+captures and upstream release binaries are omitted.

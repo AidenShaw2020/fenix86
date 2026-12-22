@@ -1,0 +1,15 @@
+[
+ [
+  1,
+  4
+ ],
+ " * The ICD keeps this state for every context. Hardware T&L keys consume\n * expressible draws; gl_prim.c evaluates the CPU fallback, including\n * two-sided materials, before clipping and interpolation.\n",
+ [
+  4,
+  4
+ ],
+ [
+  9,
+  137
+ ]
+]

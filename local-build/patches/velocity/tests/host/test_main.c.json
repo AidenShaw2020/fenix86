@@ -1,0 +1,26 @@
+[
+ [
+  1,
+  86
+ ],
+ "unsigned int v9x_run_wgpu_dirty_tests(void);\n",
+ [
+  87,
+  237
+ ],
+ "unsigned int v9x_run_intel_gen8_eu_tests(void);\nunsigned int v9x_run_intel_gen8_3d_tests(void);\n",
+ [
+  238,
+  1433
+ ],
+ "    failures += v9x_run_wgpu_dirty_tests();\n",
+ [
+  1434,
+  1490
+ ],
+ "    failures += v9x_run_intel_gen8_eu_tests();\n    failures += v9x_run_intel_gen8_3d_tests();\n",
+ [
+  1491,
+  1547
+ ]
+]

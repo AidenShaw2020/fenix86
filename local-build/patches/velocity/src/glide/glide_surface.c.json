@@ -1,0 +1,108 @@
+[
+ [
+  1,
+  39
+ ],
+ "/* Presentation has a separate GPU drain and a DirectDraw flip. Keep the\n * ordering intact while measuring which part owns the swap bucket. */\n#define V9X_GLIDE_SWAP_REPORT_MS 15000ul\nstatic v9x_u32 v9x_glide_swap_cycles[6];\nstatic v9x_u32 v9x_glide_swap_calls;\nstatic v9x_u32 v9x_glide_swap_failures;\nstatic DWORD v9x_glide_swap_tick;\nstatic DWORD v9x_glide_swap_tsc(void);\n#pragma aux v9x_glide_swap_tsc = 0x0f 0x31 value [eax] modify exact [eax edx];\n",
+ [
+  39,
+  39
+ ],
+ "static void v9x_glide_swap_add(unsigned int phase, DWORD cycles)\n",
+ [
+  41,
+  41
+ ],
+ "    v9x_u32 *pair = &v9x_glide_swap_cycles[phase * 2u];\n",
+ [
+  43,
+  43
+ ],
+ "    pair[0] += cycles;\n    if (pair[0] < cycles) {\n        ++pair[1];\n",
+ [
+  46,
+  48
+ ],
+ "static void v9x_glide_swap_report(int force)\n",
+ [
+  50,
+  50
+ ],
+ "    DWORD now = GetTickCount();\n    v9x_u32 mc[3];\n    unsigned int i;\n    char text[192];\n",
+ [
+  52,
+  52
+ ],
+ "    if (v9x_glide_swap_calls == 0ul ||\n        (!force && now - v9x_glide_swap_tick < V9X_GLIDE_SWAP_REPORT_MS)) {\n",
+ [
+  386,
+  387
+ ],
+ "    for (i = 0u; i < 3u; ++i) {\n        mc[i] = (v9x_glide_swap_cycles[i * 2u + 1u] << 12) |\n                (v9x_glide_swap_cycles[i * 2u] >> 20);\n        v9x_glide_swap_cycles[i * 2u] = 0ul;\n        v9x_glide_swap_cycles[i * 2u + 1u] = 0ul;\n",
+ [
+  387,
+  387
+ ],
+ "    wsprintfA(text, \"census device-swap(Mc): calls=%lu flush=%lu interval=%lu flip=%lu failures=%lu elapsed-ms=%lu\",\n              v9x_glide_swap_calls, mc[0], mc[1], mc[2],\n              v9x_glide_swap_failures, now - v9x_glide_swap_tick);\n    v9x_glide_log(text);\n    v9x_glide_swap_calls = 0ul;\n    v9x_glide_swap_failures = 0ul;\n    v9x_glide_swap_tick = now;\n",
+ [
+  394,
+  395
+ ],
+ [
+  40,
+  276
+ ],
+ "    v9x_glide_swap_report(1);\n    v9x_glide_swap_tick = 0ul;\n",
+ [
+  277,
+  399
+ ],
+ [
+  383,
+  384
+ ],
+ [
+  401,
+  403
+ ],
+ "    if (v9x_glide_swap_tick == 0ul) {\n        v9x_glide_swap_tick = GetTickCount();\n",
+ [
+  403,
+  403
+ ],
+ "    start = v9x_glide_swap_tsc();\n",
+ [
+  404,
+  404
+ ],
+ "    v9x_glide_swap_add(0u, v9x_glide_swap_tsc() - start);\n",
+ [
+  405,
+  406
+ ],
+ "    start = v9x_glide_swap_tsc();\n",
+ [
+  407,
+  409
+ ],
+ "    v9x_glide_swap_add(1u, v9x_glide_swap_tsc() - start);\n    start = v9x_glide_swap_tsc();\n",
+ [
+  410,
+  414
+ ],
+ "    v9x_glide_swap_add(2u, v9x_glide_swap_tsc() - start);\n    ++v9x_glide_swap_calls;\n",
+ [
+  415,
+  415
+ ],
+ "        ++v9x_glide_swap_failures;\n",
+ [
+  414,
+  414
+ ],
+ "    v9x_glide_swap_report(0);\n",
+ [
+  415,
+  580
+ ]
+]

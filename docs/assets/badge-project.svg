@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="143" height="20" role="img" aria-label="project experimental">
+  <title>project experimental</title>
+  <clipPath id="round"><rect width="143" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#round)">
+    <path fill="#454b53" d="M0 0h53v20H0z"/>
+    <path fill="#ae304c" d="M53 0h90v20H53z"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
+    <text x="26.5" y="14">project</text>
+    <text x="98" y="14">experimental</text>
+  </g>
+</svg>

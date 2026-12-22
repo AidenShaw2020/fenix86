@@ -1,0 +1,11 @@
+[
+ [
+  1,
+  267
+ ],
+ "/* Gen8 through the Wyse render channel. Its half-open scissor is applied\n * by the engine; the HAL still validates and clips to the render target. */\n#define V9X_R3D_ABI_ENGINE_GEN8     16ul\n",
+ [
+  268,
+  506
+ ]
+]

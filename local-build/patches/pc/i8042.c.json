@@ -1,0 +1,507 @@
+[
+ [
+  1,
+  43
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  45,
+  154
+ ],
+ "#if defined(WYSE_BUILD)\n    {\n        extern uint32_t g_kbd_irq_on, g_kbd_mode, g_kbd_pending;\n        if (irq_kbd_level) g_kbd_irq_on++;\n        g_kbd_mode = s->mode;\n        g_kbd_pending = s->pending;\n",
+ [
+  154,
+  154
+ ],
+ [
+  188,
+  188
+ ],
+ [
+  155,
+  272
+ ],
+ "#if defined(WYSE_BUILD)\nuint32_t g_kbd_queued, g_kbd_reads, g_kbd_irq_on, g_kbd_mode, g_kbd_pending;\nuint32_t g_kbd_qcount, g_mouse_qcount;     /* bytes waiting, for the report */\n",
+ [
+  283,
+  283
+ ],
+ [
+  273,
+  276
+ ],
+ "#if defined(WYSE_BUILD)\n    g_kbd_reads++;\n    g_kbd_mode = s->mode;\n    g_kbd_pending = s->pending;\n",
+ [
+  283,
+  283
+ ],
+ [
+  277,
+  297
+ ],
+ "        /* Host-to-device traffic restarts the inhibited PS/2 clock. BIOS\n         * keyboard setup/LED updates rely on this when returning to DOS. */\n",
+ [
+  240,
+  242
+ ],
+ [
+  212,
+  212
+ ],
+ [
+  300,
+  318
+ ],
+ [
+  223,
+  223
+ ],
+ [
+  237,
+  238
+ ],
+ [
+  267,
+  267
+ ],
+ [
+  269,
+  270
+ ],
+ [
+  323,
+  333
+ ],
+ "/* wyseDOS: the controller as the bus reset leaves it. A program that dies\n * with the keyboard disabled in the 8042 (DOS/4GW switching modes, Warcraft\n * II's triple fault) left it so across the reset - the BIOS does not set the\n * command byte again - and the keyboard was dead in M602 afterwards. */\nvoid i8042_power_on(KBDState *s)\n",
+ [
+  327,
+  327
+ ],
+ [
+  354,
+  354
+ ],
+ [
+  323,
+  323
+ ],
+ [
+  178,
+  180
+ ],
+ [
+  334,
+  407
+ ],
+ [
+  412,
+  412
+ ],
+ "/* The typematic byte the guest last set (F3h): bits 5-6 the delay, 0-4 the\n * rate. A USB keyboard does not repeat by itself, so the host repeats a held\n * key at this rate (wyseDOS usbhid.c). 2Bh is the power-on default:\n * 500 ms, 10.9 characters a second. */\nuint8_t g_kbd_typematic = 0x2b;\n",
+ [
+  408,
+  443
+ ],
+ "#if defined(WYSE_BUILD)\n    uint8_t dev[PS2_QUEUE_SIZE];    /* 1: clocked in from the device (key/mouse data) */\n",
+ [
+  449,
+  449
+ ],
+ [
+  444,
+  444
+ ],
+ "    uint32_t peak, dropped, produced, consumed;\n",
+ [
+  445,
+  446
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  448,
+  456
+ ],
+ "#if defined(WYSE_BUILD)\n    /* When the next byte may appear in the output buffer.  A real keyboard\n     * takes about a millisecond to clock the next byte in, and until then\n     * the controller keeps returning the last one: INT 9 chains read port\n     * 60h once per handler and all expect the same scancode.  With the guest\n     * on real silicon those reads come microseconds apart, so the queue may\n     * not advance on every read the way it did under the interpreter.\n     * Controller and command responses are not held: those are immediate\n     * on real hardware too, and the BIOS reads them back to back. */\n    uint32_t hold_since;\n    bool hold_active;\n    int dev_mark;           /* set while key or mouse data is being queued */\n",
+ [
+  449,
+  449
+ ],
+ [
+  457,
+  458
+ ],
+ "#if defined(WYSE_BUILD)\nstatic bool ps2_device_held(PS2State *s, uint32_t now)\n",
+ [
+  487,
+  487
+ ],
+ "    /* A stale deadline must not become a future deadline after 35 minutes\n     * idle. Measure the bounded 1ms interval as unsigned elapsed time and\n     * retire it even while the queue is empty, before a full clock wrap. */\n    if (s->hold_active && (uint32_t)(now - s->hold_since) >= 1000)\n        s->hold_active = false;\n    return s->hold_active;\n",
+ [
+  518,
+  518
+ ],
+ [
+  517,
+  517
+ ],
+ [
+  519,
+  519
+ ],
+ [
+  459,
+  466
+ ],
+ [
+  468,
+  483
+ ],
+ "    uint32_t motion_events, motion_disabled, motion_packets;\n    int64_t motion_in_x,motion_in_y,motion_out_x,motion_out_y;\n    int64_t motion_disabled_x,motion_disabled_y;\n",
+ [
+  484,
+  492
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  494,
+  497
+ ],
+ "        q->dropped++;\n",
+ [
+  498,
+  499
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  501,
+  505
+ ],
+ "#if defined(WYSE_BUILD)\n    q->dev[q->wptr] = (uint8_t)s->dev_mark;\n    { extern uint32_t g_kbd_queued; g_kbd_queued++; }\n",
+ [
+  502,
+  502
+ ],
+ [
+  506,
+  508
+ ],
+ "    q->produced++;\n    if ((uint32_t)q->count>q->peak) q->peak=(uint32_t)q->count;\n",
+ [
+  509,
+  511
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  513,
+  513
+ ],
+ [
+  517,
+  517
+ ],
+ "#if defined(WYSE_BUILD)\n    /*\n     * A key's byte that is still \"on its way\" (the hold after the last one\n     * was read) does not raise IRQ 1 now; kbd_step() does once the hold is\n     * over. Raised here, the guest's handler took the interrupt inside the\n     * hold, read the previous byte again, and the line stayed up: the 8259\n     * is edge-triggered, so when kbd_step() raised it after the hold there\n     * was no edge, and the keyboard was dead - IRQ 1 never came again while\n     * the byte waited. It took a two-byte key (E0 and a code: PgUp, PgDn,\n     * the arrows) or quick typing, as in M602 and the boot menu.\n     */\n    if (!(s->dev_mark && ps2_device_held(s, get_uticks())))\n        s->update_irq(s->update_arg, 1);\n",
+ [
+  515,
+  519
+ ],
+ [
+  538,
+  547
+ ],
+ "unsigned ps2_linux_to_set1(unsigned keycode)\n",
+ [
+  551,
+  551
+ ],
+ "    if (keycode < INPUT_MAKE_KEY_MIN)\n        return keycode;\n    if (keycode > INPUT_MAKE_KEY_MAX)\n",
+ [
+  532,
+  532
+ ],
+ "    unsigned code = linux_input_to_keycode_set1[keycode - INPUT_MAKE_KEY_MIN];\n    return code ? 0xe000 | code : 0;\n",
+ [
+  536,
+  537
+ ],
+ [
+  548,
+  549
+ ],
+ "#if defined(WYSE_BUILD)\nstatic void ps2_put_keycode_impl(PS2KbdState *s, int is_down, int keycode);\n",
+ [
+  550,
+  551
+ ],
+ "    s->common.dev_mark = 1;\n    ps2_put_keycode_impl(s, is_down, keycode);\n    s->common.dev_mark = 0;\n",
+ [
+  536,
+  536
+ ],
+ "static void ps2_put_keycode_impl(PS2KbdState *s, int is_down, int keycode)\n",
+ [
+  515,
+  515
+ ],
+ [
+  550,
+  550
+ ],
+ [
+  517,
+  517
+ ],
+ [
+  529,
+  529
+ ],
+ [
+  568,
+  569
+ ],
+ "        ps2_queue(&s->common, s->delay_keycode);\n",
+ [
+  571,
+  573
+ ],
+ "        ps2_queue(&s->common, keycode >> 8);\n",
+ [
+  576,
+  576
+ ],
+ [
+  578,
+  580
+ ],
+ "        keycode = ps2_linux_to_set1((unsigned)keycode) & 0xff;\n",
+ [
+  584,
+  585
+ ],
+ "        ps2_queue(&s->common, 0xe0);\n",
+ [
+  588,
+  593
+ ],
+ [
+  595,
+  597
+ ],
+ "        ps2_queue(&s->common, keycode | ((!is_down) << 7));\n",
+ [
+  599,
+  602
+ ],
+ "void kbd_step(void *opaque)\n",
+ [
+  604,
+  608
+ ],
+ "#if defined(WYSE_BUILD)\n        kbd->common.dev_mark = 1;\n",
+ [
+  616,
+  616
+ ],
+ "        ps2_queue(&(kbd->common), kbd->delay_keycode);\n#if defined(WYSE_BUILD)\n        kbd->common.dev_mark = 0;\n",
+ [
+  616,
+  616
+ ],
+ [
+  610,
+  610
+ ],
+ "#if defined(WYSE_BUILD)\n    {\n        extern uint32_t g_kbd_qcount, g_mouse_qcount;\n        g_kbd_qcount = s->kbd->common.queue.count;\n        g_mouse_qcount = s->mouse->common.queue.count;\n",
+ [
+  610,
+  610
+ ],
+ "    uint32_t now = get_uticks();\n    PS2State *ps[2] = {&s->kbd->common, &s->mouse->common};\n    for (int i = 0; i < 2; i++) {\n        PS2Queue *q = &ps[i]->queue;\n        bool held = ps2_device_held(ps[i], now);\n        if (q->count && (!q->dev[q->rptr] || !held))\n            ps[i]->update_irq(ps[i]->update_arg, 1);\n",
+ [
+  610,
+  610
+ ],
+ "    if ((s->mouse->mouse_status & MOUSE_STATUS_ENABLED) &&\n        !(s->mouse->mouse_status & MOUSE_STATUS_REMOTE) &&\n        (s->mouse->mouse_dx || s->mouse->mouse_dy || s->mouse->mouse_dz) &&\n        s->mouse->common.queue.count < (PS2_QUEUE_SIZE - 16)) {\n        ps2_mouse_event(s->mouse, 0, 0, 0, s->mouse->mouse_buttons);\n",
+ [
+  610,
+  610
+ ],
+ "#elif !defined(__wasm__)\n",
+ [
+  612,
+  627
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  629,
+  630
+ ],
+ "#if defined(WYSE_BUILD)\n    if (q->count != 0 && q->dev[q->rptr] && ps2_device_held(s, get_uticks())) {\n        /* the next byte is still on its way: the last one again, and the\n         * line down, so that kbd_step() raises a fresh edge for the next */\n",
+ [
+  635,
+  637
+ ],
+ [
+  645,
+  645
+ ],
+ "        return q->data[index];\n",
+ [
+  648,
+  648
+ ],
+ "    if (q->count != 0) {\n",
+ [
+  640,
+  643
+ ],
+ "        q->consumed++;\n        s->hold_since = get_uticks();\n        s->hold_active = true;\n        s->update_irq(s->update_arg, 0);     /* kbd_step() raises the next one */\n        return val;\n",
+ [
+  648,
+  648
+ ],
+ [
+  653,
+  653
+ ],
+ [
+  631,
+  643
+ ],
+ "        q->consumed++;\n",
+ [
+  644,
+  650
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  652,
+  703
+ ],
+ "            g_kbd_typematic = 0x2b;\n",
+ [
+  704,
+  719
+ ],
+ "        g_kbd_typematic = (uint8_t)(val & 0x7f);\n",
+ [
+  720,
+  733
+ ],
+ "static void ps2_mouse_send_packet(PS2MouseState *s)\n",
+ [
+  735,
+  735
+ ],
+ [
+  745,
+  745
+ ],
+ "    int dx1, dy1, dz1;\n    int pkt_len = (s->mouse_type == 3 || s->mouse_type == 4) ? 4 : 3;\n",
+ [
+  748,
+  748
+ ],
+ "    if (s->common.queue.count + pkt_len > PS2_QUEUE_SIZE)\n",
+ [
+  796,
+  797
+ ],
+ "    dx1 = s->mouse_dx;\n    dy1 = s->mouse_dy;\n",
+ [
+  751,
+  751
+ ],
+ "    /* XXX: increase range to 8 bits ? */\n    if (dx1 > 127)\n        dx1 = 127;\n    else if (dx1 < -127)\n        dx1 = -127;\n    if (dy1 > 127)\n        dy1 = 127;\n    else if (dy1 < -127)\n        dy1 = -127;\n",
+ [
+  760,
+  785
+ ],
+ "    s->motion_packets++;s->motion_out_x+=dx1;s->motion_out_y+=dy1;\n    s->mouse_dx -= dx1;\n    s->mouse_dy -= dy1;\n",
+ [
+  788,
+  790
+ ],
+ "#if defined(WYSE_BUILD)\nstatic void ps2_mouse_event_impl(PS2MouseState *s, int dx, int dy, int dz, int buttons_state);\nvoid ps2_mouse_event(PS2MouseState *s, int dx, int dy, int dz, int buttons_state)\n",
+ [
+  793,
+  793
+ ],
+ "    s->common.dev_mark = 1;\n    ps2_mouse_event_impl(s, dx, dy, dz, buttons_state);\n    s->common.dev_mark = 0;\n",
+ [
+  789,
+  789
+ ],
+ "static void ps2_mouse_event_impl(PS2MouseState *s,\n",
+ [
+  792,
+  792
+ ],
+ [
+  515,
+  515
+ ],
+ [
+  791,
+  792
+ ],
+ [
+  824,
+  824
+ ],
+ [
+  820,
+  820
+ ],
+ [
+  794,
+  794
+ ],
+ "    if (!(s->mouse_status & MOUSE_STATUS_ENABLED)) {\n        s->motion_disabled++;s->motion_disabled_x+=dx;s->motion_disabled_y-=dy;\n",
+ [
+  796,
+  796
+ ],
+ [
+  783,
+  784
+ ],
+ "    s->motion_events++;s->motion_in_x+=dx;s->motion_in_y-=dy;\n",
+ [
+  784,
+  784
+ ],
+ [
+  798,
+  799
+ ],
+ "    if (s->mouse_type == 3 || s->mouse_type == 4)\n        s->mouse_dz += dz;\n",
+ [
+  801,
+  808
+ ],
+ "        while (s->common.queue.count < (PS2_QUEUE_SIZE - 16)) {\n",
+ [
+  810,
+  811
+ ],
+ "            ps2_mouse_send_packet(s);\n",
+ [
+  813,
+  818
+ ],
+ "void ps2_mouse_report(PS2MouseState *s) {\n    if (!s) return;\n    printf(\"motion: PS2 events %u packets %u disabled %u type %u rate %u status %x, queue %d peak %u dropped-bytes %u bytes queued/read %u/%u\\n\",\n        s->motion_events,s->motion_packets,s->motion_disabled,s->mouse_type,s->mouse_sample_rate,\n        s->mouse_status,s->common.queue.count,s->common.queue.peak,s->common.queue.dropped,\n        s->common.queue.produced,s->common.queue.consumed);\n    printf(\"motion: PS2 xy in %lld/%lld packetized %lld/%lld pending %d/%d disabled %lld/%lld\\n\",\n        (long long)s->motion_in_x,(long long)s->motion_in_y,(long long)s->motion_out_x,(long long)s->motion_out_y,\n        s->mouse_dx,s->mouse_dy,(long long)s->motion_disabled_x,(long long)s->motion_disabled_y);\n",
+ [
+  817,
+  876
+ ],
+ "            ps2_mouse_send_packet(s);\n",
+ [
+  878,
+  955
+ ],
+ "#elif !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  957,
+  981
+ ]
+]

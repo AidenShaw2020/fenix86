@@ -1,0 +1,11 @@
+[
+ [
+  1,
+  146
+ ],
+ "    /* Derived live-key count used only to select an equivalent slot loop.\n     * This consumes padding before the next 32-bit field. */\n    uint8_t keyed_slots;\n",
+ [
+  146,
+  175
+ ]
+]

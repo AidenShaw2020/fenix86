@@ -1,0 +1,80 @@
+[
+ [
+  1,
+  6
+ ],
+ " * grSstWinOpen at 640x480, a clear, separate mip-level uploads and exact\n * textured pixel checks including a cached re-upload, a swap, grSstWinClose and\n",
+ [
+  8,
+  46
+ ],
+ "typedef DWORD (__stdcall *v9x_gr_query)(const DWORD *, DWORD *);\n",
+ [
+  47,
+  137
+ ],
+ "/* Exercise the actual Partial export used for NFS's separately uploaded\n * mip levels, then sample rendered pixels through the DLL's own LFB. */\nstatic int v9x_gl3p_texture(HMODULE module)\n",
+ [
+  139,
+  139
+ ],
+ "    typedef DWORD (__stdcall *Partial)(DWORD,DWORD,DWORD,DWORD,DWORD,\n                                       DWORD,DWORD,const void *,DWORD,DWORD);\n    typedef void (__stdcall *Source)(DWORD,DWORD,DWORD,const DWORD *);\n    typedef void (__stdcall *State3)(DWORD,DWORD,DWORD);\n    typedef void (__stdcall *State5)(DWORD,DWORD,DWORD,DWORD,DWORD);\n    typedef void (__stdcall *State7)(DWORD,DWORD,DWORD,DWORD,DWORD,DWORD,DWORD);\n    typedef void (__stdcall *Triangle)(const void *,const void *,const void *);\n    typedef DWORD (__stdcall *Lock)(DWORD,DWORD,DWORD,DWORD,DWORD,DWORD *);\n    typedef DWORD (__stdcall *Unlock)(DWORD,DWORD);\n    Partial partial = (Partial)v9x_gl3p_proc(module,\"_grTexDownloadMipMapLevelPartial@40\");\n    Source source = (Source)v9x_gl3p_proc(module,\"_grTexSource@16\");\n    State3 layout = (State3)v9x_gl3p_proc(module,\"_grVertexLayout@12\");\n    State5 color = (State5)v9x_gl3p_proc(module,\"_grColorCombine@20\");\n    State5 alpha = (State5)v9x_gl3p_proc(module,\"_grAlphaCombine@20\");\n    State7 combine = (State7)v9x_gl3p_proc(module,\"_grTexCombine@28\");\n    Triangle triangle = (Triangle)v9x_gl3p_proc(module,\"_grDrawTriangle@12\");\n    Lock lock = (Lock)v9x_gl3p_proc(module,\"_grLfbLock@24\");\n    Unlock unlock = (Unlock)v9x_gl3p_proc(module,\"_grLfbUnlock@8\");\n    WORD data[64];\n    DWORD info[5];\n    DWORD lfb[5];\n    DWORD actual;\n    DWORD lod;\n    DWORD offset = 0ul;\n    DWORD expected[4] = {0x001Ful,0x07E0ul,0xF800ul,0xFFFFul};\n    float v[3][8];\n    union {DWORD u;float f;} packed;\n    unsigned int i;\n    unsigned int j;\n    int ok = 1;\n",
+ [
+  137,
+  137
+ ],
+ "    layout(1ul,0ul,1ul);\n    layout(2ul,8ul,1ul);\n    layout(4ul,12ul,1ul);\n    layout(0x30ul,16ul,1ul);\n    layout(0x40ul,24ul,1ul);\n    color(3ul,1ul,0ul,1ul,0ul);\n    alpha(1ul,0ul,0ul,2ul,0ul);\n    combine(0ul,1ul,0ul,1ul,0ul,0ul,0ul);\n    packed.u = 0xfffffffful;\n    for (i=0u;i<3u;++i) {\n        for(j=0u;j<8u;++j) {v[i][j]=0.0f;}\n        v[i][3]=1.0f;\n        v[i][4]=packed.f;\n        v[i][6]=128.0f;\n        v[i][7]=128.0f;\n",
+ [
+  127,
+  127
+ ],
+ "    v[0][0]=20.0f;v[0][1]=20.0f;\n    v[1][0]=200.0f;v[1][1]=20.0f;\n    v[2][0]=20.0f;v[2][1]=200.0f;\n    for(lod=3ul;lod>=1ul;--lod) {\n        for(i=0u;i<64u;++i) {data[i]=(WORD)expected[3ul-lod];}\n        if(!partial(0ul,0x800ul,lod,3ul,0ul,10ul,3ul,data,\n                     0ul,(1ul<<lod)-1ul)) {ok=0;}\n        info[0]=lod;info[1]=lod;info[2]=0ul;info[3]=10ul;info[4]=0ul;\n        source(0ul,0x800ul+offset,3ul,info);\n        triangle(v[0],v[1],v[2]);\n        lfb[0]=sizeof(lfb);\n        actual=0xfffffffful;\n        if(lock(0ul,1ul,0xfful,0ul,0ul,lfb)) {\n            actual=*(const WORD *)((const BYTE *)lfb[1]+40ul*lfb[2]+80ul);\n            unlock(0ul,1ul);\n",
+ [
+  112,
+  112
+ ],
+ "        if(actual!=expected[3ul-lod]) {ok=0;}\n        v9x_gl3p_hex(lod==3ul?\"Partial8\":(lod==2ul?\"Partial4\":\"Partial2\"),actual);\n        offset+=(1ul<<lod)*(1ul<<lod)*2ul;\n",
+ [
+  113,
+  113
+ ],
+ "    /* Upload again at a sourced address: cached texels must be invalidated. */\n    for(i=0u;i<64u;++i) {data[i]=0xffffu;}\n    if(!partial(0ul,0x800ul,3ul,3ul,0ul,10ul,3ul,data,0ul,7ul)) {ok=0;}\n    info[0]=3ul;info[1]=3ul;\n    source(0ul,0x800ul,3ul,info);\n    triangle(v[0],v[1],v[2]);\n    lfb[0]=sizeof(lfb);\n    actual=0xfffffffful;\n    if(lock(0ul,1ul,0xfful,0ul,0ul,lfb)) {\n        actual=*(const WORD *)((const BYTE *)lfb[1]+40ul*lfb[2]+80ul);\n        unlock(0ul,1ul);\n",
+ [
+  113,
+  113
+ ],
+ "    if(actual!=0xfffful) {ok=0;}\n    v9x_gl3p_hex(\"PartialReupload\",actual);\n    v9x_gl3p_write(\"TextureResult\",ok?\"PASS\":\"FAIL\");\n    return ok;\n",
+ [
+  130,
+  131
+ ],
+ [
+  138,
+  154
+ ],
+ "    int texture_ok = 0;\n    v9x_gr_query query;\n    DWORD want[4] = {0xfffffffful,0xfffffffful,2ul,0ul};\n    DWORD modes[16];\n    DWORD mode_bytes;\n    DWORD mode_mask = 0ul;\n    DWORD mode_index;\n",
+ [
+  155,
+  186
+ ],
+ "    query = (v9x_gr_query)v9x_gl3p_proc(module,\"_grQueryResolutions@8\");\n    mode_bytes = query(want, 0);\n    if (mode_bytes <= sizeof(modes)) {\n        mode_bytes = query(want, modes);\n        for (mode_index = 0ul; mode_index < mode_bytes / 4ul; mode_index += 4ul) {\n            if (modes[mode_index] == 7ul) {mode_mask |= 1ul;}\n            if (modes[mode_index] == 8ul) {mode_mask |= 2ul;}\n            if (modes[mode_index] == 12ul) {mode_mask |= 4ul;}\n",
+ [
+  112,
+  113
+ ],
+ "    v9x_gl3p_hex(\"ModeMask640_800_1024\", mode_mask);\n",
+ [
+  187,
+  212
+ ],
+ "        texture_ok = v9x_gl3p_texture(module) && (mode_mask & 1ul) != 0ul;\n",
+ [
+  213,
+  223
+ ],
+ "    v9x_gl3p_write(\"Result\", context != 0ul && texture_ok ? \"PASS\" : \"FAIL\");\n    ExitProcess(context != 0ul && texture_ok ? 0u : 1u);\n",
+ [
+  226,
+  226
+ ]
+]

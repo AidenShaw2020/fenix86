@@ -1,0 +1,135 @@
+[
+ [
+  1,
+  3
+ ],
+ "#if !defined(NO_CODEGEN) && !(defined __amd64__ || defined _M_X64 || defined __aarch64__ || defined _M_ARM64)\n",
+ [
+  5,
+  12
+ ],
+ "/* The pixel pipeline consumes bit 31 before moving it to bit 0. */\nstatic inline uint32_t voodoo_stipple_rotate(uint32_t mask, uint32_t pixels)\n",
+ [
+  286,
+  286
+ ],
+ "    const unsigned shift = pixels & 31u;\n    return shift ? (mask << shift) | (mask >> (32u - shift)) : mask;\n",
+ [
+  294,
+  295
+ ],
+ [
+  13,
+  13
+ ],
+ "int voodoo_triangle_lod_base(const voodoo_params_t *params, int tmu);\nvoid voodoo_prepare_texture_span(const voodoo_params_t *params, int tmu, const int64_t stw[3],\n                                 int xdir, unsigned pixels, int triangle_lod, uint32_t (*samples)[4]);\n",
+ [
+  14,
+  14
+ ],
+ "#ifdef FENIX86_BUILD\ntypedef struct {\n    uint32_t pixels_in, pixels_out, chroma_fail, depth_fail, alpha_fail;\n} VoodooRasterCounters;\n",
+ [
+  14,
+  14
+ ],
+ "void voodoo_triangle_counted(voodoo_t *voodoo, voodoo_params_t *params, int parity,\n                            VoodooRasterCounters *counters);\nvoid voodoo_triangle_commit(voodoo_t *voodoo, const VoodooRasterCounters *even,\n                           const VoodooRasterCounters *odd);\n",
+ [
+  11,
+  12
+ ],
+ "#define DEPTH_TEST_COUNT(comp_depth, failures)                    \\\n",
+ [
+  16,
+  18
+ ],
+ "                (failures)++;           \\\n",
+ [
+  20,
+  22
+ ],
+ "                    (failures)++;       \\\n",
+ [
+  24,
+  28
+ ],
+ "                    (failures)++;       \\\n",
+ [
+  30,
+  34
+ ],
+ "                    (failures)++;       \\\n",
+ [
+  36,
+  40
+ ],
+ "                    (failures)++;       \\\n",
+ [
+  42,
+  46
+ ],
+ "                    (failures)++;       \\\n",
+ [
+  48,
+  52
+ ],
+ "                    (failures)++;       \\\n",
+ [
+  54,
+  61
+ ],
+ "#define DEPTH_TEST(depth) DEPTH_TEST_COUNT(depth, voodoo->fbiZFuncFail)\n",
+ [
+  61,
+  123
+ ],
+ "#define ALPHA_TEST_COUNT(src_a, failures)                   \\\n",
+ [
+  125,
+  127
+ ],
+ "                (failures)++;     \\\n",
+ [
+  129,
+  131
+ ],
+ "                    (failures)++; \\\n",
+ [
+  133,
+  137
+ ],
+ "                    (failures)++; \\\n",
+ [
+  139,
+  143
+ ],
+ "                    (failures)++; \\\n",
+ [
+  145,
+  149
+ ],
+ "                    (failures)++; \\\n",
+ [
+  151,
+  155
+ ],
+ "                    (failures)++; \\\n",
+ [
+  157,
+  161
+ ],
+ "                    (failures)++; \\\n",
+ [
+  163,
+  170
+ ],
+ "#define ALPHA_TEST(alpha) ALPHA_TEST_COUNT(alpha, voodoo->fbiAFuncFail)\n",
+ [
+  170,
+  298
+ ],
+ "    voodoo_port_render_idle(voodoo);\n",
+ [
+  299,
+  320
+ ]
+]

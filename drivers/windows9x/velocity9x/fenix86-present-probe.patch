@@ -1,0 +1,121 @@
+--- a/tools/diag/d3d32_probe_win32.c
++++ b/tools/diag/d3d32_probe_win32.c
+@@ -6027,6 +6027,108 @@
+     }
+ }
+ 
++typedef HRESULT (WINAPI *d32_flip_status_fn)(D32_OBJECT *, DWORD);
++
++static HRESULT d32_present(D32_SESSION *session, D32_TLVERTEX geometry[3], DWORD background)
++{
++    DWORD started;
++    HRESULT hr = d32_fill(session->back, DDBLT_COLORFILL, background);
++    if (!hr)
++        hr = d32_draw(session->device, geometry, 3);
++    if (!hr)
++        hr = ((d32_flip_fn)session->primary->vtbl[DDS_FLIP])(
++            session->primary, 0, DDFLIP_WAIT);
++    if (hr)
++        return hr;
++    started = GetTickCount();
++    do {
++        hr = ((d32_flip_status_fn)session->primary->vtbl[18])(session->primary, 2);
++        if (hr != (HRESULT)0x8876021cul)
++            break;
++        Sleep(0);
++    } while (GetTickCount() - started < 2000);
++    return hr;
++}
++
++static void d32_fps(HWND window)
++{
++    D32_SESSION session;
++    D32_PATH path;
++    D32_TLVERTEX geometry[3];
++    DWORD handled, declined, forced, draws, frames = 0;
++    DWORD start = 0, elapsed = 0;
++    HRESULT hr;
++    int last = 0;
++    char line[256];
++
++    if (!d32_session_open(&session, window, 16, "Fps")) {
++        d32_finish("FPS-NO-DEVICE", 2);
++    }
++    ((d32_render_state_fn)session.device->vtbl[D3DDEV2_SET_RENDER_STATE])(
++        session.device, D3DRENDERSTATE_ZENABLE, 0);
++    ((d32_render_state_fn)session.device->vtbl[D3DDEV2_SET_RENDER_STATE])(
++        session.device, D3DRENDERSTATE_CULLMODE, 1);
++    d32_vertex(&geometry[0], 24, 24, .5f, 0xffff2020ul);
++    d32_vertex(&geometry[1], 600, 48, .5f, 0xff20ff20ul);
++    d32_vertex(&geometry[2], 80, 450, .5f, 0xff2020fful);
++    /* A held magenta baseline gives the host time to identify the viewport.
++     * This presentation is outside the measured workload. */
++    if (d32_present(&session, geometry, 0xf81fu))
++        d32_finish("FPS-BASELINE-FAILED", 2);
++    Sleep(750);
++    d32_path_read(&path);
++    if (!path.ok)
++        d32_finish("FPS-NO-TRACE", 2);
++    handled = d32_trace.snapshot.d3d.flip_handled;
++    declined = d32_trace.snapshot.d3d.flip_declined;
++    forced = d32_trace.snapshot.d3d.flip_forced_idle;
++    draws = d32_trace.snapshot.d3d.r3d_list_triangles_in;
++
++    d32_line("Stage", "fps-begin");
++    do {
++        DWORD completed;
++        MSG message;
++        while (PeekMessageA(&message, 0, 0, 0, PM_REMOVE)) {
++            TranslateMessage(&message);
++            DispatchMessageA(&message);
++        }
++        /* The cyan background identifies the final measured frame.
++         * It does the same clear, triangle draw and completed flip as the others. */
++        last = frames && GetTickCount() - start >= 20000;
++        geometry[0].sx = (float)(24 + (frames & 63));
++        hr = d32_present(&session, geometry, last ? 0x07ffu : (frames & 1) ? 0x0080u : 0x0800u);
++        if (hr)
++            break;
++        completed = GetTickCount();
++        if (!frames)
++            start = completed;
++        ++frames;
++        elapsed = completed - start;
++    } while (!last);
++    /* Keep this marker visible while QEMU samples it. Time and frame count
++     * were captured before this hold. */
++    if (last && !hr)
++        Sleep(750);
++    d32_line("Stage", "fps-end");
++    d32_hx("FpsFrames", frames);
++    d32_hx("FpsTicks", elapsed);
++    d32_hx("FpsHr", (DWORD)hr);
++    d32_path_read(&path);
++    if (!path.ok)
++        d32_finish("FPS-TRACE-LOST", 2);
++    handled = d32_trace.snapshot.d3d.flip_handled - handled;
++    declined = d32_trace.snapshot.d3d.flip_declined - declined;
++    forced = d32_trace.snapshot.d3d.flip_forced_idle - forced;
++    draws = d32_trace.snapshot.d3d.r3d_list_triangles_in - draws;
++    wsprintfA(line, "FENIX86-FPS RESULT frames=%lu ticks=%lu handled=%lu declined=%lu forced=%lu triangles=%lu hr=%08lx\r\n",
++              frames, elapsed, handled, declined, forced, draws, (DWORD)hr);
++    d32_line("Presentation", line);
++    d32_session_close(&session);
++
++    d32_finish(hr || frames < 2 || !last || handled != frames || declined || forced ? "FPS-FAIL" : "FPS-PASS",
++               hr || frames < 2 || !last || handled != frames || declined || forced ? 1 : 0);
++}
++
+ /* The child's whole run; never returns. */
+ static void d32_child(HWND window, DWORD bpp)
+ {
+@@ -6317,6 +6419,9 @@
+     }
+     ShowWindow(window, SW_SHOWNORMAL);
+     SetForegroundWindow(window);
++    if (d32_has_switch("/fps")) {
++        d32_fps(window);
++    }
+     if (d32_has_switch("/child")) {
+         d32_child(window, bpp);
+     }

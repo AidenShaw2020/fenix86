@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  7
+ ],
+ "typedef bool FpuNativeStore(void *cpu, bool wide, bool pop, int seg, uint32_t addr);\n",
+ [
+  8,
+  9
+ ],
+ "void fpu_set_native_store(FPU *fpu, FpuNativeStore *store);\n",
+ [
+  10,
+  14
+ ]
+]

@@ -1,0 +1,1702 @@
+[
+ [
+  1,
+  35
+ ],
+ [
+  37,
+  37
+ ],
+ "#if defined(FENIX86_BUILD)\n#include \"edid.h\"\n",
+ [
+  47,
+  48
+ ],
+ [
+  50,
+  50
+ ],
+ [
+  40,
+  40
+ ],
+ [
+  45,
+  61
+ ],
+ [
+  112,
+  120
+ ],
+ [
+  94,
+  100
+ ],
+ [
+  78,
+  265
+ ],
+ "    /*\n     * One packing for every target, including Circle.\n     *\n     * A CIRCLE_BUILD branch here used to return (b << 16) | (g << 8) | r,\n     * on the reasoning that the Pi firmware framebuffer is RGB while this\n     * renderer's 32-bit target is BGR.  It was recorded as a verified fix\n     * for a wrong red/blue palette, but it is what produces one.  The image\n     * whose SHA-256 is 29cf4751... is the build carrying that branch and is\n     * what the SD card boots, and on it every cyan in M602 comes out yellow\n     * and every blue comes out red: a plain red/blue exchange.\n     *\n     * Nothing in Circle asks for the other order either.  It never sends the\n     * SET_PIXEL_ORDER mailbox tag, so the component order is whatever the\n     * firmware defaults to, and it declares a 32-bit surface as ARGB8888 -\n     * red at bits 16..23, which is exactly this expression.\n     */\n",
+ [
+  266,
+  307
+ ],
+ "        col = rgb_to_pixel(c6_to_8(s->palette[v]),\n                           c6_to_8(s->palette[v + 1]),\n                           c6_to_8(s->palette[v + 2]));\n",
+ [
+  311,
+  433
+ ],
+ [
+  433,
+  433
+ ],
+ "#ifdef FENIX86_BUILD\n/* Single writer (guest register I/O), independent display core. A flip\n * releases the old front page for immediate reuse, even if the display\n * core is still converting its rows. Detect A -> B -> A as well. */\nstatic void vbe_set_page(VGAState *s, uint32_t start, uint32_t pitch)\n",
+ [
+  430,
+  430
+ ],
+ "    if (__atomic_load_n(&s->vbe_start_addr, __ATOMIC_RELAXED) == start &&\n        __atomic_load_n(&s->vbe_line_offset, __ATOMIC_RELAXED) == pitch)\n",
+ [
+  448,
+  448
+ ],
+ "    __atomic_add_fetch(&s->vbe_page_seq, 1, __ATOMIC_SEQ_CST);\n    __atomic_store_n(&s->vbe_start_addr, start, __ATOMIC_RELEASE);\n    __atomic_store_n(&s->vbe_line_offset, pitch, __ATOMIC_RELEASE);\n    __atomic_add_fetch(&s->vbe_page_seq, 1, __ATOMIC_SEQ_CST);\n",
+ [
+  432,
+  433
+ ],
+ "static bool vbe_page_stable(VGAState *s, uint32_t seq)\n",
+ [
+  430,
+  430
+ ],
+ "    __atomic_thread_fence(__ATOMIC_ACQ_REL);\n    if (!(seq & 1) && seq == __atomic_load_n(&s->vbe_page_seq, __ATOMIC_ACQUIRE))\n",
+ [
+  1752,
+  1752
+ ],
+ "    /* The private surface and row cache may now contain a mixture of\n     * pages. Keep the last published frame and rebuild all rows next time. */\n    memset(s->vbe_shadow_key, 0, sizeof(s->vbe_shadow_key));\n",
+ [
+  1754,
+  1755
+ ],
+ [
+  1767,
+  1767
+ ],
+ [
+  1764,
+  1764
+ ],
+ [
+  434,
+  516
+ ],
+ "#ifdef FENIX86_BUILD\n    vbe_set_page(s, offset / 4, linelength);\n",
+ [
+  617,
+  617
+ ],
+ [
+  517,
+  518
+ ],
+ [
+  624,
+  624
+ ],
+ [
+  561,
+  562
+ ],
+ [
+  521,
+  557
+ ],
+ "    s->gr[VGA_GFX_MODE] = (s->gr[VGA_GFX_MODE] & ~0x70) |\n",
+ [
+  559,
+  562
+ ],
+ "#if !defined(SCALE_3_2) && !defined(SWAPXY) && BPP == 32\n",
+ [
+  434,
+  434
+ ],
+ " * Text a scan line at a time, for what the cell renderer below cannot show.\n",
+ [
+  436,
+  436
+ ],
+ " * That renderer draws whole character cells from the start address down, so\n * it has no place for the split screen (below the line compare the card\n * fetches from address zero again), a preset row scan (the top row starts\n * part-way into its cells), pixel panning, or more rows than its cache holds.\n * Prehistorik 2's crack intro uses the first three at once: a text screen\n * scrolling smoothly in both directions above line 129, and the HYBRID logo\n * with its wavy borders fixed below it, in the memory at address zero.  Only\n * the scroller ever appeared.\n",
+ [
+  436,
+  436
+ ],
+ " * Everything is redrawn on every refresh; this path is taken only while one\n * of those registers is in use.\n",
+ [
+  440,
+  440
+ ],
+ "static void vga_text_lines(VGAState *s, const uint8_t *const font_base[2],\n                           int cols, int cwidth, int cheight,\n                           uint32_t chars_per_row, uint32_t start_addr,\n                           SimpleFBDrawFunc *redraw_func, void *opaque)\n",
+ [
+  442,
+  442
+ ],
+ [
+  569,
+  569
+ ],
+ "    const uint8_t *vram = s->vga_ram;\n    int lines = (s->cr[0x12] | ((s->cr[0x07] & 0x02) << 7) |\n                 ((s->cr[0x07] & 0x40) << 3)) + 1;\n    if (cols > MAX_TEXT_WIDTH) cols = MAX_TEXT_WIDTH;\n    int w = cols * cwidth;\n    if (w > fb_dev->width) w = fb_dev->width;\n    if (lines > fb_dev->height) lines = fb_dev->height;\n    const int x1 = (fb_dev->width - w) / 2, y1 = (fb_dev->height - lines) / 2;\n    if (x1 != s->last_draw_x || y1 != s->last_draw_y ||\n        w != s->last_draw_w || lines != s->last_draw_h) {\n        memset(fb_dev->fb_data, 0, (size_t)fb_dev->height * fb_dev->stride);\n        s->last_draw_x = x1; s->last_draw_y = y1;\n        s->last_draw_w = w; s->last_draw_h = lines;\n",
+ [
+  580,
+  580
+ ],
+ "    /* So that the cell renderer repaints everything when it takes over. */\n    s->last_width = -1;\n",
+ [
+  581,
+  581
+ ],
+ "    const uint32_t line_compare = s->cr[0x18] | ((s->cr[0x07] & 0x10) << 4) |\n                                  ((s->cr[0x09] & 0x40) << 3);\n    const int dscan = s->cr[0x09] >> 7;\n    /* Attribute register 13h: in nine-dot modes 8 means no shift and 0-7\n     * shift one to eight dots; in eight-dot modes 0-7 are the shift. */\n    const int p = s->ar[0x13] & 0x0f;\n    int pan = cwidth == 9 ? (p >= 8 ? 0 : p + 1) : (p & 7);\n    const uint32_t cursor_addr = (s->cr[0x0e] << 8) | s->cr[0x0f];\n    const unsigned cstart = s->cr[0x0a], cend = s->cr[0x0b] & 0x1f;\n",
+ [
+  581,
+  581
+ ],
+ "    uint32_t row_addr = start_addr + ((s->cr[0x08] >> 5) & 3);\n    int rs = s->cr[0x08] & 0x1f, dcount = 0, split = 0;\n    static uint32_t buf[(MAX_TEXT_WIDTH + 1) * 9];\n",
+ [
+  581,
+  581
+ ],
+ "    for (int y = 0; y < lines; y++) {\n        if (!split && (uint32_t)y > line_compare) {\n            split = 1;\n            row_addr = 0;\n            rs = 0;\n            dcount = 0;\n            /* Pixel panning compatibility: the panel does not scroll. */\n            if (s->ar[0x10] & 0x20) pan = 0;\n",
+ [
+  751,
+  751
+ ],
+ "        uint32_t *o = buf;\n        for (int cx = 0; cx <= cols; cx++) {    /* one more for the panning */\n            const uint32_t a = ((row_addr + cx) * 4u) & 0x1fffcu;\n            const unsigned ch = vram[a], at = vram[a + 1];\n            unsigned bg = at >> 4;\n            int blinks = 0;\n            if (s->ar[0x10] & 0x08) {\n                blinks = (bg & 8) != 0;\n                bg &= 7;\n",
+ [
+  748,
+  748
+ ],
+ "            const uint32_t bgc = s->last_palette[bg];\n            uint32_t fgc = s->last_palette[at & 0x0f];\n            if (blinks && !s->cursor_visible_phase) fgc = bgc;\n            unsigned bits = rs < cheight ? font_base[(at >> 3) & 1][(32u * ch + rs) * 4u] : 0;\n            if (row_addr + cx == cursor_addr && !(cstart & 0x20) &&\n                s->cursor_visible_phase &&\n                rs >= (int)(cstart & 0x1f) && rs <= (int)cend)\n                bits = 0xff;\n            for (int b = 7; b >= 0; b--)\n                *o++ = ((bits >> b) & 1) ? fgc : bgc;\n            if (cwidth == 9)\n                *o++ = (ch >= 0xb0 && ch <= 0xdf && (s->ar[0x10] & 0x04) &&\n                        (bits & 1)) ? fgc : bgc;\n",
+ [
+  751,
+  751
+ ],
+ "        memcpy(fb_dev->fb_data + (size_t)(y1 + y) * fb_dev->stride + (size_t)x1 * 4,\n               buf + pan, (size_t)w * 4);\n        /* Scan doubling clocks the row scan counter every other line. */\n        if (dscan && !dcount) {\n            dcount = 1;\n            continue;\n",
+ [
+  751,
+  751
+ ],
+ "        dcount = 0;\n        if (++rs >= cheight) {\n            rs = 0;\n            row_addr += chars_per_row;\n",
+ [
+  751,
+  751
+ ],
+ [
+  787,
+  787
+ ],
+ [
+  795,
+  796
+ ],
+ [
+  794,
+  794
+ ],
+ [
+  797,
+  797
+ ],
+ [
+  563,
+  575
+ ],
+ "#if defined(FENIX86_BUILD) && !defined(SCALE_3_2) && !defined(SWAPXY) && !defined(FULL_UPDATE)\n    const bool incremental = s->setup_display;\n",
+ [
+  617,
+  617
+ ],
+ "    const bool incremental = false;\n",
+ [
+  624,
+  624
+ ],
+ [
+  576,
+  576
+ ],
+ "    const bool blink = after_eq(now, s->cursor_blink_time);\n    if (blink) {\n        s->cursor_blink_time = now + (incremental ? 500000u : 133333u);\n",
+ [
+  579,
+  579
+ ],
+ "        /* On the setup display only the cursor and blinking attributes\n         * need repainting when the phase changes. */\n        if (!incremental)\n",
+ [
+  362,
+  362
+ ],
+ [
+  365,
+  365
+ ],
+ [
+  371,
+  371
+ ],
+ "    full_update = update_palette16(s, s->last_palette) || full_update;\n",
+ [
+  371,
+  371
+ ],
+ [
+  584,
+  608
+ ],
+ "#if !defined(SCALE_3_2) && !defined(SWAPXY) && BPP == 32\n",
+ [
+  677,
+  677
+ ],
+ "        const uint32_t lc = s->cr[0x18] | ((s->cr[0x07] & 0x10) << 4) |\n                            ((s->cr[0x09] & 0x40) << 3);\n        const int p = s->ar[0x13] & 0x0f;\n        const int pan = cwidth == 9 ? (p >= 8 ? 0 : p + 1) : (p & 7);\n        if ((s->cr[0x08] & 0x7f) || pan || lc + 1 < (uint32_t)height1 ||\n            height > MAX_TEXT_HEIGHT || cheight > 16) {\n            vga_text_lines(s, font_base, width, cwidth, cheight,\n                           line_offset / 4, start_addr, redraw_func, opaque);\n",
+ [
+  1421,
+  1422
+ ],
+ [
+  1439,
+  1439
+ ],
+ [
+  1459,
+  1459
+ ],
+ [
+  1063,
+  1063
+ ],
+ [
+  1071,
+  1071
+ ],
+ [
+  611,
+  631
+ ],
+ "#ifdef FENIX86_BUILD\n    /* Publish the text viewport just as the scanline and graphics paths do. */\n    s->last_draw_x = x1;\n    s->last_draw_y = y1;\n    s->last_draw_w = width1;\n    s->last_draw_h = height1;\n",
+ [
+  632,
+  632
+ ],
+ [
+  632,
+  699
+ ],
+ "            if (full_update || ch_attr != s->last_ch_attr[cy * width + cx] ||\n                (cursor_offset == ch_addr && (!incremental || blink)) ||\n                (blink && (ch_attr & 0x8000))) {\n",
+ [
+  701,
+  708
+ ],
+ "                /*\n                 * Attribute bit 7 is the blink flag, not a fourth\n                 * background colour bit.\n                 *\n                 * Taking the background as cattr >> 4 folded that bit\n                 * into the palette index, so a blinking cell came out\n                 * as the bright version of its background and never\n                 * blinked: brown (6) became yellow (14), which is the\n                 * yellow block seen over the selected entry in\n                 * Prehistorik's setup screen.\n                 *\n                 * The bit only means blink while Attribute Controller\n                 * register 10h bit 3 is set; with it clear, bit 7 really\n                 * does select a bright background, so honour the mode\n                 * rather than always masking.\n                 */\n                unsigned bg_index = cattr >> 4;\n                int cell_blinks = 0;\n                if (s->ar[0x10] & 0x08) {\n                    cell_blinks = (bg_index & 8) != 0;\n                    bg_index &= 7;\n",
+ [
+  720,
+  720
+ ],
+ "                bgcol = s->last_palette[bg_index];\n",
+ [
+  710,
+  710
+ ],
+ "                /* Off phase: draw the glyph in its own background, so\n                 * the cell keeps its colours and only the character\n                 * disappears. */\n                if (cell_blinks && !s->cursor_visible_phase) fgcol = bgcol;\n",
+ [
+  711,
+  780
+ ],
+ "        if (incremental && !full_update && cx_max >= cx_min)\n            redraw_func(opaque, x1 + cx_min * cwidth, y1 + cy * cheight,\n                        (cx_max - cx_min + 1) * cwidth, cheight);\n",
+ [
+  786,
+  794
+ ],
+ "    if (!incremental || full_update)\n",
+ [
+  1177,
+  1177
+ ],
+ [
+  1186,
+  1187
+ ],
+ [
+  434,
+  434
+ ],
+ " * Whether a row still holds what was drawn, a word at a time.\n",
+ [
+  436,
+  436
+ ],
+ " * Circle's memcmp() is a byte loop with a compare and a branch per byte;\n * over a 640x480 High Colour frame that alone was 2.8 ms, sixty times a\n * second, for a screen that had not changed.  Only equality matters here,\n * so eight bytes are compared at a time and the differences OR-ed together.\n",
+ [
+  440,
+  440
+ ],
+ "static bool vbe_row_same(const uint8_t *a, const uint8_t *b, size_t n)\n",
+ [
+  442,
+  442
+ ],
+ "    size_t i = 0;\n    if ((((uintptr_t)a | (uintptr_t)b) & 7) == 0) {\n        const uint64_t *pa = (const uint64_t *)a, *pb = (const uint64_t *)b;\n        const size_t words = n / 8;\n        size_t w = 0;\n        for (; w + 4 <= words; w += 4) {\n            if ((pa[w] ^ pb[w]) | (pa[w + 1] ^ pb[w + 1]) |\n                (pa[w + 2] ^ pb[w + 2]) | (pa[w + 3] ^ pb[w + 3]))\n                return false;\n",
+ [
+  364,
+  364
+ ],
+ "        for (; w < words; w++)\n            if (pa[w] != pb[w]) return false;\n        i = words * 8;\n",
+ [
+  365,
+  365
+ ],
+ "    for (; i < n; i++)\n        if (a[i] != b[i]) return false;\n    return true;\n",
+ [
+  367,
+  367
+ ],
+ [
+  371,
+  371
+ ],
+ "static uint32_t g_vga_refresh_ring[64], g_vga_refresh_ringt[64], g_vga_refresh_ringm[64];\nstatic uint32_t g_vga_refresh_ringn, g_vga_refresh_seen;\n",
+ [
+  371,
+  371
+ ],
+ [
+  798,
+  821
+ ],
+ "    int pan = s->ar[0x13];\n#if defined(WYSE_BUILD)\n    if (s->lat_valid) {\n        start_addr = s->lat_start;\n        pan = s->lat_pan;\n",
+ [
+  818,
+  818
+ ],
+ "    const uint32_t frame = __atomic_load_n(&s->rend_frame, __ATOMIC_ACQUIRE);\n    if (s->hw_mem && (frame & (1u << 24))) {\n        start_addr = frame & 0xffff;\n        pan = (frame >> 16) & 0xff;\n",
+ [
+  818,
+  818
+ ],
+ [
+  794,
+  794
+ ],
+ [
+  822,
+  823
+ ],
+ "    /*\n     * The split screen.\n     *\n     * When the vertical counter passes the line compare value the display\n     * starts fetching from address zero again, so the bottom of the screen\n     * shows a fixed panel while everything above it scrolls.  Epic Pinball\n     * uses it for the strip under the flippers; without it that strip showed\n     * whatever happened to follow the scrolled table in memory, which is the\n     * top of the table itself.\n     */\n    uint32_t line_compare = s->cr[0x18] |\n        ((s->cr[0x07] & 0x10) << 4) |\n        ((s->cr[0x09] & 0x40) << 3);\n#ifdef FENIX86_BUILD\n    const uint32_t page_seq = __atomic_load_n(&s->vbe_page_seq, __ATOMIC_ACQUIRE);\n",
+ [
+  794,
+  794
+ ],
+ [
+  827,
+  827
+ ],
+ "#ifdef FENIX86_BUILD\n        line_offset = __atomic_load_n(&s->vbe_line_offset, __ATOMIC_ACQUIRE);\n        start_addr = __atomic_load_n(&s->vbe_start_addr, __ATOMIC_ACQUIRE);\n",
+ [
+  865,
+  865
+ ],
+ [
+  828,
+  829
+ ],
+ [
+  794,
+  794
+ ],
+ "        line_compare = 0xffffffffu;\n",
+ [
+  793,
+  793
+ ],
+ [
+  677,
+  677
+ ],
+ "        /* What each refresh took from the registers, when it changed. */\n        const uint32_t e = (start_addr & 0xffff) << 16 | (line_compare & 0x3ff) << 4 |\n                           (pan & 15);\n        const uint32_t m = (uint32_t)s->gr[5] << 24 | (uint32_t)s->gr[6] << 16 |\n                           (uint32_t)s->ar[0x10] << 8 | s->cr[0x13];\n        g_vga_refresh_seen++;\n        if (e != g_vga_refresh_ring[(g_vga_refresh_ringn - 1) & 63] ||\n            m != g_vga_refresh_ringm[(g_vga_refresh_ringn - 1) & 63]) {\n            g_vga_refresh_ring[g_vga_refresh_ringn & 63] = e;\n            g_vga_refresh_ringm[g_vga_refresh_ringn & 63] = m;\n            g_vga_refresh_ringt[g_vga_refresh_ringn & 63] = g_vga_refresh_seen;\n            g_vga_refresh_ringn++;\n",
+ [
+  751,
+  751
+ ],
+ [
+  787,
+  787
+ ],
+ [
+  832,
+  839
+ ],
+ "            /*\n             * Sequencer register 1 bit 3 halves the dot clock, so one CRTC\n             * character time still covers eight source pixels but sixteen\n             * dots on the display.  The CRTC's horizontal display end then\n             * counts half the screen width, while w here is measured in\n             * display dots.\n             *\n             * The doubling used to be applied to the CGA shift mode only, so\n             * the planar 320x200 sixteen-colour mode 0Dh, whose sequencer\n             * register 1 is 09h, drew w = 320 with xdiv = 2, that is source\n             * pixels 0..159: the left half of every line, stretched two to\n             * one, inside a 320 dot box in the middle of the surface.\n             * Everything past the halfway point of the picture was never\n             * drawn at all.\n             *\n             * The condition belongs to the divided dot clock rather than to\n             * the shift mode, so it applies to both.  Modes that leave bit 3\n             * clear - 10h and 12h at 640 dots - are untouched, and\n             * shift_control 2 (mode 13h, Mode X) never reaches this branch:\n             * it takes xdiv from the 256-colour path below, where the CRTC\n             * already counts the full 640 dots.\n             */\n",
+ [
+  840,
+  840
+ ],
+ "            w *= 2;\n",
+ [
+  843,
+  894
+ ],
+ "    /* Where the picture sits inside the surface, kept so that only the part\n     * of it that was drawn has to be pushed to the display. */\n    int draw_x = 0, draw_y = 0;\n    if (h < hx) {\n        draw_y = (hx - h) / 2;\n        i0 += draw_y * fb_dev->stride;\n",
+ [
+  844,
+  844
+ ],
+ [
+  869,
+  869
+ ],
+ [
+  854,
+  854
+ ],
+ "    if (w < wx) {\n        draw_x = (wx - w) / 2;\n        i0 += draw_x * (BPP / 8);\n",
+ [
+  844,
+  844
+ ],
+ [
+  877,
+  877
+ ],
+ [
+  854,
+  855
+ ],
+ "    /*\n     * If the picture is smaller than it was, the difference is still on the\n     * screen: the renderer writes only what it draws, so nothing clears the\n     * rows and columns it has given up.  Clear once when the rectangle\n     * changes and push the whole surface that time.\n     */\n    if (draw_x != s->last_draw_x || draw_y != s->last_draw_y ||\n        w != s->last_draw_w || h != s->last_draw_h) {\n        if (s->last_draw_w | s->last_draw_h) {\n            memset(fb_dev->fb_data, 0,\n                   (size_t)fb_dev->width * fb_dev->height * (BPP / 8));\n",
+ [
+  362,
+  362
+ ],
+ [
+  364,
+  364
+ ],
+ "        s->last_draw_x = draw_x;\n        s->last_draw_y = draw_y;\n        s->last_draw_w = w;\n        s->last_draw_h = h;\n",
+ [
+  365,
+  365
+ ],
+ [
+  371,
+  371
+ ],
+ [
+  370,
+  370
+ ],
+ "    /*\n     * y is already the scan line, not the source row: h comes from the\n     * vertical display end and multi_scan governs how often the source\n     * address advances, not how often this loop runs.  Scaling it by the\n     * scan doubling put the split at half its proper height, which showed\n     * as two panes with a gap instead of a score strip at the bottom.\n     */\n    int split = 0;\n",
+ [
+  371,
+  371
+ ],
+ "#if !defined(SCALE_3_2) && !defined(SWAPXY) && BPP == 32\n    /*\n     * VBE rows: converted in one pass each, and only when they changed.\n     *\n     * A 640x480 High Colour desktop was converted in full sixty times a\n     * second, one switch on the depth per pixel, and pushed to the display\n     * in full: 7.3 ms a frame, 43 per cent of the machine, measured with\n     * Windows 95 doing nothing more than opening its Start menu.  The VRAM\n     * each row was drawn from is now kept, a row whose bytes are the same\n     * is skipped, and only the band that changed is pushed.  Comparing is\n     * far cheaper than converting, and it needs nothing from the paths that\n     * write the VRAM - linear framebuffer, banks, strings or DMA.\n     */\n    const int vbe_bytes = bpp == 8 ? 1 : bpp == 15 || bpp == 16 ? 2 :\n                          bpp == 32 ? 4 : 0;\n    const int vbe_rows = vbe_enabled(s) && xdiv == 1 && vbe_bytes > 0;\n    const size_t vbe_row_bytes = (size_t)w * (size_t)vbe_bytes;\n    int dirty_first = h, dirty_last = -1;\n#ifdef FENIX86_BUILD\n    bool captured = false;\n    const bool planar_rows = !vbe_enabled(s) && shift_control == 0 &&\n        ((pan & 15) == 0 || (pan & 15) >= 8) && s->vga_ram_size >= 0x40000;\n    const size_t planar_row_bytes = (size_t)((w / xdiv + 7) / 8) * 4;\n",
+ [
+  370,
+  370
+ ],
+ "    if (vbe_rows) {\n        const size_t need = vbe_row_bytes * (size_t)h;\n        if (need > s->vbe_shadow_cap) {\n            free(s->vbe_shadow);\n            s->vbe_shadow = malloc(need);\n            s->vbe_shadow_cap = s->vbe_shadow ? need : 0;\n",
+ [
+  362,
+  362
+ ],
+ [
+  364,
+  364
+ ],
+ "        /* An 8-bit mode redraws everything when its palette changes. */\n        if (bpp == 8 && s->vbe_shadow_palgen != s->palette_gen) {\n            s->vbe_shadow_palgen = s->palette_gen;\n",
+ [
+  362,
+  362
+ ],
+ [
+  364,
+  364
+ ],
+ "        /*\n         * Nothing written, nothing moved: nothing to compare.\n         *\n         * Even word at a time, looking at 600 KB to learn that a desktop\n         * nobody touched is still the same costs about a millisecond a\n         * frame. Model-mediated stores count themselves in g_vram_writes;\n         * native mappings must still compare rows. The start address,\n         * pitch, depth and size can also change the displayed memory.\n         */\n        const uint32_t key[5] = { addr1, line_offset, (uint32_t)bpp,\n                                  (uint32_t)w, (uint32_t)h };\n        if (memcmp(key, s->vbe_shadow_key, sizeof key) != 0)\n",
+ [
+  362,
+  362
+ ],
+ "        /* Direct native LFB writes are invisible to the emulated-write\n         * counter, including when Windows draws its cursor then halts.\n         * Keep the per-row comparison; skip converting unchanged rows. */\n        /* Snapshot once so a concurrent WGPU completion between the\n         * comparison and row copy remains visible on the next refresh. */\n        const uint32_t writes = __atomic_load_n(&g_vram_writes, __ATOMIC_ACQUIRE);\n        if (!full_update && s->vbe_shadow &&\n            !__atomic_load_n(&s->direct_vram, __ATOMIC_ACQUIRE) &&\n            s->vbe_shadow_writes == writes &&\n            memcmp(key, s->vbe_shadow_key, sizeof key) == 0) {\n            g_vga_refresh_skips++;\n",
+ [
+  1421,
+  1422
+ ],
+ "        s->vbe_shadow_writes = writes;\n        memcpy(s->vbe_shadow_key, key, sizeof key);\n#ifdef FENIX86_BUILD\n        /* For a linear page flip, take a single copy before the costlier\n         * conversion. The old page can safely be reused once copied. */\n        if (full_update && s->vbe_shadow && !multi_scan &&\n            (s->cr[0x17] & 3) == 3 && shift_control == 2 &&\n            line_offset == vbe_row_bytes && addr1 <= s->vga_ram_size &&\n            need <= s->vga_ram_size - addr1) {\n            memcpy(s->vbe_shadow, vram + addr1, need);\n            if (!vbe_page_stable(s, page_seq))\n",
+ [
+  1811,
+  1811
+ ],
+ "            captured = true;\n",
+ [
+  1819,
+  1819
+ ],
+ "    } else if (planar_rows) {\n        /* Group bytes from all four planes, before unpacking any pixels. */\n        const size_t need = planar_row_bytes * (size_t)h;\n        if (need > s->vbe_shadow_cap) {\n            free(s->vbe_shadow);\n            s->vbe_shadow = malloc(need);\n            s->vbe_shadow_cap = s->vbe_shadow ? need : 0;\n",
+ [
+  362,
+  362
+ ],
+ [
+  364,
+  364
+ ],
+ "        const uint32_t key[5] = {0, 0, UINT32_MAX - (uint32_t)xdiv, (uint32_t)w, (uint32_t)h};\n        if (memcmp(key, s->vbe_shadow_key, sizeof key) != 0 ||\n            memcmp(palette, s->last_palette, sizeof s->last_palette) != 0) {\n            memcpy(s->vbe_shadow_key, key, sizeof key);\n            memcpy(s->last_palette, palette, sizeof s->last_palette);\n",
+ [
+  362,
+  362
+ ],
+ [
+  364,
+  364
+ ],
+ [
+  370,
+  370
+ ],
+ [
+  551,
+  551
+ ],
+ "        memset(s->vbe_shadow_key, 0, sizeof s->vbe_shadow_key);\n",
+ [
+  557,
+  557
+ ],
+ [
+  624,
+  624
+ ],
+ [
+  600,
+  600
+ ],
+ "    /*\n     * Pixel panning: the picture starts this many pixels into the first\n     * byte.  Sixteen colours pan by pixels 0-7; 256 colours by half a pixel\n     * clock, so the register's value halved.  Commander Keen scrolls in\n     * whole bytes with the start address and in between with this; without\n     * it the level moved in jumps of eight pixels.\n     */\n    int pshift = 0;\n    if (shift_control == 0 && (pan & 15) < 8)\n        pshift = pan & 7;\n    else if (shift_control == 2)\n        pshift = (pan >> 1) & 3;\n    /*\n     * The CRT controller's address counter has sixteen bits and each plane\n     * 64 KB, so the display wraps from the end of the planes to their start.\n     * Commander Keen scrolls through that wrap: with its start address near\n     * FFFF the rest of the picture comes from the bottom of video memory,\n     * and reading on past the planes instead showed whatever lay beyond\n     * them - a screen of blue and green stripes, frame after frame.\n     */\n    const uint32_t addr_wrap = vbe_enabled(s) ? ~0u : 0x3ffffu;\n",
+ [
+  600,
+  600
+ ],
+ "#if defined(WYSE_BUILD) && BPP == 32\n    /*\n     * A palette changed part-way down the screen.\n     *\n     * The frame is drawn at once, so it used to get whichever palette held at\n     * that moment over all of it. Lemmings counts sixty lines after the\n     * vertical retrace and loads its status bar's colours there; drawn a\n     * little before or a little after that, the whole picture took one\n     * palette or the other, and the level and its panel flickered between\n     * them (X86Pi saw the same). So the last display period's DAC writes are\n     * replayed by line: a write so long after the retrace ended lands where\n     * the beam was then - at 32 us a line, the clock the guest counts on bit\n     * 0 of 3DAh, less the lines from the retrace's end to the first one\n     * shown. Frames with no such write are drawn as before.\n     */\n    static struct vga_pal_write plog[VGA_PAL_LOG];\n    static uint8_t pdac[768];\n    int pn = 0, pk = 0, pbp = 0;\n    const int pal16 = shift_control == 0 || shift_control == 1;\n    if (!vbe_enabled(s) && !s->dac_8bit) {\n        const uint32_t seq = s->pal_seq;\n        __atomic_thread_fence(__ATOMIC_ACQUIRE);\n        const int n = s->pal_prev_n;\n        if (!(seq & 1) && n) {     /* past the log's end, the writes it has */\n            memcpy(plog, s->pal_prev_log, (size_t)n * sizeof(plog[0]));\n            memcpy(pdac, s->pal_prev_start, sizeof(pdac));\n            __atomic_thread_fence(__ATOMIC_ACQUIRE);\n            if (s->pal_seq == seq)\n                pn = n;\n",
+ [
+  751,
+  751
+ ],
+ "        if (pn) {\n            const int vtotal = (s->cr[0x06] | ((s->cr[0x07] & 0x01) << 8) | ((s->cr[0x07] & 0x20) << 4)) + 2;\n            const int vrs = s->cr[0x10] | ((s->cr[0x07] & 0x04) << 6) | ((s->cr[0x07] & 0x80) << 2);\n            int vre = (vrs & ~0xf) | (s->cr[0x11] & 0xf);\n            if (vre <= vrs) vre += 16;\n            pbp = vtotal - vre;\n            /* only worth it when a write lands inside the picture */\n            int inside = 0;\n            for (int k = 0; k < pn && !inside; k++) {\n                const int line = plog[k].t / 32 - pbp;\n                inside = line > 0 && line < h;\n",
+ [
+  748,
+  748
+ ],
+ "            if (!inside) pn = 0;\n",
+ [
+  751,
+  751
+ ],
+ [
+  787,
+  787
+ ],
+ "#define PAL_COLOUR(v) rgb_to_pixel(c6_to_8(pdac[(v) * 3]), c6_to_8(pdac[(v) * 3 + 1]), c6_to_8(pdac[(v) * 3 + 2]))\n#define PAL_REBUILD()                                                                    \\\n    do {                                                                                 \\\n        if (pal16) {                                                                     \\\n            for (int i_ = 0; i_ < 16; i_++) {                                            \\\n                uint32_t v_ = s->ar[i_];                                                 \\\n                if (s->ar[0x10] & 0x80) v_ = ((s->ar[0x14] & 0xf) << 4) | (v_ & 0xf);    \\\n                else v_ = ((s->ar[0x14] & 0xc) << 4) | (v_ & 0x3f);                      \\\n                palette[i_] = PAL_COLOUR(v_);                                            \\\n            }                                                                            \\\n        } else {                                                                         \\\n            for (int i_ = 0; i_ < 256; i_++) palette[i_] = PAL_COLOUR(i_);               \\\n        }                                                                                \\\n    } while (0)\n    if (pn) PAL_REBUILD();\n",
+ [
+  794,
+  794
+ ],
+ [
+  797,
+  797
+ ],
+ [
+  904,
+  904
+ ],
+ "#if defined(WYSE_BUILD) && BPP == 32\n        if (pk < pn && plog[pk].t / 32 - pbp <= y) {\n            int one = -1;\n            for (; pk < pn && plog[pk].t / 32 - pbp <= y; pk++) {\n                const struct vga_pal_write *e = &plog[pk];\n                pdac[e->i * 3] = e->r;\n                pdac[e->i * 3 + 1] = e->g;\n                pdac[e->i * 3 + 2] = e->b;\n                one = one == -1 ? e->i : -2;\n",
+ [
+  1002,
+  1002
+ ],
+ "            if (!pal16 && one >= 0) palette[one] = PAL_COLOUR(one);\n            else PAL_REBUILD();\n",
+ [
+  1053,
+  1053
+ ],
+ [
+  1052,
+  1052
+ ],
+ "        if (!split && (uint32_t)y > line_compare) {\n            split = 1;\n            addr1 = 0;\n            y1 = 0;\n            /* the panel below the split can be kept still */\n            if (s->ar[0x10] & 0x20)\n                pshift = 0;\n",
+ [
+  1053,
+  1053
+ ],
+ [
+  905,
+  905
+ ],
+ "        /*\n         * CR17 bits 0 and 1 put the row scan counter on address lines 13 and\n         * 14: the CGA's interleaved banks.  What reaches them is the row scan\n         * counter - the line within the character row - and scan doubling\n         * clocks that counter at half the line rate.\n         *\n         * In the CGA shift mode each y1 is a source line of a two-line row,\n         * so y1 is that counter.  Everywhere else y1 counts whole character\n         * rows, and using it made every other row come from the other bank.\n         * Prehistorik 2 draws its level map in mode 0Dh with CR17 bit 0\n         * clear, doubled lines and one line per row: the counter never\n         * leaves zero on a real card, and here every second row showed the\n         * empty bank above - a picture striped with black.\n         */\n        if ((s->cr[0x17] & 3) != 3) {\n            const unsigned rs = shift_control == 1 ? (unsigned)y1 :\n                (unsigned)(multi_scan - multi_run) >> double_scan;\n            if (!(s->cr[0x17] & 1)) {\n                const int shift = 14 + ((s->cr[0x17] >> 6) & 1);\n                addr = (addr & ~(1u << shift)) | ((rs & 1) << shift);\n",
+ [
+  1002,
+  1002
+ ],
+ "            if (!(s->cr[0x17] & 2)) {\n                addr = (addr & ~0x8000u) | ((rs & 2) << 14);\n",
+ [
+  1002,
+  1002
+ ],
+ [
+  1053,
+  1053
+ ],
+ "        addr &= addr_wrap;\n#if !defined(SCALE_3_2) && !defined(SWAPXY) && BPP == 32\n        if (vbe_rows && s->vbe_shadow &&\n            (size_t)addr + vbe_row_bytes <= (size_t)s->vga_ram_size) {\n            uint8_t *shadow = s->vbe_shadow + (size_t)y * vbe_row_bytes;\n            const uint8_t *src = vram + addr;\n            if (!full_update && vbe_row_same(src, shadow, vbe_row_bytes))\n                goto row_done;\n#ifdef FENIX86_BUILD\n            if (!captured)\n",
+ [
+  1052,
+  1052
+ ],
+ "                memcpy(shadow, src, vbe_row_bytes);\n            /* The guest can write on another core during conversion. Draw\n             * the exact bytes recorded by the change detector; rereading\n             * live VRAM could display a transient erase while the shadow\n             * already contains the restored row, leaving that erase stuck. */\n            src = shadow;\n            uint32_t *dst = (uint32_t *)(fb_dev->fb_data + i0 +\n                                         (size_t)y * fb_dev->width * 4u);\n            switch (bpp) {\n            case 8:\n                for (int x = 0; x < w; x++) dst[x] = palette[src[x]];\n",
+ [
+  1343,
+  1343
+ ],
+ "            case 15:\n                for (int x = 0; x < w; x++) {\n                    const uint32_t k = src[2 * x] | (src[2 * x + 1] << 8);\n                    dst[x] = ((k & 0x1f) << 3) | (((k >> 5) & 0x1f) << 11) |\n                             (((k >> 10) & 0x1f) << 19);\n",
+ [
+  1039,
+  1039
+ ],
+ [
+  1343,
+  1343
+ ],
+ "            case 16:\n                for (int x = 0; x < w; x++) {\n                    const uint32_t k = src[2 * x] | (src[2 * x + 1] << 8);\n                    dst[x] = ((k & 0x1f) << 3) | (((k >> 5) & 0x3f) << 10) |\n                             (((k >> 11) & 0x1f) << 19);\n",
+ [
+  1039,
+  1039
+ ],
+ [
+  1343,
+  1343
+ ],
+ "            default: /* 32 */\n                memcpy(dst, src, vbe_row_bytes);\n",
+ [
+  1343,
+  1343
+ ],
+ [
+  1363,
+  1363
+ ],
+ "            if (y < dirty_first) dirty_first = y;\n            dirty_last = y;\n            goto row_done;\n",
+ [
+  1364,
+  1364
+ ],
+ [
+  1376,
+  1376
+ ],
+ "#if !defined(SCALE_3_2) && !defined(SWAPXY) && BPP == 32\n        /*\n         * Planar sixteen-colour rows, eight source pixels at a time.\n         *\n         * The generic loop below reads the same four plane bytes once per\n         * pixel, divides to find the source pixel and multiplies to find the\n         * destination, which measured about forty host cycles a pixel - a\n         * full 640x400 redraw took 8.6 ms.  That is not merely slow: the\n         * renderer runs inside pc_step(), so for those 8.6 ms nothing polls\n         * the timer, about ten IRQ0 ticks pile up, and the 8259 keeps one\n         * request bit and loses the rest.  Measured on hardware, that single\n         * pause accounted for 341 of the 1119 ticks a second the guest asked\n         * for, and it is why timer-paced music ran slow while the game\n         * itself, which paces on the retrace, looked fine.\n         *\n         * So this loads each plane group once and unpacks its eight pixels\n         * with shifts, walks the destination with a pointer, and handles the\n         * halved dot clock by storing the colour twice rather than dividing.\n         * The output is identical to the generic path; only the arithmetic\n         * per pixel changes.\n         */\n        /*\n         * Mode 13h, and the one Tyrian spends its time in.\n         *\n         * The generic loop below divides by xdiv once per output pixel to\n         * find the source byte, which for a 640-wide surface is 640 divisions\n         * a line and 256000 a frame.  The renderer was taking 2467 ms of\n         * every ten seconds on Tyrian's title screen - a quarter of the wall\n         * clock - against 1270 ms for a planar game that had already been\n         * given a fast path.\n         *\n         * Each source byte is one palette entry and covers xdiv pixels, so\n         * walk the source once and store the colour that many times.\n         */\n        if (shift_control == 2 && bpp == 8) {\n            const int src_pixels = w / xdiv;\n            const uint8_t *src = vram + addr + pshift;\n            uint32_t *dst = (uint32_t *)(fb_dev->fb_data + i0 +\n                                         (BPP / 8) * (y * fb_dev->width));\n            if (xdiv == 2) {\n                for (int sx = 0; sx < src_pixels; ++sx) {\n                    const uint32_t c = palette[src[sx]];\n                    *dst++ = c;\n                    *dst++ = c;\n",
+ [
+  1039,
+  1039
+ ],
+ [
+  1243,
+  1243
+ ],
+ "                for (int sx = 0; sx < src_pixels; ++sx)\n                    *dst++ = palette[src[sx]];\n",
+ [
+  1245,
+  1245
+ ],
+ "        } else if (shift_control == 0) {\n            const int src_pixels = w / xdiv;\n            const uint8_t *planes = vram;\n            uint32_t plane_start = addr, plane_mask = addr_wrap;\n            uint32_t plane_size = (uint32_t)s->vga_ram_size;\n#ifdef FENIX86_BUILD\n            if (planar_rows && s->vbe_shadow) {\n                uint8_t *shadow = s->vbe_shadow + (size_t)y * planar_row_bytes;\n                size_t first = 0x40000u - addr;\n                if (first > planar_row_bytes)\n                    first = planar_row_bytes;\n                const size_t rest = planar_row_bytes - first;\n                if (!full_update && vbe_row_same(vram + addr, shadow, first) &&\n                    (!rest || vbe_row_same(vram, shadow + first, rest)))\n                    goto row_done;\n                memcpy(shadow, vram + addr, first);\n                if (rest)\n                    memcpy(shadow + first, vram, rest);\n                /* Convert the captured bytes even if the guest is writing. */\n                planes = shadow;\n                plane_start = 0;\n                plane_mask = UINT32_MAX;\n                plane_size = (uint32_t)planar_row_bytes;\n                if (y < dirty_first) dirty_first = y;\n                dirty_last = y;\n",
+ [
+  1245,
+  1245
+ ],
+ [
+  1264,
+  1264
+ ],
+ "            uint32_t *dst = (uint32_t *)(fb_dev->fb_data + i0 +\n                                         (BPP / 8) * (y * fb_dev->width));\n            for (int sx = 0; sx < src_pixels;) {\n                const int px = sx + pshift;\n                const uint32_t base = (plane_start + 4 * (uint32_t)(px >> 3)) & plane_mask;\n                if (base + 3 >= plane_size)\n",
+ [
+  1034,
+  1034
+ ],
+ "                const uint32_t p0 = planes[base + 0], p1 = planes[base + 1];\n                const uint32_t p2 = planes[base + 2], p3 = planes[base + 3];\n                int b = px & 7, n = 8 - b;\n                if (n > src_pixels - sx) n = src_pixels - sx;\n                sx += n;\n                for (const int e = b + n; b < e; ++b) {\n                    const int sh = 7 - b;\n                    const uint32_t k = ((p0 >> sh) & 1u) |\n                                       (((p1 >> sh) & 1u) << 1) |\n                                       (((p2 >> sh) & 1u) << 2) |\n                                       (((p3 >> sh) & 1u) << 3);\n                    const uint32_t c = palette[k];\n                    *dst++ = c;\n                    if (xdiv == 2) *dst++ = c;\n",
+ [
+  1035,
+  1035
+ ],
+ [
+  1040,
+  1040
+ ],
+ "        } else\n",
+ [
+  1049,
+  1049
+ ],
+ [
+  915,
+  998
+ ],
+ "                    /*\n                     * An unexpected depth is a reason to draw black, not to\n                     * kill the machine.  abort() here reaches _exit(), which\n                     * is an infinite loop: the board shows a black screen,\n                     * the guest is frozen mid-instruction, nothing is logged\n                     * and no reset happens.  The identical mistake in\n                     * i8254.c cost a long SWD hunt before Aladdin's real\n                     * cause - a legal PIT mode - turned up behind it.\n                     */\n                    color = 0;\n",
+ [
+  996,
+  997
+ ],
+ [
+  1002,
+  1002
+ ],
+ "            /*\n             * One aligned 32-bit store, not four byte stores.  i is a\n             * multiple of four because both the row stride and the\n             * centring offset i0 are, so the destination is always\n             * naturally aligned.  Four byte stores cost four bus\n             * transactions per pixel, which dominated the profile on\n             * the Circle target before its surface moved to cached\n             * memory, and still cost three quarters of the stores\n             * afterwards.\n             */\n",
+ [
+  1003,
+  1003
+ ],
+ "            *(uint32_t *)(fb_dev->fb_data + i) = color;\n",
+ [
+  1008,
+  1036
+ ],
+ "                    /*\n                     * An unexpected depth is a reason to draw black, not to\n                     * kill the machine.  abort() here reaches _exit(), which\n                     * is an infinite loop: the board shows a black screen,\n                     * the guest is frozen mid-instruction, nothing is logged\n                     * and no reset happens.  The identical mistake in\n                     * i8254.c cost a long SWD hunt before Aladdin's real\n                     * cause - a legal PIT mode - turned up behind it.\n                     */\n                    color = 0;\n",
+ [
+  1034,
+  1035
+ ],
+ [
+  1040,
+  1053
+ ],
+ "#if !defined(SCALE_3_2) && !defined(SWAPXY) && BPP == 32\n    row_done:\n",
+ [
+  1052,
+  1052
+ ],
+ [
+  1054,
+  1054
+ ],
+ "            /* A CGA row is two source lines; any other row is one step. */\n            int mask = shift_control == 1 ? (s->cr[0x17] & 3) ^ 3 : 0;\n",
+ [
+  1056,
+  1082
+ ],
+ "    /*\n     * Only the band that was drawn.\n     *\n     * A 320x200 mode doubled to 640x400 leaves forty rows of black above and\n     * below, and the guest never writes them; copying them to the display\n     * every frame was a sixth of a copy that already costs more than the\n     * conversion feeding it.  A full update still pushes the whole surface,\n     * which is what clears those bands when the mode changes or a menu\n     * closes over them.\n     */\n#if !defined(SCALE_3_2) && !defined(SWAPXY) && BPP == 32\n    bool cached_rows = vbe_rows;\n#ifdef FENIX86_BUILD\n    if (vbe_rows && !captured && !vbe_page_stable(s, page_seq))\n",
+ [
+  1326,
+  1326
+ ],
+ "    cached_rows |= planar_rows;\n",
+ [
+  1330,
+  1330
+ ],
+ "    if (cached_rows && s->vbe_shadow && !full_update) {\n        if (dirty_last >= dirty_first)\n            redraw_func(opaque, draw_x, draw_y + dirty_first, w, dirty_last - dirty_first + 1);\n#ifdef FENIX86_BUILD\n        else if (planar_rows) {\n            g_vga_refresh_skips++;\n            static bool announced;\n            if (!announced) {\n                announced = true;\n                extern void bare_serial(const char *);\n                bare_serial(\"Fenix86: unchanged planar frame skipped\\n\");\n",
+ [
+  1363,
+  1364
+ ],
+ [
+  1376,
+  1376
+ ],
+ [
+  1326,
+  1326
+ ],
+ [
+  1311,
+  1311
+ ],
+ [
+  1315,
+  1315
+ ],
+ "#if defined(WYSE_BUILD) && BPP == 32\n    /* Diagnostic: a frame whose rows are all the same, and what drew it. */\n    if (h > 380 && w > 0) {\n        const uint32_t *f0 = (const uint32_t *)(fb_dev->fb_data + i0);\n        const size_t row = fb_dev->width;\n        static uint32_t last_us;\n        if (!memcmp(f0 + 20 * row, f0 + 200 * row, (size_t)w * 4) &&\n            !memcmp(f0 + 20 * row, f0 + 380 * row, (size_t)w * 4) &&\n            memcmp(f0 + 20 * row, f0 + 20 * row + 1, (size_t)(w - 1) * 4) &&\n            get_uticks() - last_us > 2000000) {\n            last_us = get_uticks();\n            printf(\"vga: uniform frame: start %04x lo %u ms %d ds %d sc %d w %d h %d xdiv %d lc %u pan %d \"\n                   \"cr7 %02x cr9 %02x cr12 %02x cr13 %02x cr17 %02x sr1 %02x gr5 %02x\\n\",\n                   (unsigned)start_addr, (unsigned)line_offset, multi_scan, double_scan, shift_control,\n                   w, h, xdiv, (unsigned)line_compare, pan, s->cr[7], s->cr[9], s->cr[0x12], s->cr[0x13],\n                   s->cr[0x17], s->sr[1], s->gr[5]);\n",
+ [
+  1310,
+  1311
+ ],
+ [
+  1315,
+  1315
+ ],
+ "    if (full_update)\n",
+ [
+  1177,
+  1177
+ ],
+ [
+  901,
+  901
+ ],
+ "        redraw_func(opaque, draw_x, draw_y, w, h);\n",
+ [
+  796,
+  797
+ ],
+ [
+  1086,
+  1089
+ ],
+ [
+  1083,
+  1085
+ ],
+ [
+  1092,
+  1094
+ ],
+ [
+  434,
+  434
+ ],
+ " * The caller passes the time in because the hot caller already has it.\n",
+ [
+  436,
+  436
+ ],
+ " * A game waiting for the frame to end polls 0x3DA, and one guest instruction\n * in six is that read - so what the read costs is what the emulator costs.\n * It used to take the clock twice, once here and once for the horizontal\n * blank below, and each of those is twenty-four cycles out of a read that\n * measured ninety-two.  One read serves both: no two parts of a single port\n * read need to disagree about what time it is.\n",
+ [
+  440,
+  440
+ ],
+ "#if defined(WYSE_BUILD)\n/* Can the next visible page be read while the guest reuses the old one?\n * Count plane addresses, not display dots: both sixteen-colour and Mode X\n * CRTC character clocks consume one four-plane group. Include the extra\n * group fine panning can expose. Overlapping scroll windows, banked CGA and\n * split screens keep the earlier single-buffer snapshot timing. */\nstatic int vga_native_pages_disjoint(const VGAState *s, uint16_t a, uint16_t b)\n",
+ [
+  442,
+  442
+ ],
+ "    const unsigned shift = (s->gr[5] >> 5) & 3;\n    if (!s->lat_valid || (s->gr[6] & 3) != 1 || (s->sr[4] & 8) ||\n        (shift != 0 && shift != 2) || (s->cr[0x17] & 3) != 3)\n        return 0;\n    const unsigned h = 1 + (s->cr[0x12] | ((s->cr[7] & 2) << 7) |\n                                               ((s->cr[7] & 0x40) << 3));\n    const unsigned lc = s->cr[0x18] | ((s->cr[7] & 0x10) << 4) |\n                                           ((s->cr[9] & 0x40) << 3);\n    if (lc < h - 1) return 0; /* shared bottom panel */\n    const unsigned repeat = ((s->cr[9] & 31) + 1) << (s->cr[9] >> 7);\n    const unsigned rows = (h + repeat - 1) / repeat;\n    const unsigned span = (rows - 1) * ((unsigned)s->cr[0x13] * 2) +\n                                                   s->cr[1] + 2;\n    const unsigned distance = (uint16_t)(b - a);\n    return span <= 0x8000 && distance >= span && 0x10000 - distance >= span;\n",
+ [
+  432,
+  433
+ ],
+ "static void vga_native_frame(VGAState *s)\n",
+ [
+  430,
+  430
+ ],
+ "    const uint32_t frame = s->lat_start | ((uint32_t)s->lat_pan << 16) |\n                                            ((uint32_t)!!s->lat_valid << 24);\n    __atomic_store_n(&s->rend_frame, frame, __ATOMIC_RELEASE);\n",
+ [
+  432,
+  432
+ ],
+ [
+  370,
+  371
+ ],
+ "static int vga_update_retrace_at(VGAState *s, uint32_t now)\n",
+ [
+  346,
+  346
+ ],
+ [
+  1098,
+  1099
+ ],
+ "        /*\n         * The next phase is due at a fixed interval from when this one was\n         * due, not from the moment it was noticed.\n         *\n         * Scheduling from \"now\" made every phase at least as long as it\n         * should be and usually longer, because the state is only looked at\n         * when the guest reads the status register or pc_step comes round,\n         * and during the fifteen milliseconds a game spends drawing it does\n         * neither.  Each frame then carried its own lateness into the next,\n         * and the display settled at about 53 Hz instead of 60 - slow, and\n         * slow by an amount that moved with how busy the scene was.\n         *\n         * If it has fallen far behind - the guest was stopped in a menu, or\n         * the machine was reset - start again from now rather than trying to\n         * catch up through thousands of frames.\n         */\n        uint32_t base = s->retrace_time;\n        if ((int32_t)(now - base) > 100000) base = now;\n",
+ [
+  1100,
+  1102
+ ],
+ "            s->retrace_time = base + 833;\n",
+ [
+  1104,
+  1106
+ ],
+ "            s->retrace_time = base + 833;\n#if defined(WYSE_BUILD)\n            /* the display period ends: its DAC writes, for the renderer */\n            s->pal_seq++;\n            __atomic_thread_fence(__ATOMIC_RELEASE);\n            s->pal_prev_n = s->pal_n;\n            s->pal_prev_overflow = s->pal_overflow;\n            memcpy(s->pal_prev_log, s->pal_log, s->pal_n * sizeof(s->pal_log[0]));\n            memcpy(s->pal_prev_start, s->pal_start, sizeof(s->pal_start));\n            __atomic_thread_fence(__ATOMIC_RELEASE);\n            s->pal_seq++;\n            /*\n             * A single-buffer picture is read at the end of its display\n             * period, before drawing after retrace can overwrite it. But a\n             * page-flipping game immediately reuses that OLD front page as\n             * its back buffer (Monster Bash erased parts of moving sprites\n             * while core 2 copied them). A disjoint NEW front page stays\n             * intact throughout the next display period. Read that one at\n             * retrace end, after its pixel panning has also been latched.\n             */\n            const uint16_t next_start = (uint16_t)(s->cr[0x0d] | (s->cr[0x0c] << 8));\n            s->native_page_pending = s->hw_mem &&\n                vga_native_pages_disjoint(s, s->lat_start, next_start);\n            if (s->hw_mem && !s->native_page_pending) {\n                vga_native_frame(s);\n                s->retrace_pending = 1;\n                ret = 1;\n",
+ [
+  1040,
+  1040
+ ],
+ [
+  1009,
+  1009
+ ],
+ "                /* a new start address at the retrace is a page flip: frames\n                 * a game shows, for the performance log */\n                extern uint32_t g_vga_flips;\n                uint16_t st = (uint16_t)(s->cr[0x0d] | (s->cr[0x0c] << 8));\n                if (st != s->lat_start) g_vga_flips++;\n                s->lat_start = st;\n",
+ [
+  1002,
+  1002
+ ],
+ [
+  1045,
+  1045
+ ],
+ "            s->retrace_pending = 1;\n",
+ [
+  1108,
+  1108
+ ],
+ [
+  1117,
+  1117
+ ],
+ [
+  1109,
+  1109
+ ],
+ "#if defined(WYSE_BUILD)\n            if (s->retrace_phase == 2) {\n                s->lat_pan = s->ar[0x13];\n                s->lat_valid = 1;\n                if (s->hw_mem && s->native_page_pending)\n                    vga_native_frame(s);\n                if (!s->hw_mem || s->native_page_pending) {\n                    s->retrace_pending = 1;\n                    ret = 1;\n",
+ [
+  1039,
+  1039
+ ],
+ "                s->native_page_pending = 0;\n                /* a display period begins: the palette it starts with, and\n                 * its DAC writes timed from here */\n                memcpy(s->pal_start, s->palette, sizeof(s->pal_start));\n                s->pal_n = 0;\n                s->pal_overflow = 0;\n                s->pal_frame_t0 = base;\n",
+ [
+  1040,
+  1040
+ ],
+ [
+  1049,
+  1049
+ ],
+ [
+  1110,
+  1111
+ ],
+ "            /* 833 + 833 + 15000 is 16.67 ms, which is 60 Hz. */\n            s->retrace_time = base + 15000;\n",
+ [
+  1118,
+  1122
+ ],
+ "static int vga_update_retrace(VGAState *s)\n",
+ [
+  1124,
+  1124
+ ],
+ "    return vga_update_retrace_at(s, get_uticks());\n",
+ [
+  1121,
+  1122
+ ],
+ "int vga_step(VGAState *s)\n",
+ [
+  1124,
+  1124
+ ],
+ "    vga_update_retrace(s);\n    const int pending = s->retrace_pending;\n    s->retrace_pending = 0;\n    return pending;\n",
+ [
+  1121,
+  1122
+ ],
+ "/* Host-side cost of one full software redraw, read once a second by the\n * Circle kernel.  The renderer walks every pixel of the visible area on\n * every retrace, so this is the first number to look at when the guest\n * runs slowly. */\nuint32_t g_vga_refresh_us;\nuint32_t g_vga_refresh_calls;\nuint32_t g_vga_refresh_skips;\nuint32_t g_vram_writes;\n",
+ [
+  1122,
+  1122
+ ],
+ "void vga_refresh(VGAState *s,\n",
+ [
+  1141,
+  1142
+ ],
+ "#if defined(WYSE_BUILD)\n    void wyse_vga_surface(VGAState *s);\n    wyse_vga_surface(s);\n",
+ [
+  1137,
+  1137
+ ],
+ "    const uint32_t vga_refresh_t0 = get_uticks();\n",
+ [
+  1143,
+  1144
+ ],
+ "    if (s->vbe_regs[VBE_DISPI_INDEX_DPMS] ||\n        !(s->ar_index & 0x20) || (s->sr[1] & VGA_SR01_SCREEN_OFF)) {\n",
+ [
+  1146,
+  1152
+ ],
+ "        if (s->graphic_mode == 1 && (s->gr[0x06] & 3) == 0 && (s->sr[2] & 0x0f) == 0x04) {\n            /* Mid-font load in plane 2 (GR6=04h, SR2=04h): keep the previous\n             * text frame until the guest restores odd/even text addressing. */\n            g_vga_refresh_skips++;\n",
+ [
+  1421,
+  1422
+ ],
+ [
+  1153,
+  1164
+ ],
+ "#if defined(FENIX86_BUILD)\n        /* A 16-colour client may fill the planes before replacing the\n         * text DAC. Keep the normal mode-change clear until the first\n         * palette arrives. A client using the default palette must\n         * also become visible, even when the timer wraps. */\n        s->planar_pending = graphic_mode == 2 && !vbe_enabled(s) &&\n                            !(s->sr[4] & 8) && !(s->gr[5] & 0x60);\n        s->planar_start = vga_refresh_t0;\n        s->planar_palette = s->palette_gen;\n",
+ [
+  1162,
+  1162
+ ],
+ [
+  1165,
+  1165
+ ],
+ "        /* A released region stays released until something says the mode has\n         * changed; this is that something.  It only sets a flag. */\n",
+ [
+  1166,
+  1167
+ ],
+ [
+  1169,
+  1169
+ ],
+ [
+  1171,
+  1172
+ ],
+ "#if defined(WYSE_BUILD)\n    /* what the guest wrote into the real VGA, into vga_ram the way the\n     * model lays it out */\n    if (s->hw_mem && !vbe_enabled(s) && s->graphic_mode)\n        hwvga_fetch(s);\n",
+ [
+  1170,
+  1170
+ ],
+ [
+  1180,
+  1180
+ ],
+ "#if defined(FENIX86_BUILD)\n        if (s->planar_pending) {\n            if (!vbe_enabled(s) && !(s->sr[4] & 8) && !(s->gr[5] & 0x60) &&\n                vga_refresh_t0 - s->planar_start < 100000u &&\n                s->palette_gen - s->planar_palette < 16u) {\n                g_vga_refresh_skips++;\n",
+ [
+  1811,
+  1812
+ ],
+ "            s->planar_pending = false;\n",
+ [
+  362,
+  362
+ ],
+ [
+  364,
+  364
+ ],
+ [
+  370,
+  370
+ ],
+ [
+  1181,
+  1184
+ ],
+ "    g_vga_refresh_us += get_uticks() - vga_refresh_t0;\n    g_vga_refresh_calls++;\n",
+ [
+  1186,
+  1188
+ ],
+ "static const uint8_t sr_mask[8] = {\n",
+ [
+  1190,
+  1199
+ ],
+ "static const uint8_t gr_mask[16] = {\n",
+ [
+  1201,
+  1218
+ ],
+ "/* A banked (real-mode) VBE client that then programs a legacy planar mode by\n * hand expects that mode on screen, as on register-based VGA cards.  A\n * linear-framebuffer client keeps Bochs/QEMU semantics: SEQ/GC writes only\n * change memory access.  The Windows 98 VDD saves and restores plane 2 this\n * way under the LFB desktop for every DOS box; retiring VBE there blanked\n * the desktop until a full-screen round trip. */\nstatic void vbe_retire_on_legacy_reprogram(VGAState *s)\n",
+ [
+  1220,
+  1220
+ ],
+ "    if (!vbe_enabled(s)) return;\n    if (s->vbe_regs[VBE_DISPI_INDEX_ENABLE] & VBE_DISPI_LFB_ENABLED) return;\n    s->vbe_regs[VBE_DISPI_INDEX_ENABLE] &= ~VBE_DISPI_ENABLED;\n    s->bank_offset = 0;\n",
+ [
+  1186,
+  1187
+ ],
+ [
+  434,
+  434
+ ],
+ " * The input status register, on its own and reachable without the port\n * dispatch.\n",
+ [
+  436,
+  436
+ ],
+ " * A game waiting for the frame to end polls this and nothing else: one\n * guest instruction in six on Tyrian is a read of 0x3DA.  Every one of them\n * walked the whole of _pc_io_read()'s switch over every port a PC has,\n * to reach a handler that tests for this register first anyway.\n",
+ [
+  440,
+  440
+ ],
+ "uint32_t vga_status1_read(VGAState *s)\n",
+ [
+  442,
+  442
+ ],
+ "    int val;\n",
+ [
+  445,
+  445
+ ],
+ "        /* The vertical retrace bit comes from the VGA/HDMI ISR, which has the\n         * real display timing, so Wolf3D polling this port still sees exact\n         * hardware vblank timing.\n         *\n         * Bit 0 cannot come from there.  It is Display Enable NOT: on real\n         * hardware it reads 1 during horizontal *and* vertical blanking and\n         * therefore toggles once per scanline.  A per-frame ISR can only hold\n         * it steady across the whole active area, and it held the opposite\n         * polarity as well, so a game that counts scanlines by watching this\n         * bit counted frames instead.  Lemmings does exactly that - sixty\n         * iterations of \"wait for active, wait for blanking\" to find the line\n         * its split screen starts on - which cost sixty frames per game frame\n         * and made the game roughly five hundred times too slow.\n         *\n         * So the horizontal component is derived here from the display\n         * ISR's own scanline clock.  It has to be that clock and not a\n         * free-running one: Lemmings counts sixty scanlines from the end of\n         * vertical retrace and reloads the palette there, for the split\n         * between its level view and its status bar.  A phase unrelated to\n         * the real scanout put that reload at a different screen position\n         * every frame, which showed as coloured fragments flickering across\n         * the level - the drawing was correct and provably static, and only\n         * the palette moved. */\n        /*\n         * Advance the retrace state here, not only once per pc_step().\n         *\n         * A game waiting for the vertical retrace reads this port in a tight\n         * loop, and what it is waiting for used to move only when pc_step()\n         * came round - about every 640 microseconds, against phases of 833.\n         * Each phase therefore took a whole number of those, so the frame\n         * period came out near 17.9 ms rather than 16.67, and it moved with\n         * however long pc_step() happened to take: a game pacing itself on\n         * this ran slow, and by a different amount in different scenes.\n         *\n         * The read already has the time in hand, so the state machine can run\n         * from here and the edges land where they should.\n         */\n        const uint32_t now = get_uticks_fast();\n        vga_update_retrace_at(s, now);\n        /*\n         * Horizontal blanking, free-running.\n         *\n         * Two branches used to come first, for the case where an interrupt\n         * service routine had left the time the current line stops blanking\n         * in hblank_until.  Nothing has ever written that field - it is read\n         * here and nowhere else - so both were dead, and they were dead on\n         * the hottest path the emulator has.  A line is 31.8 us, which is\n         * what the thirty-two below stands for.\n         */\n        const bool hblank = (now & 31u) < VGA_HBLANK_US;\n        val = s->st01 & ~ST01_DISP_ENABLE;\n        if ((val & ST01_V_RETRACE) || hblank)\n            val |= ST01_DISP_ENABLE;\n",
+ [
+  1230,
+  1230
+ ],
+ [
+  1316,
+  1318
+ ],
+ "uint32_t vga_ioport_read(VGAState *s, uint32_t addr)\n",
+ [
+  1320,
+  1320
+ ],
+ [
+  1221,
+  1226
+ ],
+ "        val = vga_status1_read(s);\n",
+ [
+  1231,
+  1318
+ ],
+ "static uint32_t g_vga_reg_ring[256], g_vga_reg_ringt[256], g_vga_reg_ringn;\n",
+ [
+  1318,
+  1318
+ ],
+ "int vga_reg_ring_line(int i, char *buf, int size)\n",
+ [
+  1320,
+  1320
+ ],
+ "    if (i < 0 || i >= 256 || (uint32_t)i >= g_vga_reg_ringn) return 0;\n    const uint32_t k = g_vga_reg_ringn - 1 - i;   /* 0 = newest */\n    const uint32_t e = g_vga_reg_ring[k & 255];\n    return snprintf(buf, size, \"%3d w=%08x %03x[%02x]=%02x\", i,\n                    (unsigned)g_vga_reg_ringt[k & 255], (unsigned)(e >> 20),\n                    (unsigned)((e >> 8) & 0xff), (unsigned)(e & 0xff));\n",
+ [
+  1317,
+  1318
+ ],
+ "void vga_ioport_write(VGAState *s, uint32_t addr, uint32_t val)\n",
+ [
+  1320,
+  1330
+ ],
+ [
+  677,
+  677
+ ],
+ "        /* Register writes other than the plane mask and bit mask, which a\n         * sprite loop rewrites all the time; repeats are collapsed. */\n        int idx = -1;\n        switch (addr) {\n        case 0x3c0: if (s->ar_flip_flop) idx = s->ar_index & 0x1f; break;\n        case 0x3c2: idx = 0; break;\n        case 0x3c5: if (s->sr_index != 2) idx = s->sr_index; break;\n        case 0x3cf: if (s->gr_index != 8) idx = s->gr_index; break;\n        case 0x3b5: case 0x3d5: idx = s->cr_index; break;\n",
+ [
+  751,
+  751
+ ],
+ "        if (idx >= 0) {\n            const uint32_t e = (addr & 0xfff) << 20 | (idx & 0xff) << 8 | (val & 0xff);\n            if (e != g_vga_reg_ring[(g_vga_reg_ringn - 1) & 255]) {\n                g_vga_reg_ring[g_vga_reg_ringn & 255] = e;\n                g_vga_reg_ringt[g_vga_reg_ringn & 255] = g_vram_writes;\n                g_vga_reg_ringn++;\n",
+ [
+  748,
+  748
+ ],
+ [
+  751,
+  751
+ ],
+ [
+  787,
+  787
+ ],
+ [
+  797,
+  797
+ ],
+ [
+  1332,
+  1341
+ ],
+ "                s->palette_dirty = 1; s->palette_gen++;  // Palette index mapping changed\n",
+ [
+  1343,
+  1345
+ ],
+ "                s->palette_dirty = 1; s->palette_gen++;  // Affects palette selection\n",
+ [
+  1347,
+  1358
+ ],
+ "                s->palette_dirty = 1; s->palette_gen++;  // Affects palette color select\n",
+ [
+  1360,
+  1368
+ ],
+ "#if defined(WYSE_BUILD)\n        if (s->hw_mem) hwvga_reg(0x3c2, 0, s->msr);\n",
+ [
+  1376,
+  1376
+ ],
+ [
+  1378,
+  1378
+ ],
+ [
+  1370,
+  1377
+ ],
+ "        if (s->sr_index == VGA_SEQ_MEMORY_MODE && !(s->sr[s->sr_index] & VGA_SR04_CHN_4M))\n            vbe_retire_on_legacy_reprogram(s);\n#if defined(WYSE_BUILD)\n        if (s->hw_mem && s->sr_index <= 4) hwvga_reg(0x3c4, s->sr_index, s->sr[s->sr_index]);\n",
+ [
+  1376,
+  1376
+ ],
+ [
+  1378,
+  1392
+ ],
+ "#if defined(WYSE_BUILD)\n            if (s->pal_n < VGA_PAL_LOG) {\n                struct vga_pal_write *e = &s->pal_log[s->pal_n++];\n                const uint32_t t = get_uticks() - s->pal_frame_t0;\n                e->t = t > 0xffff ? 0xffff : (uint16_t)t;\n                e->i = s->dac_write_index;\n                e->r = s->dac_cache[0];\n                e->g = s->dac_cache[1];\n                e->b = s->dac_cache[2];\n",
+ [
+  1474,
+  1474
+ ],
+ "                s->pal_overflow = 1;\n",
+ [
+  1476,
+  1476
+ ],
+ [
+  1459,
+  1459
+ ],
+ "            s->palette_dirty = 1; s->palette_gen++;\n",
+ [
+  1394,
+  1405
+ ],
+ "        if (s->gr_index == VGA_GFX_MISC && (s->gr[s->gr_index] & 0x0d) != 0x05)\n            vbe_retire_on_legacy_reprogram(s);\n#if defined(WYSE_BUILD)\n        if (s->hw_mem && s->gr_index <= 8) hwvga_reg(0x3ce, s->gr_index, s->gr[s->gr_index]);\n",
+ [
+  1404,
+  1404
+ ],
+ [
+  1406,
+  1456
+ ],
+ "#ifdef WYSE_BUILD\n        void pc_vga_hold(int on);\n        const bool mode_change = s->vbe_index == VBE_DISPI_INDEX_ENABLE;\n        if (mode_change) pc_vga_hold(1);\n",
+ [
+  1459,
+  1459
+ ],
+ [
+  1457,
+  1460
+ ],
+ "        case VBE_DISPI_INDEX_DPMS:\n            /* VBE/DPMS states: on, standby, suspend, off. Invalid writes\n             * must not silently resume a powered-down display. */\n            if (val == 0 || val == 1 || val == 2 || val == 4)\n                s->vbe_regs[VBE_DISPI_INDEX_DPMS] = val;\n",
+ [
+  1464,
+  1464
+ ],
+ [
+  1461,
+  1464
+ ],
+ "        case VBE_DISPI_INDEX_ENABLE: {\n            const bool starting = (val & VBE_DISPI_ENABLED) && !vbe_enabled(s);\n            if (starting) {\n",
+ [
+  1468,
+  1481
+ ],
+ "            if (starting && !(val & VBE_DISPI_NOCLEARMEM)) {\n                g_vram_writes++;\n                memset(s->vga_ram, 0,\n                       s->vbe_regs[VBE_DISPI_INDEX_YRES] * s->vbe_line_offset);\n",
+ [
+  1487,
+  1488
+ ],
+ [
+  1505,
+  1505
+ ],
+ [
+  1489,
+  1495
+ ],
+ "        {\n#ifdef FENIX86_BUILD\n            const uint32_t previous = __atomic_load_n(&s->vbe_page_seq, __ATOMIC_RELAXED);\n",
+ [
+  1523,
+  1523
+ ],
+ [
+  1502,
+  1502
+ ],
+ [
+  1497,
+  1498
+ ],
+ "#ifdef FENIX86_BUILD\n            extern bool g_bare_vga_worker;\n            extern void pc_vga_request(int);\n            if (g_bare_vga_worker && s->vbe_index == VBE_DISPI_INDEX_Y_OFFSET &&\n                previous != __atomic_load_n(&s->vbe_page_seq, __ATOMIC_RELAXED))\n                pc_vga_request(0);\n",
+ [
+  1523,
+  1523
+ ],
+ [
+  1504,
+  1505
+ ],
+ [
+  1500,
+  1505
+ ],
+ "#ifdef WYSE_BUILD\n        if (mode_change) pc_vga_hold(0);\n",
+ [
+  1523,
+  1523
+ ],
+ [
+  1506,
+  1508
+ ],
+ "void vga_reset_display(VGAState *s)\n",
+ [
+  1510,
+  1510
+ ],
+ "    if (!s) return;\n    /* A reset cannot inherit a Windows LFB mode into its BIOS boot.\n     * Use the normal mode path so the display worker is held safely. */\n    vbe_write(s, 0, VBE_DISPI_INDEX_ENABLE);\n    vbe_write(s, 2, VBE_DISPI_DISABLED);\n    vbe_write(s, 0, VBE_DISPI_INDEX_ID);\n",
+ [
+  1507,
+  1519
+ ],
+ "                val = (s->fb_dev->max_width ? s->fb_dev->max_width : s->fb_dev->width) * 3 / 2;\n",
+ [
+  1521,
+  1521
+ ],
+ "                val = s->fb_dev->max_width ? s->fb_dev->max_width : s->fb_dev->width;\n",
+ [
+  1523,
+  1526
+ ],
+ "                val = (s->fb_dev->max_height ? s->fb_dev->max_height : s->fb_dev->height) * 3 / 2;\n",
+ [
+  1528,
+  1528
+ ],
+ "                val = s->fb_dev->max_height ? s->fb_dev->max_height : s->fb_dev->height;\n",
+ [
+  1530,
+  1570
+ ],
+ "static const uint32_t mask16[16] = {\n",
+ [
+  1572,
+  1616
+ ],
+ "    g_vram_writes++;\n",
+ [
+  1618,
+  1653
+ ],
+ "        /* VBE banking puts bank_offset up to 0x30000 on top of a 64 KB\n         * window, so even this unchecked chain-4 store can reach the\n         * region lent to the JIT.  See njit_vga_arena.h. */\n",
+ [
+  1654,
+  1656
+ ],
+ "    if (s->sr[VGA_SEQ_PLANE_WRITE] & mask) {\n",
+ [
+  1658,
+  1663
+ ],
+ "    g_vram_writes++;\n",
+ [
+  1665,
+  1701
+ ],
+ "        /* VBE banking puts bank_offset up to 0x30000 on top of a 64 KB\n         * window, so even this unchecked chain-4 store can reach the\n         * region lent to the JIT.  See njit_vga_arena.h. */\n",
+ [
+  1702,
+  1704
+ ],
+ "    if (s->sr[VGA_SEQ_PLANE_WRITE] & mask) {\n",
+ [
+  1706,
+  1711
+ ],
+ "    g_vram_writes++;\n",
+ [
+  1712,
+  1747
+ ],
+ "    if (s->sr[VGA_SEQ_PLANE_WRITE] & mask) {\n",
+ [
+  1751,
+  1758
+ ],
+ "    g_vram_writes++;\n",
+ [
+  1760,
+  1803
+ ],
+ "    /*\n     * Odd/even (text) mapping.\n     *\n     * The test used to be gr[5] bit 4 alone.  That is the Graphics Mode\n     * register's odd/even bit, and it is not the one that decides how a CPU\n     * address reaches the planes: gr[6] bit 1, Chain Odd/Even, is what makes\n     * address bit 0 select the plane.  Software may leave gr[5] clear while\n     * gr[6] still says chain odd/even, and then this fell through to the\n     * planar branch below, which stores one *dword* per guest byte - so a\n     * character and its attribute landed in two adjacent cells instead of\n     * one.\n     *\n     * Commander Keen 4's loader does exactly that.  Everything DOS had\n     * already written stayed correct, and everything the loader wrote after\n     * it cleared gr[5] came out with the characters two cells apart:\n     * \"S_V_G_A_ _C_o_m_p...\", and the memory figures it patches into its own\n     * template never replaced the \"xxxxx\" placeholders.  Measured on the\n     * board at that moment: gr[5]=0x00, gr[6]=0x0e, sr[4]=0x02.\n     *\n     * gr[5] bit 4 does not belong in the test at all.  It turns on odd/even\n     * addressing for reads only, and without Chain Odd/Even it does not\n     * change the address the planes see.  Jazz Jackrabbit restores the\n     * background under its sprites with latch copies in Mode X and writes\n     * gr[5]=0x59 for them - write mode 1, read mode 1 and that bit - with\n     * gr[6]=0x05 and sr[4]=0x06.  Here every one of those copies went down\n     * this branch: the read loaded no latch and the write stored the byte it\n     * had read into the text layout, so nothing under a sprite was ever\n     * restored and \"GET READY\" left a trail of itself down the screen.\n     */\n    } else if (s->gr[VGA_GFX_MISC] & 0x02) {\n",
+ [
+  1805,
+  1885
+ ],
+ "        /* The only path in this file that can reach the JIT's borrowed region\n         * at the top of the buffer; chain 4 and odd/even are both bounded\n         * below byte 131072.  See njit_vga_arena.h. */\n",
+ [
+  1886,
+  1899
+ ],
+ "uint8_t vga_mem_read(VGAState *s, uint32_t addr)\n",
+ [
+  1901,
+  1901
+ ],
+ [
+  1903,
+  1933
+ ],
+ "    } else if (s->gr[VGA_GFX_MISC] & 0x02) {\n        /* odd/even mode; the read path has to agree with the write path\n         * above, or a read-modify-write scrambles the screen - and a latch\n         * copy has to reach the latches below. */\n",
+ [
+  1936,
+  1966
+ ],
+ "VGAState *vga_init(char *vga_ram, int vga_ram_size, int vga_ram_capacity,\n",
+ [
+  1968,
+  1992
+ ],
+ "    s->vga_ram_capacity = vga_ram_capacity < vga_ram_size ? vga_ram_size\n                                                          : vga_ram_capacity;\n",
+ [
+  1993,
+  2000
+ ],
+ "void vga_set_ram_size(VGAState *s, int vga_ram_size)\n",
+ [
+  2002,
+  2002
+ ],
+ "    if (!s || vga_ram_size > s->vga_ram_capacity) return;\n",
+ [
+  1992,
+  1992
+ ],
+ "    s->vbe_regs[VBE_DISPI_INDEX_VIDEO_MEMORY_64K] = vga_ram_size >> 16;\n",
+ [
+  1999,
+  2011
+ ],
+ "    /* Sized from the buffer rather than from the size in force, because the\n     * menu can raise that afterwards and the aperture cannot be re-registered\n     * under a guest that has already mapped it. */\n",
+ [
+  2012,
+  2013
+ ],
+ "    while (bar_size < (uint32_t)s->vga_ram_capacity)\n",
+ [
+  2015,
+  2016
+ ],
+ "#if defined(WYSE_BUILD)\n    pci_register_bar(d, 2, 4096, PCI_ADDRESS_SPACE_MEM, o, set_bar);\n#elif defined(FENIX86_BUILD)\n    if (guest_edid_available())\n        pci_register_bar(d, 2, 4096, PCI_ADDRESS_SPACE_MEM, o, set_bar);\n",
+ [
+  1988,
+  1988
+ ],
+ [
+  2017,
+  2021
+ ],
+ "const static uint8_t pal_ega[] = {\n",
+ [
+  2023,
+  2040
+ ],
+ "const static uint8_t actl[] = {\n",
+ [
+  2042,
+  2045
+ ],
+ "const static uint8_t sequ[] = { 0x00, 0x03, 0x00, 0x02 };\n",
+ [
+  2045,
+  2045
+ ],
+ "const static uint8_t grdc[] = {\n",
+ [
+  2049,
+  2050
+ ],
+ "const static uint8_t crtc[] = {\n",
+ [
+  2052,
+  2317
+ ],
+ "    /* The screen clear below walks every dword of the buffer. */\n",
+ [
+  2318,
+  2319
+ ],
+ "    s->palette_dirty = 1; s->palette_gen++;\n",
+ [
+  2321,
+  2350
+ ],
+ "    /* The buffer has just been rewritten from the bottom and the new mode may\n     * well be one that cannot reach the top, so put it back on offer.  This is\n     * the mode-set boundary; graphic_mode alone does not change when a game\n     * moves between planar and chain 4. */\n",
+ [
+  2351,
+  2357
+ ],
+ "int vga_dump_state(VGAState *s, char *buf, int size)\n",
+ [
+  2370,
+  2370
+ ],
+ "    int n = 0;\n#define DUMP(...) do { if (n < size) n += snprintf(buf + n, size - n, __VA_ARGS__); } while (0)\n    DUMP(\"msr=%02x graphic_mode=%d gr6=%02x ar10=%02x sr1=%02x sr3=%02x sr4=%02x force_8dm=%d fb=%dx%d\\n\",\n         s->msr, s->graphic_mode, s->gr[6], s->ar[0x10], s->sr[1], s->sr[3], s->sr[4],\n         s->force_8dm, s->fb_dev->width, s->fb_dev->height);\n    DUMP(\"native_vram=%u (direct writes checked on every refresh)\\n\",\n         (unsigned)__atomic_load_n(&s->direct_vram, __ATOMIC_ACQUIRE));\n    DUMP(\"dpms=%u\\n\", s->vbe_regs[VBE_DISPI_INDEX_DPMS]);\n    DUMP(\"cr:\");\n    for (int i = 0; i < 0x19; i++) DUMP(\" %02x\", s->cr[i]);\n    DUMP(\"\\nsr:\");\n    for (int i = 0; i < 5; i++) DUMP(\" %02x\", s->sr[i]);\n    DUMP(\" gr:\");\n    for (int i = 0; i < 9; i++) DUMP(\" %02x\", s->gr[i]);\n    DUMP(\" ar10-14:\");\n    for (int i = 0x10; i < 0x15; i++) DUMP(\" %02x\", s->ar[i]);\n    DUMP(\"\\ntext cached:\");\n    for (int i = 0; i < 16; i++) DUMP(\" %06x\", s->last_palette[i]);\n    uint32_t text_palette[16] = {0};\n    update_palette16(s, text_palette);\n    DUMP(\"\\ntext current:\");\n    for (int i = 0; i < 16; i++) DUMP(\" %06x\", text_palette[i]);\n    DUMP(\"\\nvbe:\");\n    for (int i = 0; i < 10; i++) DUMP(\" %04x\", s->vbe_regs[i]);\n    DUMP(\" bank_offset %x line_offset %u start %x\", (unsigned)s->bank_offset, (unsigned)s->vbe_line_offset,\n         (unsigned)s->vbe_start_addr);\n    /* What vga_text_refresh() computes from them. */\n    const int cheight = (s->cr[9] & 0x1f) + 1;\n    const int cwidth = (!s->force_8dm && !(s->sr[1] & 0x01)) ? 9 : 8;\n    const int width = s->cr[0x01] + 1;\n    const int vde = s->cr[0x12] | ((s->cr[0x07] & 0x02) << 7) | ((s->cr[0x07] & 0x40) << 3);\n    const int rows = (vde + 1) / cheight;\n    const unsigned start = s->cr[0x0d] | (s->cr[0x0c] << 8);\n    DUMP(\"\\ntext geometry: %d cols x %d rows, cell %dx%d, %dx%d pixels, doublescan=%d, line_offset=%d, start=%04x, fits=%d\\n\",\n         width, rows, cwidth, cheight, width * cwidth, rows * cheight, (s->cr[9] >> 7) & 1,\n         s->cr[0x13] * 2, start,\n         !(s->fb_dev->width < width * cwidth || s->fb_dev->height < rows * cheight ||\n           width > MAX_TEXT_WIDTH || rows > MAX_TEXT_HEIGHT));\n    /* Which characters the screen is made of, and the first of the most\n     * used ones as they stand in the font. */\n    uint32_t count[256] = { 0 };\n    for (int i = 0; i < width * rows && i < 132 * 132; i++) {\n        const uint32_t a = ((start + i) * 4u) & 0x1fffcu;\n        if ((int)a < s->vga_ram_size) count[s->vga_ram[a]]++;\n",
+ [
+  2377,
+  2377
+ ],
+ "    int top[4] = { -1, -1, -1, -1 };\n    for (int c = 0; c < 256; c++)\n        for (int k = 0; k < 4; k++)\n            if (count[c] && (top[k] < 0 || count[c] > count[top[k]])) {\n                for (int m = 3; m > k; m--) top[m] = top[m - 1];\n                top[k] = c;\n",
+ [
+  1534,
+  1534
+ ],
+ [
+  1537,
+  1537
+ ],
+ "    const uint32_t v = s->sr[3];\n    const uint8_t *font = s->vga_ram + (((v >> 4) & 1) | ((v << 1) & 6)) * 8192 * 4 + 2;\n    for (int k = 0; k < 4 && top[k] >= 0; k++) {\n        DUMP(\"char %02x x%u font:\", top[k], (unsigned)count[top[k]]);\n        for (int r = 0; r < 16; r++) DUMP(\" %02x\", font[(32 * top[k] + r) * 4]);\n        DUMP(\"\\n\");\n",
+ [
+  1548,
+  1548
+ ],
+ "    DUMP(\"row0 ch/at:\");\n    for (int i = 0; i < 40; i++) {\n        const uint32_t a = ((start + i) * 4u) & 0x1fffcu;\n        DUMP(\" %02x%02x\", s->vga_ram[a], s->vga_ram[a + 1]);\n",
+ [
+  1548,
+  1548
+ ],
+ "    DUMP(\"\\n\");\n    DUMP(\"refresh %u, start/lc/pan changes %u:\", (unsigned)g_vga_refresh_seen,\n         (unsigned)g_vga_refresh_ringn);\n    for (uint32_t i = g_vga_refresh_ringn > 40 ? g_vga_refresh_ringn - 40 : 0;\n         i < g_vga_refresh_ringn; i++) {\n        const uint32_t e = g_vga_refresh_ring[i & 63];\n        DUMP(\" %u:%04x/%u/%u/%08x\", (unsigned)g_vga_refresh_ringt[i & 63],\n             (unsigned)(e >> 16), (unsigned)((e >> 4) & 0x3ff), (unsigned)(e & 15),\n             (unsigned)g_vga_refresh_ringm[i & 63]);\n",
+ [
+  1548,
+  1548
+ ],
+ "    DUMP(\"\\n\");\n#undef DUMP\n    return n < size ? n : size - 1;\n",
+ [
+  1550,
+  1551
+ ],
+ [
+  2358,
+  2359
+ ],
+ "int vga_get_text_cols(VGAState *s) {\n",
+ [
+  2361,
+  2368
+ ],
+ "int vga_get_mode(VGAState *s)\n",
+ [
+  2370,
+  2370
+ ],
+ "    if (s->vbe_regs[VBE_DISPI_INDEX_DPMS] ||\n        !(s->ar_index & 0x20) || (s->sr[1] & VGA_SR01_SCREEN_OFF)) {\n",
+ [
+  2372,
+  2392
+ ],
+ "void vga_get_cursor_info(VGAState *s, int *x, int *y, int *start, int *end, int *visible)\n",
+ [
+  2394,
+  2428
+ ],
+ "const uint8_t* vga_get_palette(VGAState *s)\n",
+ [
+  2430,
+  2434
+ ],
+ "int vga_is_palette_dirty(VGAState *s)\n",
+ [
+  2436,
+  2444
+ ],
+ "void vga_get_palette16(VGAState *s, uint8_t *palette16)\n",
+ [
+  2446,
+  2464
+ ],
+ "int vga_get_graphics_mode(VGAState *s, int *width, int *height)\n",
+ [
+  2466,
+  2467
+ ],
+ "    if (s->vbe_regs[VBE_DISPI_INDEX_DPMS] ||\n        !(s->ar_index & 0x20) || (s->sr[1] & VGA_SR01_SCREEN_OFF)) {\n",
+ [
+  2469,
+  2515
+ ],
+ "         w >= 256 && w <= 400) {\n        /*\n         * The width used to have to be exactly 320, and Mode X is not a\n         * single resolution: 256, 320, 360 and 400 wide are all ordinary\n         * tweaks of it.  Dyna Blaster programs 256x232 - CRTC 64 characters\n         * with the 256-colour shift, so w comes out 256 - and fell through\n         * to chain 4, which reads the same memory as one linear byte per\n         * pixel instead of four interleaved planes.  Half the picture, drawn\n         * over itself.\n         *\n         * Nothing is lost by widening it.  The attribute controller's 8-bit\n         * DAC bit above is what separates a 256-colour mode from a 16-colour\n         * planar one, and that is the distinction the width was standing in\n         * for; a 640-wide EGA mode fails that test on its own.  The width is\n         * still bounded because shift_control, which would say this directly,\n         * cannot be trusted - Wolf3D rewrites GR[5] on every write mode\n         * change, which is what the note above is about.\n         */\n",
+ [
+  2517,
+  2536
+ ],
+ "int vga_get_line_offset(VGAState *s)\n",
+ [
+  2538,
+  2553
+ ],
+ "bool vga_in_retrace(VGAState *s)\n",
+ [
+  2555,
+  2561
+ ],
+ "int vga_get_cursor_blink_phase(VGAState *s)\n",
+ [
+  2563,
+  2573
+ ],
+ "int vga_get_char_height(VGAState *s)\n",
+ [
+  2575,
+  2586
+ ],
+ "const uint8_t * vga_get_font_ptr(VGAState *s, uint8_t ch, int attr_bit3)\n",
+ [
+  2588,
+  2600
+ ],
+ [
+  2581,
+  2581
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\n",
+ [
+  434,
+  434
+ ],
+ " * Whether a byte the CPU writes at A0000 now lands, unchanged, in one plane\n * and nowhere else - and a read comes back from that same plane: no chain 4\n * or odd/even, the window at A0000 (64 KB), write mode 0 with no rotation,\n * no logical operation, no set/reset on that plane, every bit enabled, one\n * plane in the map mask, read mode 0.  Doom draws\n * every column of its view so, one plane at a time; wyseDOS then lets the\n * guest write that plane's bytes natively (cpuvmx.c) instead of through the\n * interpreter.  Returns the plane, or -1; *base is the plane offset of A0000.\n",
+ [
+  440,
+  440
+ ],
+ "int vga_vbe_on(VGAState *s)\n",
+ [
+  442,
+  442
+ ],
+ "    return vbe_enabled(s);\n",
+ [
+  432,
+  433
+ ],
+ "/* The Intel legacy aperture drops unaligned bitmap words at an 8-byte\n * boundary. The existing wide-planar fallback must consider the virtual\n * row as well as the visible width: Keen 4's intro has a 320-pixel viewport\n * into a 1984-pixel row (CR13=7Ch). Its game returns to a 336-pixel row. */\nint vga_native_planar_needs_software(const VGAState *s)\n",
+ [
+  430,
+  430
+ ],
+ "    return (s->gr[6] & 3) == 1 && !(s->sr[4] & 8) &&\n           !(s->gr[5] & 0x60) && (s->cr[1] >= 79 || s->cr[0x13] >= 40);\n",
+ [
+  432,
+  433
+ ],
+ "/* Chain 4 (mode 13h) with nothing between a CPU byte and its pixel: all planes\n * enabled, write mode 0 without rotation, logic or set/reset, the full bit mask,\n * read mode 0, A0000 for 64 KB. The window is then plain memory, vga_ram. */\nint vga_chain4_simple(VGAState *s)\n",
+ [
+  430,
+  430
+ ],
+ "    return (s->sr[VGA_SEQ_MEMORY_MODE] & VGA_SR04_CHN_4M) &&\n           (s->sr[VGA_SEQ_PLANE_WRITE] & 0x0f) == 0x0f &&\n           !(s->gr[VGA_GFX_MODE] & 0x0b) &&\n           !(s->gr[VGA_GFX_DATA_ROTATE] & 0x1f) &&\n           !(s->gr[VGA_GFX_SR_ENABLE] & 0x0f) &&\n           s->gr[VGA_GFX_BIT_MASK] == 0xff &&\n           ((s->gr[VGA_GFX_MISC] >> 2) & 3) == 1 &&\n           s->bank_offset == 0;\n",
+ [
+  432,
+  433
+ ],
+ "int vga_simple_plane(VGAState *s, uint32_t *base)\n",
+ [
+  430,
+  430
+ ],
+ "    // Planar EGA/VGA reads feed later masked and logical writes through the\n    // latches even when addressing one plane with plain write mode 0.\n    if ((s->gr[VGA_GFX_MISC] & 1) && !(s->gr[VGA_GFX_MODE] & 0x60))\n        return -1;\n    if (s->sr[VGA_SEQ_MEMORY_MODE] & VGA_SR04_CHN_4M) return -1;\n    if (s->gr[VGA_GFX_MISC] & 0x02) return -1;\n    if (((s->gr[VGA_GFX_MISC] >> 2) & 3) != 1) return -1;\n    if (s->gr[VGA_GFX_MODE] & 0x0b) return -1;            /* write mode 0, read mode 0 */\n    if (s->gr[VGA_GFX_DATA_ROTATE] & 0x1f) return -1;      /* no rotation, no logical op */\n    if (s->gr[VGA_GFX_BIT_MASK] != 0xff) return -1;\n    int plane;\n    switch (s->sr[VGA_SEQ_PLANE_WRITE] & 0x0f) {\n    case 1: plane = 0; break;\n    case 2: plane = 1; break;\n    case 4: plane = 2; break;\n    case 8: plane = 3; break;\n    default: return -1;\n",
+ [
+  449,
+  449
+ ],
+ "    if (s->gr[VGA_GFX_SR_ENABLE] & (1 << plane)) return -1;\n    /* a page mapping cannot be write-only: reads must want the same plane */\n    if ((s->gr[VGA_GFX_PLANE_READ] & 3) != plane) return -1;\n    if ((s->bank_offset + 0x10000u) * 4u > s->vga_ram_size) return -1;\n    *base = s->bank_offset;\n    return plane;\n",
+ [
+  432,
+  432
+ ],
+ [
+  370,
+  370
+ ]
+]

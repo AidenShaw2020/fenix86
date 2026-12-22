@@ -1,0 +1,21 @@
+[
+ [
+  1,
+  31
+ ],
+ "    # Private differential: explicitly report no VGA virtualization bank.\n    [switch]$MemoryShyDiagnostic,\n",
+ [
+  32,
+  465
+ ],
+ "if ($MemoryShyDiagnostic) {\n    $assemblerArguments = @(\"-DV9X_MEMORY_SHY_DIAG\") + $assemblerArguments\n",
+ [
+  465,
+  578
+ ],
+ "    \"V9X_MEMORY_SHY_DIAG/GET_VDD_BANK,MemoryShyBank\",\n",
+ [
+  579,
+  708
+ ]
+]

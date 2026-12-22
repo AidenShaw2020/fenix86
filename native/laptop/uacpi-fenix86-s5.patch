@@ -1,0 +1,32 @@
+--- a/default_handlers.c
++++ b/default_handlers.c
+@@ -518,3 +518,8 @@
+ 
++uacpi_bool bare_s5_pci_region(uacpi_phys_addr, uacpi_size);
++uacpi_status bare_s5_pci_access(uacpi_phys_addr, uacpi_phys_addr,
++                                uacpi_size, uacpi_bool, uacpi_u64 *);
++
+ struct memory_region_ctx {
++    uacpi_bool host_pci;
+     uacpi_phys_addr phys;
+@@ -537,2 +542,8 @@
+     ctx->phys = data->generic_info.base;
++    ctx->host_pci = bare_s5_pci_region(ctx->phys, ctx->size);
++    if (ctx->host_pci) {
++        ctx->virt = UACPI_NULL;
++        data->out_region_context = ctx;
++        return UACPI_STATUS_OK;
++    }
+     ctx->virt = uacpi_kernel_map(ctx->phys, ctx->size);
+@@ -555,3 +566,4 @@
+ 
+-    uacpi_kernel_unmap(ctx->virt, ctx->size);
++    if (!ctx->host_pci)
++        uacpi_kernel_unmap(ctx->virt, ctx->size);
+     uacpi_free(ctx, sizeof(*ctx));
+@@ -606,2 +618,5 @@
+ 
++    if (ctx->host_pci)
++        return bare_s5_pci_access(ctx->phys, data->address, data->byte_width,
++                                  op == UACPI_REGION_OP_WRITE, &data->value);
+     offset = data->address - ctx->phys;

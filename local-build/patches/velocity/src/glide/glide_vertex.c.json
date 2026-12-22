@@ -1,0 +1,33 @@
+[
+ [
+  1,
+  31
+ ],
+ "    union { float value; v9x_u32 bits; } channel;\n",
+ [
+  262,
+  262
+ ],
+ [
+  265,
+  265
+ ],
+ "    /* Packed Glide 3 channels become exact integer floats in the layout\n     * reader. Recognize only 0 and positive integer floats in 1..255\n     * before the x87 comparisons; all other values keep the old path. */\n    channel.value = value;\n    if (channel.bits == 0ul) {\n",
+ [
+  34,
+  35
+ ],
+ "    if (channel.bits >= 0x3F800000ul && channel.bits <= 0x437F0000ul) {\n        shift = (unsigned int)(150ul - (channel.bits >> 23));\n        if ((channel.bits & ((1ul << shift) - 1ul)) == 0ul) {\n            return ((channel.bits & 0x007FFFFFul) | 0x00800000ul) >> shift;\n",
+ [
+  203,
+  203
+ ],
+ [
+  205,
+  205
+ ],
+ [
+  33,
+  416
+ ]
+]

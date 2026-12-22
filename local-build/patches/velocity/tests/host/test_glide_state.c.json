@@ -1,0 +1,36 @@
+[
+ [
+  1,
+  9
+ ],
+ "#include <string.h>\n",
+ [
+  10,
+  10
+ ],
+ "#include \"../../src/glide/glide_state_cache.h\"\n",
+ [
+  11,
+  604
+ ],
+ "/* The key must notice even fields that do not affect today's mapping:\n * future mappings may read them, and state restoration can change any word. */\nstatic void test_state_cache(void)\n",
+ [
+  606,
+  606
+ ],
+ "    V9X_GLIDE_STATE state;\n    V9X_GLIDE_STATE_CACHE cache;\n    V9X_GLIDE_DRAW_SETUP expected;\n    const V9X_GLIDE_DRAW_SETUP *got;\n    v9x_u32 *words = (v9x_u32 *)&state;\n    v9x_u32 original;\n    unsigned int word;\n    unsigned int bit;\n",
+ [
+  604,
+  604
+ ],
+ "    memset(&cache, 0, sizeof(cache));\n    v9x_glide_state_init(&state, 640ul, 480ul, 0ul);\n    for (word = 0u; word < sizeof(state) / sizeof(v9x_u32); ++word) {\n        for (bit = 0u; bit < 32u; ++bit) {\n            original = words[word];\n            words[word] ^= 1ul << bit;\n            v9x_glide_state_map(&state, &expected);\n            got = v9x_glide_state_cached(&cache, &state);\n            SCHECK(memcmp(got, &expected, sizeof(expected)) == 0);\n            SCHECK(memcmp(&cache.key, &state, sizeof(state)) == 0);\n            SCHECK(v9x_glide_state_cached(&cache, &state) == got);\n            SCHECK(memcmp(got, &expected, sizeof(expected)) == 0);\n            words[word] = original;\n        }\n    }\n    /* Reopening with a different target/origin must not reuse the old key. */\n    v9x_glide_state_init(&state, 800ul, 600ul,\n                          V9X_GLIDE_ORIGIN_LOWER_LEFT);\n    v9x_glide_state_map(&state, &expected);\n    got = v9x_glide_state_cached(&cache, &state);\n    SCHECK(memcmp(got, &expected, sizeof(expected)) == 0);\n    SCHECK(memcmp(&cache.key, &state, sizeof(state)) == 0);\n",
+ [
+  603,
+  610
+ ],
+ "    test_state_cache();\n",
+ [
+  611,
+  620
+ ]
+]

@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  159
+ ],
+ "        Defines = @('V9X_D3D_DEFAULT_REQUEST=2', 'V9X_DURABLE_TRAIL', 'V9X_WGPU_ROUTE')\n",
+ [
+  161,
+  163
+ ],
+ "        RuntimeDefines = @('V9X_DURABLE_TRAIL', 'V9X_PAT_ROUTE', 'V9X_WGPU_ROUTE')\n",
+ [
+  165,
+  279
+ ]
+]

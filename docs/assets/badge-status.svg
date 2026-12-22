@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="20" role="img" aria-label="status active development">
+  <title>status active development</title>
+  <clipPath id="round"><rect width="173" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#round)">
+    <path fill="#454b53" d="M0 0h47v20H0z"/>
+    <path fill="#b33908" d="M47 0h126v20H47z"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
+    <text x="23.5" y="14">status</text>
+    <text x="110" y="14">active development</text>
+  </g>
+</svg>

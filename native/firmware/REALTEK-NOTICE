@@ -1,0 +1,20 @@
+rtl8168d-{1,2}.fw, rtl8168e-{1,2,3}.fw rtl8168f-{1,2}.fw, rtl8168g-{2,3}.fw and rtl8168h-2.fw
+Copyright © 2011-2013, Realtek Semiconductor Corporation
+
+Permission is hereby granted for the distribution of this firmware
+data in hexadecimal or equivalent format, provided this copyright
+notice is accompanying it.
+
+Source: linux-firmware, tag 20250708, rtl_nic/
+https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/+/refs/tags/20250708/rtl_nic/
+
+SHA-256 rtl8168d-1.fw ded779f55b3fc5bb8576b2d2b6c724581c72160b3c2f88e33b42dc6c2c4e70b0
+SHA-256 rtl8168d-2.fw 35dd68c01a7b24f6e554bd2c0b9cf57cf962a826651f66e75ffcea37cf2c3bb9
+SHA-256 rtl8168e-1.fw c38d6818a99336c8e43883bbc136f9fab3b1b470ec0e86c61bf5dac617fe94bd
+SHA-256 rtl8168e-2.fw 0a489929b270df1533645a75d55ff357fd66e42057aa4e198ab738930de39386
+SHA-256 rtl8168e-3.fw 1287fdd82ff2f60d75c9970c108b49cfd11456ad3fe29c9666b8539a35777dbf
+SHA-256 rtl8168f-1.fw ed3794c651d38b807168c7c49431bb8036922b16766588c520a20287f277615d
+SHA-256 rtl8168f-2.fw 5586b2093502f7dec762f23091fa90d6d8731e7d873509072ce2eae23ab8ee99
+SHA-256 rtl8168g-2.fw f878ec719f78e0b104bc73362a9862611858bec893f58a1b3b289a0a57d71d25
+SHA-256 rtl8168g-3.fw e4d5e62b0a5a097af34c7aa3c55f634fd5be2c232e02c6b983ebd7e699cb27e9
+SHA-256 rtl8168h-2.fw 0b4beab008e308f28296c13188ee23edfeff7d865e398a7ade170495c8cec7e6

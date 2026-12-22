@@ -1,0 +1,195 @@
+[
+ "#pragma once\n/*\n * The settings the on-screen menus change, and writing them back to\n * 386/config.ini on the SD card.\n",
+ [
+  3,
+  3
+ ],
+ " * Two kinds live here.  Most take effect the moment they are set, because\n * they are enable flags the PC model reads on every access; the rest - how\n * much memory the machine has, which processor it claims to be - can only be\n * applied by building the machine again, so the menu offers a restart.\n",
+ [
+  8,
+  9
+ ],
+ [
+  14,
+  14
+ ],
+ "#include \"pc.h\"\n",
+ [
+  15,
+  15
+ ],
+ "/* The machine the live settings act on.  Until this is called, setting a\n * value records it and changes nothing. */\nvoid config_bind_pc(PC *pc);\n",
+ [
+  15,
+  15
+ ],
+ "/* Copy the current values onto the bound machine.  Called once after the\n * machine is built, so a saved configuration is in force from the start. */\nvoid config_apply_all(void);\n",
+ [
+  15,
+  15
+ ],
+ [
+  21,
+  21
+ ],
+ [
+  24,
+  25
+ ],
+ "/* True when something has been changed since the last save, and when that\n * something needs the machine rebuilt. */\n",
+ [
+  94,
+  94
+ ],
+ "bool config_needs_restart(void);\n",
+ [
+  97,
+  98
+ ],
+ "int  config_get_volume(void);\nvoid config_set_volume(int level);        /* 0..16, 16 is unity gain */\n",
+ [
+  98,
+  98
+ ],
+ "/* The mixer's level for each source and the headphones, 0..16 (16 unity);\n * g_mix_level[] is what the host's mixer reads. */\nenum { MIX_PCSPEAKER, MIX_ADLIB, MIX_SOUNDBLASTER, MIX_MIDI, MIX_TANDY, MIX_COVOX, MIX_HEADPHONES, MIX_COUNT };\nextern int g_mix_level[MIX_COUNT];\nint  config_get_mix_pcspeaker(void);    void config_set_mix_pcspeaker(int level);\nint  config_get_mix_adlib(void);        void config_set_mix_adlib(int level);\nint  config_get_mix_soundblaster(void); void config_set_mix_soundblaster(int level);\nint  config_get_mix_midi(void);         void config_set_mix_midi(int level);\nint  config_get_mix_tandy(void);        void config_set_mix_tandy(int level);\nint  config_get_mix_covox(void);        void config_set_mix_covox(int level);\nint  config_get_mix_headphones(void);   void config_set_mix_headphones(int level);\n",
+ [
+  98,
+  98
+ ],
+ "int  config_get_mem_size_mb(void);\nvoid config_set_mem_size_mb(int mb);\n",
+ [
+  98,
+  98
+ ],
+ "/*\n * The memory on the video card, in kilobytes, and the sizes it may take.\n",
+ [
+  5,
+  5
+ ],
+ " * A real VGA had 256 KB and that is all the standard modes need, but the VESA\n * modes address far more of it and a game that draws into a second display\n * page needs room for one: with 256 KB, Red Alert's 640x400 page never\n * existed and the screen stayed black.  The sizes are powers of two because\n * the bank register is masked with the size.\n",
+ [
+  8,
+  8
+ ],
+ "int  config_get_vga_mem_kb(void);\nvoid config_set_vga_mem_kb(int kb);\nconst int *config_vga_mem_options(int *count);\n",
+ [
+  9,
+  9
+ ],
+ "int  config_get_fpu(void);\nvoid config_set_fpu(int enabled);        /* a 387, fitted or not */\n",
+ [
+  9,
+  9
+ ],
+ "/*\n * The memory sizes a machine of the configured generation could have been\n * built with.  A 386 board took a few megabytes and a good one thirty-two; a\n * Pentium board of the same era took ten times that.  The processor could\n * address four gigabytes throughout - it is the board that decides.\n",
+ [
+  8,
+  8
+ ],
+ "const int *config_mem_options(int *count);\n",
+ [
+  9,
+  9
+ ],
+ "int  config_get_cpu_gen(void);\nvoid config_set_cpu_gen(int gen);         /* Persisted processor profile, see cpu_profile.h */\n",
+ [
+  9,
+  9
+ ],
+ "int  config_get_pcspeaker(void);\n",
+ [
+  38,
+  38
+ ],
+ "int  config_get_adlib(void);\n",
+ [
+  41,
+  41
+ ],
+ "int  config_get_soundblaster(void);\n",
+ [
+  44,
+  44
+ ],
+ "int  config_get_mpu401(void);\n",
+ [
+  56,
+  56
+ ],
+ "int  config_get_tandy(void);\n",
+ [
+  47,
+  47
+ ],
+ "int  config_get_covox(void);\n",
+ [
+  53,
+  53
+ ],
+ "int  config_get_dss(void);\n",
+ [
+  50,
+  51
+ ],
+ "int  config_get_mouse(void);\n",
+ [
+  59,
+  59
+ ],
+ "int  config_get_mouse_invert_y(void);\nvoid config_set_mouse_invert_y(int invert);\n/* How far the pointer moves for a given hand movement, in percent of\n * what the mouse reports; applied in QueueMouse() in the Circle kernel. */\nint  config_get_mouse_speed(void);\nvoid config_set_mouse_speed(int percent);\nint  config_get_joystick(void);\nvoid config_set_joystick(int enabled);\n",
+ [
+  60,
+  60
+ ],
+ "/*\n * The front panel's power button, as an ATX board's BIOS set it up.\n",
+ [
+  5,
+  5
+ ],
+ " * What the machine does when the board gets its power back: stay off until\n * the button is pressed, come straight on, or go back to however it was left\n * - which is the only one of the three that has to remember anything.\n * And whether one press switches a running machine off, or the button has\n * to be held for four seconds so that a knock cannot.\n",
+ [
+  8,
+  8
+ ],
+ "enum { POWER_RESTORE_OFF = 0, POWER_RESTORE_ON = 1, POWER_RESTORE_LAST = 2 };\nint  config_get_power_restore(void);\nvoid config_set_power_restore(int mode);\n/* The processor's speed in MHz of its generation, 0 for no limit; the host\n * reads g_cpu_speed_mhz and g_cpu_speed_gen. */\nextern int g_cpu_speed_mhz, g_cpu_speed_gen;\nconst int *config_speed_options(int *count);\nint  config_get_speed_mhz(void);\nvoid config_set_speed_mhz(int mhz);\n",
+ [
+  9,
+  9
+ ],
+ "/* How the picture fills the screen; the host reads g_picture. */\nenum { PICTURE_4_3, PICTURE_FILL, PICTURE_SHARP_2X };\nextern int g_picture;\nint  config_get_picture(void);\nvoid config_set_picture(int how);\n",
+ [
+  9,
+  9
+ ],
+ "enum { DISPLAY_AUTO, DISPLAY_MONITOR_1, DISPLAY_MONITOR_2, DISPLAY_MIRROR };\nint  config_get_display_output(void);\nvoid config_set_display_output(int output);\n",
+ [
+  9,
+  9
+ ],
+ "int  config_get_power_button(void);\nvoid config_set_power_button(int hold);   /* 1 = hold four seconds */\n",
+ [
+  9,
+  9
+ ],
+ "/*\n * The Voodoo2 3D add-in board: whether it is fitted and how much memory it\n * carries (8 or 12 MB, the two boards that were sold) both rebuild the\n * machine.\n",
+ [
+  8,
+  8
+ ],
+ "int  config_get_voodoo2(void);        void config_set_voodoo2(int fitted);\nint  config_get_voodoo2_mem(void);    void config_set_voodoo2_mem(int mb);\nconst int *config_voodoo2_mem_options(int *count);\nvoid config_note_voodoo2(int fitted, int mem_mb);\n",
+ [
+  9,
+  9
+ ],
+ "/* WGPU workspace in host RAM, independent of guest VGA/Voodoo memory.\n * Fitting or resizing requires restarting the monitor. Disabling retains\n * the selected workspace size for the next enable. */\nint config_get_wgpu(void);\nvoid config_set_wgpu(int enabled);\nint config_get_wgpu_mem(void);\nvoid config_set_wgpu_mem(int mb);\nconst int *config_wgpu_mem_options(int *count);\nvoid config_note_wgpu(int mb, int enabled);\n",
+ [
+  9,
+  9
+ ],
+ "/* What the machine was actually built with, so the menu starts from that\n * rather than from the defaults. */\nvoid config_note_machine(int mem_mb, int cpu_gen);\nvoid config_note_vga_mem(int kb);\nvoid config_note_fpu(int fpu);\n",
+ [
+  9,
+  9
+ ],
+ "/* Set from the ini at boot; the name is the key inside [wyseDOS]. */\nvoid config_set_from_ini(const char *name, const char *value);\n"
+]

@@ -1,0 +1,4550 @@
+[
+ [
+  1,
+  1
+ ],
+ "#include \"cpu_profile.h\"\n#include \"jit/jit.h\"\n#ifdef FENIX86_BUILD\n#include \"pc.h\"\n#include \"../native/x86_translate.h\"\n",
+ [
+  17,
+  17
+ ],
+ "#include \"audiodiag.h\"\n",
+ [
+  5,
+  11
+ ],
+ "#if defined(CIRCLE_PC_DIAG)\n#include \"circle_pc_diag.h\"\n",
+ [
+  14,
+  14
+ ],
+ "#define CIRCLE_PC_IRQ_DELIVERED(...) ((void)0)\n",
+ [
+  17,
+  18
+ ],
+ [
+  12,
+  14
+ ],
+ "#define IRAM_ATTR \n#define IRAM_ATTR_CPU_EXEC1 \n",
+ [
+  17,
+  24
+ ],
+ [
+  23,
+  23
+ ],
+ [
+  23,
+  23
+ ],
+ [
+  25,
+  31
+ ],
+ [
+  33,
+  34
+ ],
+ "/* See the interrupt note in the step loop. */\nuint32_t g_intr_taken;\nuint32_t g_intr_blocked_if;\n",
+ [
+  34,
+  46
+ ],
+ [
+  42,
+  42
+ ],
+ [
+  47,
+  74
+ ],
+ [
+  68,
+  68
+ ],
+ [
+  75,
+  77
+ ],
+ "    frank_diag_exc(cpu->seg[SEG_CS].base, cpu->ip, (uint32_t)(ex), \\\n                   (uint32_t)(err), (uint32_t)cpu->flags); \\\n",
+ [
+  78,
+  83
+ ],
+ "\tfrank_diag_exc(cpu->seg[SEG_CS].base, cpu->ip, (uint32_t)(ex), \\\n\t               0u /* opcode is not in scope at every THROW0 site */, (uint32_t)cpu->flags); \\\n",
+ [
+  84,
+  110
+ ],
+ [
+  110,
+  110
+ ],
+ [
+  110,
+  131
+ ],
+ [
+  143,
+  252
+ ],
+ " * 182 for the master's own PSRAM \u00e2\u20ac\u201d twice as fast. See remote_mem.h.\n",
+ [
+  254,
+  256
+ ],
+ " * nothing \u00e2\u20ac\u201d but page-table walks and instruction prefetch call pload32()\n",
+ [
+  258,
+  287
+ ],
+ [
+  248,
+  248
+ ],
+ " * The system BIOS is ROM on a PC, and a store to it has to be dropped rather\n * than land in RAM.\n",
+ [
+  250,
+  250
+ ],
+ " * Prehistorik 2 looks for a debugger by reading the INT 3 vector, poking the\n * byte it points at, and folding the result into an opcode of its own:\n",
+ [
+  250,
+  250
+ ],
+ " *      lds  bx, [000c]        ; the INT 3 vector - F000:06F4 under SeaBIOS\n *      mov  al, [bx]\n *      xor  byte [bx], 55     ; a no-op on a real machine: that is ROM\n *      sub  al, [bx]          ; so al comes out zero\n *      add  cs:[62b8], al     ; and the opcode is left alone\n",
+ [
+  250,
+  250
+ ],
+ " * With the BIOS sitting in plain writable RAM the xor sticks instead, al comes\n * out 0x00 - 0x55 = 0xab, and the game's own `push ax` at 10BB:62B8 becomes\n * `sti`.  That routine then pops four registers against three pushes, returns\n * two bytes off, and runs away into the interrupt vector table until it hits\n * an invalid opcode.  The corruption happens once, while the level loads; the\n * game only dies later, when it first calls the routine - which is why this\n * looked for two sessions like an intermittent fault caused by moving or by\n * touching an enemy.\n",
+ [
+  250,
+  250
+ ],
+ " * Only the last 64 KB is protected.  A 256 KB BIOS image also occupies\n * 0xc0000-0xeffff, but so do the upper memory blocks EMM386 hands out and DOS\n * loads drivers into, and blocking writes there would break far more than it\n * fixes.  0xf0000-0xfffff is ROM on every PC and nothing legitimately writes\n * to it - the BIOS image itself is put there by load_rom(), which memcpy()s\n * into phys_mem and never comes through here.\n",
+ [
+  263,
+  263
+ ],
+ "/* GUEST_ prefixed: the SDK already defines ROM_BASE for the RP2350. */\n#define GUEST_ROM_BASE 0xf0000u\n#define GUEST_ROM_SIZE 0x10000u\n",
+ [
+  271,
+  271
+ ],
+ "/* Unpopulated option-ROM addresses remain ordinary upper memory. */\nstatic inline bool overlaps_vga_rom(const CPUI386 *cpu, uword address, unsigned size)\n",
+ [
+  273,
+  273
+ ],
+ "#ifdef FENIX86_BUILD\n    const uword base = 0xc0000u;\n    return address < base + cpu->vga_rom_size && cpu->vga_rom_size &&\n        (address >= base || base - address < size);\n",
+ [
+  209,
+  209
+ ],
+ "    (void)cpu;\n    (void)address;\n    (void)size;\n    return false;\n",
+ [
+  246,
+  246
+ ],
+ [
+  245,
+  245
+ ],
+ [
+  247,
+  247
+ ],
+ "static inline bool __attribute__((always_inline)) in_rom(uword addr)\n",
+ [
+  240,
+  240
+ ],
+ "#if defined(WYSE_BUILD)\n    if (addr>=0xc0000u && addr<0xd0000u) return true;\n",
+ [
+  246,
+  246
+ ],
+ "\treturn (addr - GUEST_ROM_BASE) < GUEST_ROM_SIZE;\n",
+ [
+  245,
+  245
+ ],
+ [
+  247,
+  248
+ ],
+ " * Blocking the region outright stops the machine booting, because SeaBIOS\n * keeps mutable globals in the F segment and writes them during POST - just\n * as a real chipset allows while the PAM registers hold the window open.\n * Every one of the nine writes a boot makes was measured, and they agree:\n",
+ [
+  250,
+  250
+ ],
+ " *   0xf7f28 <- 1          from cs_base 0, ip 0x0f365d\n *   0xf30c8 <- 0x800000   from cs_base 0, ip 0x0ef0cd\n *   0xf7304, 0xf7320..0xf7330                cs_base 0, ip 0x0e974a..0x0e9777\n",
+ [
+  250,
+  250
+ ],
+ " * All of them come from a flat 32-bit code segment with an EIP far above\n * 0xffff, which is only reachable in protected mode: this is POST, before the\n * BIOS would have closed PAM again.  Everything from DOS onwards runs in real\n * or V86 mode, where a real machine has ROM there and nothing can write to it.\n",
+ [
+  250,
+  250
+ ],
+ " * Emulating PAM properly would be the exact answer, but the i440FX host\n * bridge only stores what the guest writes to its PAM registers (see\n * i440fx_init), so nothing acts on them.  The mode test costs one\n * compare on a path that is already off the hot road - only addresses inside\n * the 64 KB reach it - and separates the two cases exactly as observed.\n",
+ [
+  263,
+  263
+ ],
+ "static inline bool __attribute__((always_inline)) rom_write_allowed(CPUI386 *cpu,uword addr)\n",
+ [
+  265,
+  265
+ ],
+ "#ifdef FENIX86_BUILD\n    if (overlaps_vga_rom(cpu, addr, 1)) {\n        const PC *pc = cpu->cb.iomem;\n        return pc && i440fx_pam_write_enabled(pc->i440fx, addr);\n    }\n",
+ [
+  268,
+  268
+ ],
+ "#if defined(WYSE_BUILD)\n    int wyse_rom_write_allowed(uint32_t addr);\n    return wyse_rom_write_allowed(addr);\n",
+ [
+  209,
+  209
+ ],
+ "\treturn (cpu->cr0 & 1) && !(cpu->flags & VM);\n",
+ [
+  246,
+  246
+ ],
+ [
+  245,
+  245
+ ],
+ [
+  247,
+  248
+ ],
+ " * The writes that were dropped, so a regression is visible rather than\n * silent: 32 entries of {address, value, CS base, IP} at guest 0xb4800, in\n * the gap between the shadow copy and the port histograms, with the running\n * total just past the end of the ring.\n",
+ [
+  263,
+  263
+ ],
+ [
+  248,
+  248
+ ],
+ " * Ordinary memory, not a fixed address - the same mistake as the AdLib and\n * Sound Blaster rings, and this one is on the store path, so it fired on\n * every write a guest aimed at ROM.  0x110b4800 is PSRAM on the RP2350 and\n * about 286 MB into a Raspberry Pi's ordinary RAM, which is memory Circle\n * is entitled to be using.\n",
+ [
+  263,
+  263
+ ],
+ "#define ROMLOG_N    32u\nstatic volatile uint32_t romlog_block[ROMLOG_N * 4u + 1u];\n#define ROMLOG_RING romlog_block\nstatic uint32_t romlog_head;\n",
+ [
+  271,
+  271
+ ],
+ [
+  896,
+  896
+ ],
+ "rom_write_log(CPUI386 *cpu, uword addr, uint32_t val)\n",
+ [
+  898,
+  898
+ ],
+ "\tuint32_t n = romlog_head++;\n\tif (n < ROMLOG_N) {\n\t\tvolatile uint32_t *e = ROMLOG_RING + n * 4u;\n\t\te[0] = addr;\n\t\te[1] = val;\n\t\te[2] = cpu->seg[SEG_CS].base;\n\t\te[3] = cpu->ip;\n",
+ [
+  934,
+  934
+ ],
+ "\t/* The count keeps going past the ring so the total is readable too. */\n\tROMLOG_RING[ROMLOG_N * 4u] = romlog_head;\n",
+ [
+  948,
+  949
+ ],
+ "#if defined(CPU_STACK_WATCH)\n",
+ [
+  950,
+  950
+ ],
+ " * Who overwrites four bytes of a Windows 95 stack frame.\n",
+ [
+  952,
+  952
+ ],
+ " * DetectESDI in SYSDETMG.DLL keeps the two ports it probes, 0x1f0 and 0x170,\n * as one dword at [bp-0x22], stored with a single MOV of 0x017001f0.  By the\n * time it adds 0x206 to the first of them for the control port, the dword\n * has become something else - 0x5edef90e once, 0 another time - and\n * Windows records a disk controller at a port that does not exist.  The\n * detection code is correct on real machines, so the write comes from this\n * emulator.\n",
+ [
+  952,
+  952
+ ],
+ " * So the watch arms itself on that exact store, at the physical address it\n * went to, and then records every write and every word read that touches\n * those four bytes, with enough of the machine's state to name the\n * instruction.  A read that should have happened and is missing says the\n * address itself was computed differently.\n",
+ [
+  961,
+  961
+ ],
+ "static uword sw_phys = (uword)-1;\nstatic void sw_note(CPUI386 *cpu, uword addr, int size, u32 val, int kind);\n#define SW_HIT(addr, size) \\\n\t(unlikely((uword)(addr) - sw_phys < 4u || sw_phys - (uword)(addr) < (uword)(size)))\n/* For writers inside macros, where #if cannot go. */\n#define SW_RANGE(cpu, addr, len, kind) \\\n\tdo { if (SW_HIT(addr, len)) sw_note(cpu, addr, (int)(len), 0, kind); } while (0)\n",
+ [
+  976,
+  976
+ ],
+ "#define SW_RANGE(cpu, addr, len, kind) ((void)0)\n",
+ [
+  978,
+  979
+ ],
+ [
+  288,
+  289
+ ],
+ "#if defined(CPU_STACK_WATCH)\n\tif (SW_HIT(addr, 1)) sw_note(cpu, addr, 1, val, 'W');\n",
+ [
+  292,
+  292
+ ],
+ "\tif (unlikely(in_rom(addr) || overlaps_vga_rom(cpu, addr, 1)) &&\n\t    !rom_write_allowed(cpu, addr)) {\n\t\trom_write_log(cpu, addr, val);\n",
+ [
+  803,
+  804
+ ],
+ "\tfrank_diag_wp(addr, val, cpu->seg[SEG_CS].base, cpu->ip);\n",
+ [
+  306,
+  306
+ ],
+ [
+  291,
+  297
+ ],
+ "    if (unlikely(overlaps_vga_rom(cpu, addr, 2))) {\n        for (unsigned i = 0; i < 2; ++i)\n            pstore8(cpu, addr + i, val >> (i * 8));\n        return;\n    }\n#if defined(CPU_STACK_WATCH)\n\tif (SW_HIT(addr, 2)) sw_note(cpu, addr, 2, val, 'W');\n",
+ [
+  300,
+  300
+ ],
+ "\tif (unlikely(in_rom(addr)) && !rom_write_allowed(cpu,addr)) {\n\t\trom_write_log(cpu, addr, val);\n",
+ [
+  803,
+  804
+ ],
+ "\tfrank_diag_wp(addr, val, cpu->seg[SEG_CS].base, cpu->ip);\n",
+ [
+  306,
+  306
+ ],
+ [
+  299,
+  305
+ ],
+ "    if (unlikely(overlaps_vga_rom(cpu, addr, 4))) {\n        for (unsigned i = 0; i < 4; ++i)\n            pstore8(cpu, addr + i, val >> (i * 8));\n        return;\n    }\n#if defined(CPU_STACK_WATCH)\n\tif (SW_HIT(addr, 4)) sw_note(cpu, addr, 4, val, 'W');\n",
+ [
+  308,
+  308
+ ],
+ "\tif (unlikely(in_rom(addr)) && !rom_write_allowed(cpu,addr)) {\n\t\trom_write_log(cpu, addr, val);\n",
+ [
+  803,
+  804
+ ],
+ "\tfrank_diag_wp(addr, val, cpu->seg[SEG_CS].base, cpu->ip);\n",
+ [
+  306,
+  311
+ ],
+ [
+  311,
+  311
+ ],
+ "static int  get_CF (CPUI386 *cpu)\n",
+ [
+  305,
+  305
+ ],
+ [
+  326,
+  374
+ ],
+ "const static u8 parity_tab[256] = {\n",
+ [
+  376,
+  512
+ ],
+ "\t * cpu->flags, so calling them writes back what is already there \u00e2\u20ac\u201d\n",
+ [
+  514,
+  525
+ ],
+ "\tuword mask = cpu->cc.mask;\n\tif (mask & CF) SET_BIT(cpu->flags, get_CF(cpu), CF);\n\tif (mask & PF) SET_BIT(cpu->flags, get_PF(cpu), PF);\n\tif (mask & AF) SET_BIT(cpu->flags, get_AF(cpu), AF);\n\tif (mask & ZF) SET_BIT(cpu->flags, get_ZF(cpu), ZF);\n\tif (mask & SF) SET_BIT(cpu->flags, get_SF(cpu), SF);\n\tif (mask & OF) SET_BIT(cpu->flags, get_OF(cpu), OF);\n",
+ [
+  532,
+  538
+ ],
+ [
+  248,
+  248
+ ],
+ " * FRANK_WORKLOAD_PROFILE_V88\n",
+ [
+  250,
+  250
+ ],
+ " * Window-scoped workload counters for the Win+F7 .. Win+F8 capture.\n",
+ [
+  250,
+  250
+ ],
+ " * v8.7.3 compiled the single hottest entry of the v8.7.2 JIT reject list\n * (the F000:8E15 byte-clear micro-loop) and the Symantec-under-EMM386 score\n * did not move at all, while v8.5.1 -> v8.6 produced byte-identical counters.\n * Two consecutive A/Bs therefore say the reject list is not where the EMM386\n * time is.  Choosing the next optimisation needs numbers no previous capture\n * contained:\n",
+ [
+  250,
+  250
+ ],
+ " *   - guest instructions retired inside the window, so native_guest_insns\n *     becomes a real coverage fraction instead of a guess;\n *   - how much of the window is VM86+paging at all;\n *   - what the paging path itself costs: TLB refills and full TLB flushes are\n *     page-table traffic against PSRAM, measured by this project at ~182 core\n *     cycles per uncached access (see the remote-memory note above pload8());\n *   - how much of the window is service work (software INT, hardware IRQ,\n *     faults) rather than benchmark compute.\n",
+ [
+  250,
+  250
+ ],
+ " * Every counter below is incremented only on a path that is already far more\n * expensive than an SRAM increment - TLB refill, TLB flush, exception entry,\n * software interrupt - or once per taken backward branch, which already calls\n * the JIT dispatcher.  None of them sits on the per-instruction decode path,\n * and none of them changes emulated behaviour.\n",
+ [
+  263,
+  263
+ ],
+ "volatile u32 g_wl_tlb_refills __attribute__((used));\nvolatile u32 g_wl_tlb_clears __attribute__((used));\nvolatile u32 g_wl_exc_pf __attribute__((used));\nvolatile u32 g_wl_exc_gp __attribute__((used));\nvolatile u32 g_wl_exc_other __attribute__((used));\nvolatile u32 g_wl_hw_irq __attribute__((used));\n",
+ [
+  248,
+  248
+ ],
+ " * FRANK_WL_RAM_BUDGET_V89_1\n",
+ [
+  250,
+  250
+ ],
+ " * Counters that land inside a RAM-resident function are far more\n * expensive than they look.  cpu_exec1(), nj_exec_loop(), tlb_refill()\n * and translate*() are all , so their code sits in\n * .data, and at v8.7.3 .data ended exactly 8 bytes below the 4 KB\n * boundary that .bss is aligned to.  Any growth there therefore costs a\n * further 4096 bytes of link padding on top of the code itself, taken\n * straight out of the malloc heap that pc_new() draws on.\n",
+ [
+  250,
+  250
+ ],
+ " * The v8.9 build did exactly that: three counters inlined at the 13\n * NJ_HOT_BACKEDGE sites pushed RAM from 91.66% to 92.50%, and the board\n * came up with no HDMI signal.  codeprofile.h already records the same\n * failure mode from the other direction - .bss growth leaving pc_new()\n * with nothing, the emulator reaching vga_initialized and never\n * finishing init.\n",
+ [
+  250,
+  250
+ ],
+ " * So the backedge counters are gone.  They did their job: they are what\n * proved 99.5% of backedges were being dropped at the TF guard.  What is\n * kept below costs nothing in RAM-resident code, or is small enough to\n * measure and stay under the boundary.\n",
+ [
+  263,
+  263
+ ],
+ [
+  271,
+  271
+ ],
+ [
+  248,
+  248
+ ],
+ " * FRANK_TF_V88\n",
+ [
+  250,
+  250
+ ],
+ " * Single-step debug exceptions are not implemented by this emulator.\n * EX_DB is declared in the exception enum and never thrown; cpu->dr[] is\n * zeroed at reset and otherwise only moved in and out by MOV DR.  TF is\n * therefore stored, pushed, popped and cleared on interrupt entry, but it\n * never causes a trap, and no guest single-step handler ever runs to\n * clear it again.  Once some guest sets it, it stays set for the rest of\n * the session.\n",
+ [
+  250,
+  250
+ ],
+ " * That is exactly what happens under HIMEM + EMM386.  In the\n * jitstats001 capture (Symantec under M602 + EMM386, score 8.7) the CPU\n * mode at dump time is flags=00023347, i.e. VM | IOPL=3 | IF | TF, and\n * the counters say the same thing independently:\n",
+ [
+  250,
+  250
+ ],
+ " *   window_backedges                       = 2338872\n *   hits                                   =    6842\n *   misses * 256 (sampled discovery)       =    4864\n *   ------------------------------------------------\n *   backedges that got past the TF test    =   11706  (0.5%)\n",
+ [
+  250,
+  250
+ ],
+ " * so 99.5% of all taken backward branches returned at the TF guard and\n * the JIT was switched off for the whole run: native_coverage_ppm=4070,\n * against 745770 for the identical benchmark without EMM386, which\n * scores 345 instead of 8.7.\n",
+ [
+  250,
+  250
+ ],
+ " * The guard exists to preserve single-step semantics that the\n * interpreter does not implement, so it protects nothing while costing\n * the entire JIT.  A JIT block executes exactly what the interpreter\n * would have executed, so running one with TF set is indistinguishable\n * from interpreting with TF set - which is what already happens today.\n",
+ [
+  250,
+  250
+ ],
+ " * If TF -> #DB is ever implemented, set this back to 1 and both guards\n * below become live again.\n",
+ [
+  263,
+  263
+ ],
+ "#define NJ_SINGLE_STEP_IMPLEMENTED 0\n",
+ [
+  271,
+  271
+ ],
+ [
+  248,
+  248
+ ],
+ " * Runtime form of the guard rather than #if.\n",
+ [
+  250,
+  250
+ ],
+ " * Deleting the test outright cost 408 bytes of .data: nj_try_execute()\n * is always_inline at 13 NJ_HOT_BACKEDGE sites inside cpu_exec1(), which\n * is , and losing the early return let GCC materialise\n * more of the body at each one.  .data ended 8 bytes below the 4 KB\n * boundary .bss is aligned to, so those 408 bytes pulled in a further\n * 4096 of link padding and the board came up with no HDMI signal - the\n * failure mode codeprofile.h already records, where pc_new() cannot get\n * its heap and vga_hw_set_vga_state() is therefore never reached.\n",
+ [
+  250,
+  250
+ ],
+ " * Keeping the branch and testing a variable the compiler cannot fold\n * preserves the generated shape, so the size stays where it was.  The\n * flag is 0, so the guard never fires; it also makes the whole change\n * A/B-testable on one firmware image if that is ever wanted.\n",
+ [
+  263,
+  263
+ ],
+ [
+  271,
+  271
+ ],
+ [
+  539,
+  557
+ ],
+ "\tg_wl_tlb_clears++;\n",
+ [
+  558,
+  579
+ ],
+ "static inline uword guest_a20_mask(const CPUI386 *cpu)\n",
+ [
+  581,
+  581
+ ],
+ "#ifdef FENIX86_BUILD\n    return cpu->a20_mask;\n",
+ [
+  544,
+  544
+ ],
+ "    (void)cpu;\n    return UINT32_MAX;\n",
+ [
+  546,
+  546
+ ],
+ [
+  537,
+  538
+ ],
+ [
+  580,
+  581
+ ],
+ "\tg_wl_tlb_refills++;\n",
+ [
+  579,
+  579
+ ],
+ "\tconst uword a20_mask = guest_a20_mask(cpu);\n\tuword base_addr = (cpu->cr3 & a20_mask) & ~0xfff;\n",
+ [
+  583,
+  591
+ ],
+ "\tuword base_addr2 = (pde & a20_mask) & ~0xfff;\n",
+ [
+  593,
+  600
+ ],
+ "\tent->xaddr = ((pte & a20_mask) & ~0xfff) ^ (lpgno << 12);\n",
+ [
+  602,
+  602
+ ],
+ [
+  5293,
+  5293
+ ],
+ "\t\tconst int (*row)[2] = pte_lookup[!!(cpu->cr0 & CR0_WP)][(pte >> 1) & 3];\n\t\tent->deny[0] = (u8)row[0][0];\n\t\tent->deny[1] = (u8)row[0][1];\n\t\tent->deny[2] = (u8)row[1][0];\n\t\tent->deny[3] = (u8)row[1][1];\n",
+ [
+  5299,
+  5299
+ ],
+ [
+  604,
+  622
+ ],
+ "\tif (ent->deny[((cpl > 0) << 1) | (rwm > 1)]) {\n",
+ [
+  624,
+  635
+ ],
+ "\t\t/*\n\t\t * Set the PTE dirty bit only when it is actually clear.\n\t\t *\n\t\t * This is a read-modify-write of guest memory, and guest memory is\n\t\t * PSRAM: the unconditional OR turned every guest write into an extra\n\t\t * store, on a page that is almost always dirty already after the\n\t\t * first write to it.  Testing first keeps the load - which the cache\n\t\t * serves - and drops the store.\n\t\t */\n\t\tu8 *ppte = ent->ppte;\n\t\tif (unlikely(!(*ppte & (1 << 6))))\n\t\t\t*ppte |= 1 << 6;\n",
+ [
+  633,
+  633
+ ],
+ [
+  640,
+  642
+ ],
+ "static inline void translate_unpaged(CPUI386 *cpu, OptAddr *res, uword laddr, int size)\n",
+ [
+  644,
+  644
+ ],
+ "\tconst uword mask = guest_a20_mask(cpu);\n\tconst uword last = laddr + size - 1;\n\tres->res = ADDR_OK1;\n\tres->addr1 = laddr & mask;\n\tif (unlikely((laddr ^ last) & ~mask)) {\n\t\tres->res = ADDR_OK2;\n\t\tres->addr2 = (last & mask) & ~0xfffu;\n",
+ [
+  639,
+  639
+ ],
+ [
+  641,
+  657
+ ],
+ "\t\ttranslate_unpaged(cpu, res, laddr, size);\n",
+ [
+  660,
+  663
+ ],
+ [
+  880,
+  880
+ ],
+ " * How many accesses the segment bounds refused.\n",
+ [
+  884,
+  884
+ ],
+ " * This emulator used not to check segment limits at all: a read or a write\n * past the end of a segment quietly succeeded where a real 386 raises #GP.\n * That matters for 16-bit Windows, which is built on segment limits and\n * whose own pointer validation depends on the processor refusing the\n * access.  Counted so the effect of the check can be seen rather than\n * assumed.\n",
+ [
+  891,
+  891
+ ],
+ "uint32_t g_seg_refused;\n",
+ [
+  892,
+  892
+ ],
+ "/* Set when the rings have been stopped on demand; see cpu_exclog_freeze(). */\nuint32_t g_exc_frozen;\n",
+ [
+  892,
+  892
+ ],
+ [
+  880,
+  880
+ ],
+ " * The last few refusals, in full.\n",
+ [
+  884,
+  884
+ ],
+ " * A count says the check fires; it does not say whether it was right to.\n * Each of these can be held against the descriptor the guest loaded - the\n * offset asked for, the width, and the bounds that segment was given - and\n * decided one way or the other.  Eight is enough: they arrive in ones and\n * twos, minutes apart.\n",
+ [
+  891,
+  891
+ ],
+ [
+  880,
+  880
+ ],
+ " * What the checks caught, kept so a whole run can be judged from one pass.\n",
+ [
+  884,
+  884
+ ],
+ " * Re-running the guest to add one more probe costs twenty minutes, so these\n * rings record everything that might be wanted rather than the one thing the\n * current guess needs: the refusals with the call stack that asked for them,\n * the segments the processor made unusable, and the entries into V86 mode.\n * Consecutive identical events are collapsed with a count, so a machine stuck\n * in a loop leaves the run-up to it in the ring instead of overwriting it.\n",
+ [
+  891,
+  891
+ ],
+ "#define SEG_REF_N 24\n#define SEG_RA_N  4\n",
+ [
+  892,
+  892
+ ],
+ "struct SegRefRec {\n\tuint32_t t_us, cs_base, ip, addr, lo, hi, esp, eflags, hits;\n\tuint64_t ra[SEG_RA_N];\n\tuint16_t sel, flags;\n\tuint8_t  seg, size, rwm, cpl;\n\tuint8_t  code[8], codelen;\n",
+ [
+  578,
+  579
+ ],
+ [
+  880,
+  880
+ ],
+ " * A call through a gate, as the gate described it.\n",
+ [
+  884,
+  884
+ ],
+ " * A 286 gate carries word parameters and a 386 gate carries dwords; copying\n * the wrong width reads twice as far up the caller's stack and hands the\n * callee halves of two parameters.  Nothing else in a run says which width\n * was used, so it is recorded here next to the stack it was read from.\n",
+ [
+  891,
+  891
+ ],
+ "struct GateRec {\n\tuint32_t t_us, cs_base, ip, oldsp, hits;\n\tuint16_t sel, newcs, oldss;\n\tuint8_t  gt, wc, cpl, newdpl;\n",
+ [
+  578,
+  578
+ ],
+ "static struct GateRec gate_ent[SEG_REF_N];\nstatic uint32_t gate_ent_head;\nstatic struct SegRefRec seg_ref[SEG_REF_N];\nstatic uint32_t seg_ref_head;\n",
+ [
+  579,
+  579
+ ],
+ "struct SegClrRec {\n\tuint32_t t_us, cs_base, ip, hits;\n\tuint16_t sel, flags;\n\tuint8_t  seg, cpl;\n",
+ [
+  578,
+  578
+ ],
+ "static struct SegClrRec seg_clr[SEG_REF_N];\nstatic uint32_t seg_clr_head;\n",
+ [
+  579,
+  579
+ ],
+ "struct V86EntRec {\n\tuint32_t t_us, from_cs_base, from_ip, eip, esp, eflags, hits;\n\tuint16_t cs, ss, ds, es;\n",
+ [
+  578,
+  578
+ ],
+ "static struct V86EntRec v86_ent[SEG_REF_N];\nstatic uint32_t v86_ent_head;\n",
+ [
+  579,
+  579
+ ],
+ "static const char *const seg_nm[8] = { \"es\",\"cs\",\"ss\",\"ds\",\"fs\",\"gs\",\"ldt\",\"tr\" };\n",
+ [
+  579,
+  579
+ ],
+ "/* The newest record, or NULL before anything has been kept. */\n#define RING_LAST(ring, head) \\\n\t((head) ? &(ring)[((head) - 1) % SEG_REF_N] : (void *)0)\n",
+ [
+  579,
+  579
+ ],
+ "void seg_note_cleared(CPUI386 *cpu, int seg)\n",
+ [
+  581,
+  581
+ ],
+ "\tif (g_exc_frozen) return;\n\tstruct SegClrRec *last = RING_LAST(seg_clr, seg_clr_head);\n\tif (last && last->seg == seg && last->sel == (uint16_t)cpu->seg[seg].sel &&\n\t    last->ip == cpu->ip && last->cs_base == cpu->seg[SEG_CS].base) {\n\t\tlast->hits++;\n\t\tlast->t_us = time_us_32();\n",
+ [
+  803,
+  804
+ ],
+ "\tstruct SegClrRec *e = &seg_clr[seg_clr_head++ % SEG_REF_N];\n\te->t_us    = time_us_32();\n\te->cs_base = cpu->seg[SEG_CS].base;\n\te->ip      = cpu->ip;\n\te->sel     = (uint16_t)cpu->seg[seg].sel;\n\te->flags   = (uint16_t)cpu->seg[seg].flags;\n\te->seg     = (uint8_t)seg;\n\te->cpl     = (uint8_t)cpu->cpl;\n\te->hits    = 1;\n",
+ [
+  809,
+  810
+ ],
+ [
+  880,
+  880
+ ],
+ " * Not inlined, so the return addresses name the code that asked for the\n * access.  Four levels, because segcheck is reached through translate and its\n * out-of-line half, and which read it is - the ESP slot of a return frame, the\n * SS slot, a POPAD - is the whole question.\n",
+ [
+  891,
+  891
+ ],
+ "static int seg_note_busy;\nstatic bool IRAM_ATTR translate8r(CPUI386 *cpu, OptAddr *res, int seg, uword addr);\nstatic inline bool __attribute__((always_inline)) in_iomem(uword addr);\n",
+ [
+  892,
+  892
+ ],
+ "__attribute__((noinline))\nstatic void seg_note_refusal(CPUI386 *cpu, int rwm, int seg, uword addr, int size)\n",
+ [
+  898,
+  898
+ ],
+ "\tif (g_exc_frozen) return;\n\tstruct SegRefRec *last = RING_LAST(seg_ref, seg_ref_head);\n\tif (last && last->seg == seg && last->addr == addr &&\n\t    last->size == size && last->ip == cpu->ip &&\n\t    last->cs_base == cpu->seg[SEG_CS].base) {\n\t\tlast->hits++;\n\t\tlast->t_us = time_us_32();\n",
+ [
+  835,
+  836
+ ],
+ "\tstruct SegRefRec *e = &seg_ref[seg_ref_head++ % SEG_REF_N];\n\te->t_us    = time_us_32();\n\te->cs_base = cpu->seg[SEG_CS].base;\n\te->ip      = cpu->ip;\n\te->addr    = addr;\n\te->lo      = cpu->seg[seg].lo;\n\te->hi      = cpu->seg[seg].hi;\n",
+ [
+  178,
+  178
+ ],
+ "\te->esp     = cpu->gprx[4].r32;\n",
+ [
+  149,
+  149
+ ],
+ "\te->esp     = cpu->gpr[4];\n",
+ [
+  151,
+  151
+ ],
+ "\te->eflags  = cpu->flags;\n\te->sel     = (uint16_t)cpu->seg[seg].sel;\n\te->flags   = (uint16_t)cpu->seg[seg].flags;\n\te->seg     = (uint8_t)seg;\n\te->size    = (uint8_t)size;\n\te->rwm     = (uint8_t)rwm;\n\te->cpl     = (uint8_t)cpu->cpl;\n\te->hits    = 1;\n\te->codelen = 0;\n",
+ [
+  508,
+  508
+ ],
+ "\t * The instruction the access belongs to.  Reading it goes back through\n\t * the interpreter's own translation, so the exception state is put back\n\t * afterwards and a second entry here is refused outright.\n",
+ [
+  525,
+  525
+ ],
+ "\tif (!seg_note_busy) {\n\t\tseg_note_busy = 1;\n\t\tconst int save_no = cpu->excno;\n\t\tconst uword save_err = cpu->excerr;\n\t\tconst uword save_cr2 = cpu->cr2;\n",
+ [
+  1006,
+  1006
+ ],
+ "\t\tif (translate8r(cpu, &res, SEG_CS, cpu->ip) &&\n\t\t    !in_iomem(res.addr1) &&\n\t\t    res.addr1 + 8 <= (uword)cpu->phys_mem_size) {\n\t\t\tint n = 8;\n\t\t\tconst int to_edge = 4096 - (int)(res.addr1 & 4095);\n\t\t\tif (to_edge < n) n = to_edge;\n\t\t\tfor (int i = 0; i < n; i++)\n\t\t\t\te->code[i] = ((u8 *)cpu->phys_mem)[res.addr1 + i];\n\t\t\te->codelen = (uint8_t)n;\n",
+ [
+  1004,
+  1004
+ ],
+ "\t\tcpu->excno = save_no;\n\t\tcpu->excerr = save_err;\n\t\tcpu->cr2 = save_cr2;\n\t\tseg_note_busy = 0;\n",
+ [
+  1010,
+  1010
+ ],
+ "\te->ra[0] = (uint64_t)(uintptr_t)__builtin_return_address(0);\n\te->ra[1] = (uint64_t)(uintptr_t)__builtin_return_address(1);\n\te->ra[2] = (uint64_t)(uintptr_t)__builtin_return_address(2);\n\te->ra[3] = (uint64_t)(uintptr_t)__builtin_return_address(3);\n",
+ [
+  1013,
+  1014
+ ],
+ "#if defined(CPU_STACK_WATCH)\n/* What touched the watched bytes, first ones kept: the culprit is the first\n * foreign write, and whatever reuses the stack afterwards would bury it. */\n#define SW_N 40\nstruct SwRec {\n\tuint32_t t_ms, cs_base, ip, esp, ebp, ss_base, cr3, addr, val, flags;\n\tuint16_t cs, ss, ds, es;\n\tuint8_t  kind, size, cpl, codelen;\n\tuint8_t  code[12];\n",
+ [
+  578,
+  578
+ ],
+ "static struct SwRec sw_ring[SW_N];\nstatic uint32_t sw_count, sw_arms;\nstatic uint16_t sw_ss;\nstatic uint32_t sw_off;           /* the slot's offset in SS */\nstatic int sw_track_on;\nstatic uint16_t sw_last_ss, sw_last_cs;\nstatic uint32_t sw_last_esp, sw_last_csbase, sw_last_ip, sw_last_flags;\n",
+ [
+  579,
+  579
+ ],
+ "static void sw_note(CPUI386 *cpu, uword addr, int size, u32 val, int kind)\n",
+ [
+  581,
+  581
+ ],
+ "\tif (kind == 'A') {\n\t\tsw_count = 0; sw_arms++;\n\t\t/* [bp-0x22] is where the MOV that armed us stored. */\n\t\tsw_ss = (uint16_t)cpu->seg[SEG_SS].sel;\n\t\tsw_off = (REGi(5) - 0x22u) & 0xffffu;\n\t\tsw_track_on = 1;\n\t\tsw_last_ss = sw_ss; sw_last_esp = REGi(4); sw_last_flags = cpu->flags;\n\t\tsw_last_cs = (uint16_t)cpu->seg[SEG_CS].sel;\n\t\tsw_last_csbase = cpu->seg[SEG_CS].base; sw_last_ip = cpu->ip;\n",
+ [
+  577,
+  577
+ ],
+ "\tif (sw_count >= SW_N) { sw_count++; return; }\n\tstruct SwRec *e = &sw_ring[sw_count++];\n\te->t_ms    = time_us_32() / 1000u;\n\te->kind    = (uint8_t)kind;\n\te->size    = (uint8_t)size;\n\te->addr    = addr;\n\te->val     = val;\n\te->cs      = (uint16_t)cpu->seg[SEG_CS].sel;\n\te->cs_base = cpu->seg[SEG_CS].base;\n\te->ip      = cpu->ip;\n\te->ss      = (uint16_t)cpu->seg[SEG_SS].sel;\n\te->ss_base = cpu->seg[SEG_SS].base;\n\te->ds      = (uint16_t)cpu->seg[SEG_DS].sel;\n\te->es      = (uint16_t)cpu->seg[SEG_ES].sel;\n\te->esp     = REGi(4);\n\te->ebp     = REGi(5);\n\te->cr3     = cpu->cr3;\n\te->flags   = cpu->flags;\n\te->cpl     = (uint8_t)cpu->cpl;\n\te->codelen = 0;\n\t/* The instruction's bytes, when they can be reached without faulting;\n\t * the same care as seg_note_refusal() takes. */\n\tif (!seg_note_busy) {\n\t\tseg_note_busy = 1;\n\t\tconst int save_no = cpu->excno;\n\t\tconst uword save_err = cpu->excerr;\n\t\tconst uword save_cr2 = cpu->cr2;\n",
+ [
+  1006,
+  1006
+ ],
+ "\t\tif (translate8r(cpu, &res, SEG_CS, cpu->ip) &&\n\t\t    !in_iomem(res.addr1) &&\n\t\t    res.addr1 + 12 <= (uword)cpu->phys_mem_size) {\n\t\t\tint n = 12;\n\t\t\tconst int to_edge = 4096 - (int)(res.addr1 & 4095);\n\t\t\tif (to_edge < n) n = to_edge;\n\t\t\tfor (int i = 0; i < n; i++)\n\t\t\t\te->code[i] = ((u8 *)cpu->phys_mem)[res.addr1 + i];\n\t\t\te->codelen = (uint8_t)n;\n",
+ [
+  1004,
+  1004
+ ],
+ "\t\tcpu->excno = save_no;\n\t\tcpu->excerr = save_err;\n\t\tcpu->cr2 = save_cr2;\n\t\tseg_note_busy = 0;\n",
+ [
+  1010,
+  1010
+ ],
+ [
+  1013,
+  1014
+ ],
+ [
+  950,
+  950
+ ],
+ " * How the stack pointer got there.\n",
+ [
+  952,
+  952
+ ],
+ " * The first foreign writes came from KRNL386 running with SS:SP pointing at\n * the watched slot, well above where DetectESDI's own SP was.  So after the\n * arm, every instruction boundary compares SS:SP with the one before: the\n * record is made when SP enters the window around the slot, from below or\n * from another stack, and it names the instruction that did it - an IRET\n * from the VMM, a MOV SP, an LSS.\n",
+ [
+  961,
+  961
+ ],
+ [
+  949,
+  949
+ ],
+ "static void sw_track(CPUI386 *cpu)\n",
+ [
+  965,
+  965
+ ],
+ "\tconst uint16_t ss = (uint16_t)cpu->seg[SEG_SS].sel;\n\tconst uint32_t sp = REGi(4) & 0xffffu;\n\tconst uint32_t lo = sw_off - 0x40u, hi = sw_off + 0x40u;\n\tconst int in_now = ss == sw_ss && !(cpu->flags & VM) && sp >= lo && sp <= hi;\n\tconst int in_before = sw_last_ss == sw_ss && !(sw_last_flags & VM) &&\n\t\t\t      (sw_last_esp & 0xffffu) >= lo && (sw_last_esp & 0xffffu) <= hi;\n\tif (in_now && !in_before && sw_count < SW_N) {\n\t\tstruct SwRec *e = &sw_ring[sw_count++];\n\t\te->t_ms    = time_us_32() / 1000u;\n\t\te->kind    = 'J';\n\t\te->size    = 0;\n\t\te->addr    = sw_last_esp;                 /* SP before */\n\t\te->val     = ((uint32_t)sw_last_ss << 16) | (sw_last_flags & VM ? 1u : 0u);\n\t\te->cs      = sw_last_cs;                  /* the instruction that did it */\n\t\te->cs_base = sw_last_csbase;\n\t\te->ip      = sw_last_ip;\n\t\te->ss      = ss;\n\t\te->ss_base = cpu->seg[SEG_SS].base;\n\t\te->ds      = (uint16_t)cpu->seg[SEG_DS].sel;\n\t\te->es      = (uint16_t)cpu->seg[SEG_ES].sel;\n\t\te->esp     = REGi(4);                     /* SP after */\n\t\te->ebp     = REGi(5);\n\t\te->cr3     = cpu->cr3;\n\t\te->flags   = cpu->flags;\n\t\te->cpl     = (uint8_t)cpu->cpl;\n\t\te->codelen = 0;\n\t\tif (!seg_note_busy) {\n\t\t\tseg_note_busy = 1;\n\t\t\tconst int save_no = cpu->excno;\n\t\t\tconst uword save_err = cpu->excerr;\n\t\t\tconst uword save_cr2 = cpu->cr2;\n\t\t\tOptAddr res;\n\t\t\tif (translate_laddr(cpu, &res, 1, sw_last_csbase + sw_last_ip, 1, 0) &&\n\t\t\t    !in_iomem(res.addr1) &&\n\t\t\t    res.addr1 + 12 <= (uword)cpu->phys_mem_size) {\n\t\t\t\tint n = 12;\n\t\t\t\tconst int to_edge = 4096 - (int)(res.addr1 & 4095);\n\t\t\t\tif (to_edge < n) n = to_edge;\n\t\t\t\tfor (int i = 0; i < n; i++)\n\t\t\t\t\te->code[i] = ((u8 *)cpu->phys_mem)[res.addr1 + i];\n\t\t\t\te->codelen = (uint8_t)n;\n",
+ [
+  1216,
+  1216
+ ],
+ "\t\t\tcpu->excno = save_no;\n\t\t\tcpu->excerr = save_err;\n\t\t\tcpu->cr2 = save_cr2;\n\t\t\tseg_note_busy = 0;\n",
+ [
+  1217,
+  1217
+ ],
+ [
+  1219,
+  1219
+ ],
+ "\tsw_last_ss = ss;\n\tsw_last_esp = REGi(4);\n\tsw_last_flags = cpu->flags;\n\tsw_last_cs = (uint16_t)cpu->seg[SEG_CS].sel;\n\tsw_last_csbase = cpu->seg[SEG_CS].base;\n\tsw_last_ip = cpu->ip;\n",
+ [
+  1235,
+  1236
+ ],
+ "void cpu_watch_bus_write(CPUI386 *cpu, uint32_t addr, uint32_t len, uint32_t tag)\n",
+ [
+  1238,
+  1238
+ ],
+ "\tif (cpu && SW_HIT(addr, len)) sw_note(cpu, addr, (int)len, tag, 'D');\n",
+ [
+  1235,
+  1236
+ ],
+ "int cpu_watch_line(int idx, char *out, int cap)\n",
+ [
+  1238,
+  1238
+ ],
+ "\tif (idx == 0)\n\t\treturn snprintf(out, cap, \"armed %lu times, %lu touches since the last, at phys %08lx\",\n\t\t\t\t(unsigned long)sw_arms, (unsigned long)sw_count,\n\t\t\t\t(unsigned long)sw_phys);\n\tidx--;\n\tif (idx < 0 || (uint32_t)idx >= sw_count || idx >= SW_N) return 0;\n\tconst struct SwRec *e = &sw_ring[idx];\n\tchar code[40];\n\tint n = 0;\n\tcode[0] = 0;\n\tfor (int i = 0; i < e->codelen && n < (int)sizeof code - 3; i++)\n\t\tn += snprintf(code + n, sizeof code - n, \"%02x\", e->code[i]);\n\treturn snprintf(out, cap,\n\t\t\"%lu.%03lus %c%u @%08lx=%08lx cs=%04x base=%08lx ip=%08lx cpl=%u%s \"\n\t\t\"ss=%04x base=%08lx esp=%08lx ebp=%08lx ds=%04x es=%04x fl=%08lx cr3=%08lx [%s]\",\n\t\t(unsigned long)(e->t_ms / 1000u), (unsigned long)(e->t_ms % 1000u),\n\t\te->kind, e->size, (unsigned long)e->addr, (unsigned long)e->val,\n\t\te->cs, (unsigned long)e->cs_base, (unsigned long)e->ip, e->cpl,\n\t\t(e->flags & VM) ? \" V86\" : \"\",\n\t\te->ss, (unsigned long)e->ss_base, (unsigned long)e->esp,\n\t\t(unsigned long)e->ebp, e->ds, e->es, (unsigned long)e->flags,\n\t\t(unsigned long)e->cr3, code);\n",
+ [
+  1235,
+  1235
+ ],
+ [
+  978,
+  979
+ ],
+ "void v86_note_entry(CPUI386 *cpu, uword eip, uword cs, uword eflags,\n\t\t    uword esp, uword ss, uword ds, uword es)\n",
+ [
+  981,
+  981
+ ],
+ "\tif (g_exc_frozen) return;\n\tstruct V86EntRec *last = RING_LAST(v86_ent, v86_ent_head);\n\tif (last && last->cs == (uint16_t)cs && last->eip == eip &&\n\t    last->ss == (uint16_t)ss && last->esp == esp &&\n\t    last->eflags == eflags && last->from_ip == cpu->ip) {\n\t\tlast->hits++;\n\t\tlast->t_us = time_us_32();\n",
+ [
+  835,
+  836
+ ],
+ "\tstruct V86EntRec *e = &v86_ent[v86_ent_head++ % SEG_REF_N];\n\te->t_us         = time_us_32();\n\te->from_cs_base = cpu->seg[SEG_CS].base;\n\te->from_ip      = cpu->ip;\n\te->eip          = eip;\n\te->esp          = esp;\n\te->eflags       = eflags;\n\te->cs           = (uint16_t)cs;\n\te->ss           = (uint16_t)ss;\n\te->ds           = (uint16_t)ds;\n\te->es           = (uint16_t)es;\n\te->hits         = 1;\n",
+ [
+  826,
+  827
+ ],
+ [
+  880,
+  880
+ ],
+ " * One record per call, oldest first, so nothing is lost to a line length.\n * Returns 0 once the ring is exhausted.\n",
+ [
+  891,
+  891
+ ],
+ "#define RING_PICK(ring, head, idx, decl) \\\n\tconst uint32_t held = (head) < SEG_REF_N ? (head) : SEG_REF_N; \\\n\tif ((uint32_t)(idx) >= held) return 0; \\\n\tconst uint32_t first = (head) < SEG_REF_N ? 0 : (head) % SEG_REF_N; \\\n\tdecl = &(ring)[(first + (idx)) % SEG_REF_N];\n",
+ [
+  892,
+  892
+ ],
+ "int cpu_seg_ref_line(int idx, char *out, int cap)\n",
+ [
+  898,
+  898
+ ],
+ "\tRING_PICK(seg_ref, seg_ref_head, idx, const struct SegRefRec *e);\n\tint n = snprintf(out, cap,\n\t\t\"%lu.%03lus x%lu %s=%04x fl=%04x at %08lx:%08lx off=%08lx w=%u %s \"\n\t\t\"bounds %08lx..%08lx esp=%08lx d=%ld cpl=%u efl=%08lx \"\n\t\t\"ra %lx %lx %lx %lx\",\n\t\t(unsigned long)(e->t_us / 1000000u),\n\t\t(unsigned long)(e->t_us / 1000u % 1000u),\n\t\t(unsigned long)e->hits,\n\t\tseg_nm[e->seg & 7], e->sel, e->flags,\n\t\t(unsigned long)e->cs_base, (unsigned long)e->ip,\n\t\t(unsigned long)e->addr, (unsigned)e->size,\n\t\t(e->rwm & 2) ? \"wr\" : \"rd\",\n\t\t(unsigned long)e->lo, (unsigned long)e->hi,\n\t\t(unsigned long)e->esp,\n\t\t(long)((long)e->addr - (long)e->esp),\n\t\t(unsigned)e->cpl, (unsigned long)e->eflags,\n\t\t(unsigned long)e->ra[0], (unsigned long)e->ra[1],\n\t\t(unsigned long)e->ra[2], (unsigned long)e->ra[3]);\n\tfor (int i = 0; i < e->codelen && n + 4 < cap; i++)\n\t\tn += snprintf(out + n, cap - n, \" %02x\", e->code[i]);\n\treturn n;\n",
+ [
+  907,
+  908
+ ],
+ "void gate_note_call(CPUI386 *cpu, int sel, int newcs, int gt, int wc,\n\t\t    int newdpl, uword oldsp)\n",
+ [
+  898,
+  898
+ ],
+ "\tif (g_exc_frozen) return;\n\tstruct GateRec *last = RING_LAST(gate_ent, gate_ent_head);\n\tif (last && last->sel == (uint16_t)sel && last->ip == cpu->ip &&\n\t    last->cs_base == cpu->seg[SEG_CS].base && last->oldsp == oldsp) {\n\t\tlast->hits++;\n\t\tlast->t_us = time_us_32();\n",
+ [
+  835,
+  836
+ ],
+ "\tstruct GateRec *e = &gate_ent[gate_ent_head++ % SEG_REF_N];\n\te->t_us    = time_us_32();\n\te->cs_base = cpu->seg[SEG_CS].base;\n\te->ip      = cpu->ip;\n\te->oldsp   = oldsp;\n\te->sel     = (uint16_t)sel;\n\te->newcs   = (uint16_t)newcs;\n\te->oldss   = (uint16_t)cpu->seg[SEG_SS].sel;\n\te->gt      = (uint8_t)gt;\n\te->wc      = (uint8_t)wc;\n\te->cpl     = (uint8_t)cpu->cpl;\n\te->newdpl  = (uint8_t)newdpl;\n\te->hits    = 1;\n",
+ [
+  826,
+  827
+ ],
+ "int cpu_gate_line(int idx, char *out, int cap)\n",
+ [
+  829,
+  829
+ ],
+ "\tRING_PICK(gate_ent, gate_ent_head, idx, const struct GateRec *e);\n\treturn snprintf(out, cap,\n\t\t\"%lu.%03lus x%lu gate %04x type=%u wc=%u %s params -> cs=%04x \"\n\t\t\"dpl %u<-cpl %u at %08lx:%08lx oldss:sp=%04x:%08lx reach=+%u\",\n\t\t(unsigned long)(e->t_us / 1000000u),\n\t\t(unsigned long)(e->t_us / 1000u % 1000u),\n\t\t(unsigned long)e->hits,\n\t\te->sel, (unsigned)e->gt, (unsigned)e->wc,\n\t\te->gt == 4 ? \"word\" : \"dword\", e->newcs,\n\t\t(unsigned)e->newdpl, (unsigned)e->cpl,\n\t\t(unsigned long)e->cs_base, (unsigned long)e->ip,\n\t\te->oldss, (unsigned long)e->oldsp,\n\t\t(unsigned)(e->wc ? (e->gt == 4 ? 2 : 4) * (e->wc - 1) : 0));\n",
+ [
+  826,
+  827
+ ],
+ "int cpu_seg_clr_line(int idx, char *out, int cap)\n",
+ [
+  829,
+  829
+ ],
+ "\tRING_PICK(seg_clr, seg_clr_head, idx, const struct SegClrRec *e);\n\treturn snprintf(out, cap,\n\t\t\"%lu.%03lus x%lu %s was %04x fl=%04x at %08lx:%08lx cpl=%u\",\n\t\t(unsigned long)(e->t_us / 1000000u),\n\t\t(unsigned long)(e->t_us / 1000u % 1000u),\n\t\t(unsigned long)e->hits,\n\t\tseg_nm[e->seg & 7], e->sel, e->flags,\n\t\t(unsigned long)e->cs_base, (unsigned long)e->ip,\n\t\t(unsigned)e->cpl);\n",
+ [
+  826,
+  827
+ ],
+ "int cpu_v86_entry_line(int idx, char *out, int cap)\n",
+ [
+  829,
+  829
+ ],
+ "\tRING_PICK(v86_ent, v86_ent_head, idx, const struct V86EntRec *e);\n\treturn snprintf(out, cap,\n\t\t\"%lu.%03lus x%lu iret at %08lx:%08lx -> %04x:%08lx \"\n\t\t\"ss:sp=%04x:%08lx ds=%04x es=%04x fl=%08lx\",\n\t\t(unsigned long)(e->t_us / 1000000u),\n\t\t(unsigned long)(e->t_us / 1000u % 1000u),\n\t\t(unsigned long)e->hits,\n\t\t(unsigned long)e->from_cs_base, (unsigned long)e->from_ip,\n\t\te->cs, (unsigned long)e->eip,\n\t\te->ss, (unsigned long)e->esp, e->ds, e->es,\n\t\t(unsigned long)e->eflags);\n",
+ [
+  826,
+  827
+ ],
+ [
+  880,
+  880
+ ],
+ " * Where the guest is, sampled.\n",
+ [
+  884,
+  884
+ ],
+ " * A machine that is wedged in ring 0 raises no exception at all - no page\n * fault, no trap, nothing the exception ring can see - so the only way to name\n * the loop is to look at CS:EIP now and then.  One sample every 4096\n * instructions costs a predictable branch; consecutive samples in the same\n * place are collapsed, so a tight spin shows as one line with a large count\n * and the run-up to it survives.\n",
+ [
+  891,
+  891
+ ],
+ "struct PcRec {\n\tuint32_t t_us, cs_base, ip, eflags, hits;\n\tuint16_t cs, ss;\n\tuint8_t  cpl;\n",
+ [
+  578,
+  578
+ ],
+ "static struct PcRec pc_ring[SEG_REF_N];\nstatic uint32_t pc_head;\n",
+ [
+  579,
+  579
+ ],
+ "static void pc_note(CPUI386 *cpu)\n",
+ [
+  581,
+  581
+ ],
+ "\tif (g_exc_frozen) return;\n\tstruct PcRec *last = RING_LAST(pc_ring, pc_head);\n\tif (last && last->ip == cpu->ip &&\n\t    last->cs_base == cpu->seg[SEG_CS].base) {\n\t\tlast->hits++;\n\t\tlast->t_us = time_us_32();\n",
+ [
+  803,
+  804
+ ],
+ "\tstruct PcRec *e = &pc_ring[pc_head++ % SEG_REF_N];\n\te->t_us    = time_us_32();\n\te->cs_base = cpu->seg[SEG_CS].base;\n\te->ip      = cpu->ip;\n\te->eflags  = cpu->flags;\n\te->cs      = (uint16_t)cpu->seg[SEG_CS].sel;\n\te->ss      = (uint16_t)cpu->seg[SEG_SS].sel;\n\te->cpl     = (uint8_t)cpu->cpl;\n\te->hits    = 1;\n",
+ [
+  809,
+  810
+ ],
+ "int cpu_pc_line(int idx, char *out, int cap)\n",
+ [
+  812,
+  812
+ ],
+ "\tRING_PICK(pc_ring, pc_head, idx, const struct PcRec *e);\n\treturn snprintf(out, cap,\n\t\t\"%lu.%03lus x%lu cs=%04x base=%08lx eip=%08lx ss=%04x cpl=%u%s fl=%08lx\",\n\t\t(unsigned long)(e->t_us / 1000000u),\n\t\t(unsigned long)(e->t_us / 1000u % 1000u),\n\t\t(unsigned long)e->hits, e->cs,\n\t\t(unsigned long)e->cs_base, (unsigned long)e->ip, e->ss,\n\t\t(unsigned)e->cpl, (e->eflags & VM) ? \" V86\" : \"\",\n\t\t(unsigned long)e->eflags);\n",
+ [
+  809,
+  810
+ ],
+ "int cpu_seg_limit_report(char *out, int cap)\n",
+ [
+  812,
+  812
+ ],
+ "\treturn snprintf(out, cap,\n\t\t\"%lu refused by segment bounds, %lu made unusable, \"\n\t\t\"%lu entries into V86\",\n\t\t(unsigned long)g_seg_refused, (unsigned long)seg_clr_head,\n\t\t(unsigned long)v86_ent_head);\n",
+ [
+  809,
+  810
+ ],
+ [
+  880,
+  880
+ ],
+ " * Where control went, and from where.\n",
+ [
+  884,
+  884
+ ],
+ " * The sampler above names a loop but not the road into it, and a machine\n * that has run off into zeroed memory overwrites its whole ring on the way.\n * Win95 setup's mini-Windows did exactly that: it left protected mode and\n * ended up in real mode with SS:SP inside the vector table, executing text,\n * and nothing kept said how it got there.  So with CPU_XFER_TRACE every\n * change of the code segment's base and every flip of CR0.PE is recorded\n * with the instruction it came from; a real-mode interrupt that would push\n * onto the vector table freezes this and the other rings (see call_isr).\n",
+ [
+  891,
+  891
+ ],
+ "#define XFER_N 64\nstruct XferRec {\n\tuint32_t t_us, from_base, from_ip, to_base, to_ip, esp, eflags, hits;\n\tuint16_t from_cs, to_cs, ss;\n\tuint8_t  cpl, pe;\n",
+ [
+  578,
+  578
+ ],
+ "static struct XferRec xfer_ring[XFER_N];\nstatic uint32_t xfer_head;\n#if defined(CPU_XFER_TRACE)\nstatic uint32_t xfer_last_base, xfer_last_ip, xfer_last_pe;\nstatic uint16_t xfer_last_cs;\n",
+ [
+  579,
+  579
+ ],
+ "static void xfer_note(CPUI386 *cpu)\n",
+ [
+  581,
+  581
+ ],
+ "\tconst uint32_t base = cpu->seg[SEG_CS].base;\n\tconst uint32_t pe = cpu->cr0 & 1;\n\tif (!g_exc_frozen) {\n\t\tstruct XferRec *last = xfer_head ? &xfer_ring[(xfer_head - 1) % XFER_N] : 0;\n\t\tif (last && last->from_base == xfer_last_base &&\n\t\t    last->from_ip == xfer_last_ip && last->to_base == base &&\n\t\t    last->to_ip == cpu->ip && last->pe == pe) {\n\t\t\tlast->hits++;\n\t\t\tlast->t_us = time_us_32();\n",
+ [
+  998,
+  998
+ ],
+ "\t\t\tstruct XferRec *e = &xfer_ring[xfer_head++ % XFER_N];\n\t\t\te->t_us      = time_us_32();\n\t\t\te->from_base = xfer_last_base;\n\t\t\te->from_ip   = xfer_last_ip;\n\t\t\te->from_cs   = xfer_last_cs;\n\t\t\te->to_base   = base;\n\t\t\te->to_ip     = cpu->ip;\n\t\t\te->to_cs     = (uint16_t)cpu->seg[SEG_CS].sel;\n\t\t\te->ss        = (uint16_t)cpu->seg[SEG_SS].sel;\n\t\t\te->esp       = cpu->gprx[4].r32;\n\t\t\te->eflags    = cpu->flags;\n\t\t\te->cpl       = (uint8_t)cpu->cpl;\n\t\t\te->pe        = (uint8_t)pe;\n\t\t\te->hits      = 1;\n",
+ [
+  1004,
+  1004
+ ],
+ [
+  1010,
+  1010
+ ],
+ "\txfer_last_base = base;\n\txfer_last_pe = pe;\n\txfer_last_cs = (uint16_t)cpu->seg[SEG_CS].sel;\n",
+ [
+  1013,
+  1013
+ ],
+ [
+  978,
+  979
+ ],
+ "int cpu_xfer_line(int idx, char *out, int cap)\n",
+ [
+  981,
+  981
+ ],
+ "\tconst uint32_t held = xfer_head < XFER_N ? xfer_head : XFER_N;\n\tif ((uint32_t)idx >= held) return 0;\n\tconst uint32_t first = xfer_head < XFER_N ? 0 : xfer_head % XFER_N;\n\tconst struct XferRec *e = &xfer_ring[(first + idx) % XFER_N];\n\treturn snprintf(out, cap,\n\t\t\"%lu.%03lus x%lu %04x:%08lx (%08lx) -> %04x:%08lx (%08lx) %s \"\n\t\t\"ss:esp=%04x:%08lx cpl=%u fl=%08lx\",\n\t\t(unsigned long)(e->t_us / 1000000u),\n\t\t(unsigned long)(e->t_us / 1000u % 1000u),\n\t\t(unsigned long)e->hits,\n\t\te->from_cs, (unsigned long)e->from_ip, (unsigned long)e->from_base,\n\t\te->to_cs, (unsigned long)e->to_ip, (unsigned long)e->to_base,\n\t\te->pe ? ((e->eflags & VM) ? \"V86\" : \"PM\") : \"real\",\n\t\te->ss, (unsigned long)e->esp, (unsigned)e->cpl,\n\t\t(unsigned long)e->eflags);\n",
+ [
+  985,
+  986
+ ],
+ "static inline bool segment_contains(const CPUI386 *cpu, int seg, uword addr, unsigned size)\n",
+ [
+  988,
+  988
+ ],
+ "    return addr >= cpu->seg[seg].lo && addr <= cpu->seg[seg].hi &&\n           size - 1 <= cpu->seg[seg].hi - addr;\n",
+ [
+  985,
+  986
+ ],
+ [
+  664,
+  665
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * The offsets this segment accepts, and a refusal if the access is\n\t * outside them.  A null selector is covered by the same test:\n\t * loading one leaves lo above hi, so nothing it addresses is in\n\t * range.  Real mode and virtual-8086 keep the bounds wide open, so\n\t * they are unaffected and need no test of the mode here.\n",
+ [
+  510,
+  510
+ ],
+ "\t * The order matters.  Comparing size against hi - addr alone is not\n\t * enough: when addr is already past hi that subtraction wraps to a\n\t * huge number and the access would be let through.\n",
+ [
+  525,
+  525
+ ],
+ "\tif (!segment_contains(cpu, seg, addr, size)) {\n\t\tg_seg_refused++;\n\t\tseg_note_refusal(cpu, rwm, seg, addr, size);\n\t\tTHROW(seg == SEG_SS ? EX_SS : EX_GP, 0);\n",
+ [
+  502,
+  502
+ ],
+ [
+  605,
+  607
+ ],
+ [
+  880,
+  880
+ ],
+ " * Everything translate() does not want inline: the segment-limit rejection,\n * a TLB miss and its refill, a page fault, and an access that straddles two\n * pages and therefore needs two translations.\n",
+ [
+  891,
+  891
+ ],
+ "static bool __attribute__((noinline)) IRAM_ATTR\ntranslate_out_of_line(CPUI386 *cpu, OptAddr *res, int rwm, int seg, uword addr,\n\t\t      int size, int cpl)\n",
+ [
+  898,
+  898
+ ],
+ [
+  693,
+  694
+ ],
+ [
+  685,
+  689
+ ],
+ [
+  880,
+  880
+ ],
+ " * Address translation, with the case that actually happens kept in one\n * function.\n",
+ [
+  884,
+  884
+ ],
+ " * This used to be four nested out-of-line calls for a plain TLB hit -\n * translate() called segcheck(), then translate_laddr(), which called\n * translate_lpgno() - and every instruction with a memory operand pays for\n * all of them.  None of the four is expensive; the call sequences are, and on\n * a machine spending 252 host cycles per guest instruction they are a\n * measurable share of the whole interpreter.  `translate` plus\n * `translate_laddr` alone were 9.4% of core 0 in the DRACIHIS profile, and the\n * register spills the calls force on cpu_exec1() land in *its* 41.4%.\n",
+ [
+  884,
+  884
+ ],
+ " * So the hit path - segment check passes, paging on, TLB entry present and\n * permitted, access inside one page - is straight-line code here, and\n * everything else is one call to translate_out_of_line().  This is the same\n * shape as the instruction-fetch change that was worth 12.9%: a small inline\n * test, a noinline miss.  Crucially it does *not* inline into the ~200 call\n * sites, so it costs almost nothing in SRAM, which is 90.85% full.\n",
+ [
+  884,
+  884
+ ],
+ " * The behaviour is unchanged, including the order in which exceptions are\n * raised: a segment rejection is tested before anything paging-related, and\n * every case the fast path declines is re-done from scratch by the slow one.\n",
+ [
+  891,
+  891
+ ],
+ [
+  880,
+  880
+ ],
+ " * Address translation, with the case that actually happens kept in one function.\n",
+ [
+  884,
+  884
+ ],
+ " * Tried and reverted: packing rwm/seg/size into one word so all four\n * arguments fit in registers, and again with the width baked into three\n * specialised copies so the folding survived.  Both were slower - 3.395 and\n * 3.471 MIPS against 3.551 on the Tyrian demo.  GCC's own constprop clones\n * were already specialising more than the width, and hand-packing takes that\n * away.  The seven-parameter signature stays.\n",
+ [
+  891,
+  891
+ ],
+ "#if defined(CIRCLE_PC_XLAT)\n/* What reaching an operand in guest memory costs, split between the common\n * path and the walk.  One guest instruction in three touches memory and the\n * per-opcode costs put those at two to three hundred cycles, which is more\n * than twice an average instruction; this says where it goes. */\nuint64_t g_xlat_cycles, g_xlat_calls, g_xlat_slow;\n#define XLAT_T0(v) asm volatile (\"mrs %0, pmccntr_el0\" : \"=r\"(v))\n",
+ [
+  978,
+  979
+ ],
+ "static inline struct tlb_entry *lookup_page(CPUI386 *cpu, uword laddr, int rwm, int size, int cpl)\n",
+ [
+  981,
+  981
+ ],
+ "    unsigned page = laddr >> 12;\n    struct tlb_entry *entry = &cpu->tlb.tab[page % tlb_size];\n    if (entry->lpgno != page || entry->deny[((cpl > 0) << 1) | (rwm > 1)] ||\n        (laddr & 0xfff) > 0x1000u - (unsigned)size)\n        return NULL;\n    return entry;\n",
+ [
+  985,
+  986
+ ],
+ [
+  680,
+  681
+ ],
+ "#if defined(CIRCLE_PC_XLAT)\n\tuint64_t _x0, _x1;\n\tXLAT_T0(_x0);\n",
+ [
+  675,
+  675
+ ],
+ [
+  682,
+  684
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * segcheck()'s rejection, tested here so its call disappears.\n",
+ [
+  510,
+  510
+ ],
+ "\t * Two loads and three comparisons, with no test of the processor's\n\t * mode: real mode and virtual-8086 are given bounds that accept\n\t * everything when their segments are loaded, so they take this same\n\t * path and reach the same answer.\n",
+ [
+  525,
+  525
+ ],
+ "\tif (unlikely(!segment_contains(cpu, seg, addr, size)))\n",
+ [
+  5293,
+  5293
+ ],
+ "#if defined(CIRCLE_PC_XLAT)\n\t\tXLAT_T0(_x1); g_xlat_cycles += _x1 - _x0; g_xlat_calls++; g_xlat_slow++;\n",
+ [
+  5302,
+  5302
+ ],
+ "\t\treturn translate_out_of_line(cpu, res, rwm, seg, addr, size, cpl);\n",
+ [
+  5299,
+  5299
+ ],
+ [
+  5303,
+  5303
+ ],
+ "\tif (likely(cpu->cr0 & CR0_PG)) {\n\t\tstruct tlb_entry *ent = lookup_page(cpu, laddr, rwm, size, cpl);\n\t\tif (unlikely(!ent)) {\n#if defined(CIRCLE_PC_XLAT)\n\t\t\tXLAT_T0(_x1); g_xlat_cycles += _x1 - _x0; g_xlat_calls++; g_xlat_slow++;\n",
+ [
+  5302,
+  5302
+ ],
+ "\t\t\treturn translate_out_of_line(cpu, res, rwm, seg, addr, size, cpl);\n",
+ [
+  5160,
+  5160
+ ],
+ [
+  5163,
+  5163
+ ],
+ "\t\tif (rwm & 2) {\n\t\t\tu8 *ppte = ent->ppte;\n\t\t\tif (unlikely(!(*ppte & (1 << 6))))\n\t\t\t\t*ppte |= 1 << 6;\n",
+ [
+  5160,
+  5160
+ ],
+ [
+  722,
+  722
+ ],
+ [
+  720,
+  720
+ ],
+ "#if defined(CIRCLE_PC_XLAT)\n\t\tXLAT_T0(_x1); g_xlat_cycles += _x1 - _x0; g_xlat_calls++;\n",
+ [
+  675,
+  675
+ ],
+ [
+  933,
+  934
+ ],
+ [
+  949,
+  949
+ ],
+ "\ttranslate_unpaged(cpu, res, laddr, size);\n#if defined(CIRCLE_PC_XLAT)\n\tXLAT_T0(_x1); g_xlat_cycles += _x1 - _x0; g_xlat_calls++;\n",
+ [
+  978,
+  978
+ ],
+ [
+  984,
+  986
+ ],
+ [
+  690,
+  709
+ ],
+ "\t\tif (ent->deny[(cpu->cpl > 0) << 1]) {\n",
+ [
+  711,
+  721
+ ],
+ "\t\ttranslate_unpaged(cpu, res, laddr, 1);\n",
+ [
+  724,
+  745
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * Almost every DOS RAM access is below the VGA aperture.  Reject that\n\t * common case with one ordered comparison; only the uncommon high address\n\t * needs the second half of the aperture/device test.\n",
+ [
+  525,
+  525
+ ],
+ "\tif (likely(addr < 0xa0000u))\n",
+ [
+  589,
+  589
+ ],
+ "\treturn addr < 0xc0000u || addr >= 0xe0000000u;\n",
+ [
+  606,
+  607
+ ],
+ [
+  750,
+  767
+ ],
+ "#if defined(CPU_STACK_WATCH)\n\tif (SW_HIT(res->addr1, 2) && res->res == ADDR_OK1) {\n\t\tconst u16 v = pload16(cpu, res->addr1);\n\t\tsw_note(cpu, res->addr1, 2, v, 'R');\n\t\treturn v;\n",
+ [
+  767,
+  767
+ ],
+ [
+  675,
+  675
+ ],
+ [
+  768,
+  797
+ ],
+ [
+  880,
+  880
+ ],
+ " * A write that lands in the line the interpreter is fetching from.\n",
+ [
+  884,
+  884
+ ],
+ " * The prefetch buffer used to be thrown away at every branch, which is what\n * made a guest that rewrites bytes and jumps to them work - DOS\n * decompressors and overlay loaders do it constantly.  It also threw the\n * line away on every taken branch in every loop, and a loop body is usually\n * shorter than the thirty-two bytes held: measured on Tyrian, a conditional\n * jump cost 126 cycles, nearly all of it refilling what it had just\n * discarded.\n",
+ [
+  884,
+  884
+ ],
+ " * Invalidating here instead is what the branch sites were standing in for.\n * The comparison is on physical addresses because that is what a store\n * has in hand, and because two linear addresses can reach the same byte.\n",
+ [
+  891,
+  891
+ ],
+ [
+  880,
+  880
+ ],
+ " * For a writer that reaches guest memory without going through store8().\n",
+ [
+  884,
+  884
+ ],
+ " * The DMA controller is the one that matters: a floppy read lands wherever\n * the guest asked, which can be the bytes the interpreter is fetching from.\n * Working out whether it overlapped would cost more than it saves, and a\n * transfer is rare next to a store, so it discards the line outright.\n",
+ [
+  891,
+  891
+ ],
+ "void cpu_prefetch_invalidate(CPUI386 *cpu)\n",
+ [
+  898,
+  898
+ ],
+ "\tif (cpu) cpu->prefetch_base = (u32)-1;\n",
+ [
+  907,
+  908
+ ],
+ [
+  963,
+  963
+ ],
+ "void prefetch_note_write(CPUI386 *cpu, uword addr)\n",
+ [
+  965,
+  965
+ ],
+ "\tif (unlikely(((u32)addr & ~(u32)31) == cpu->prefetch_pbase))\n",
+ [
+  944,
+  944
+ ],
+ "#ifdef TINY386_JIT\n\tjit_note_write((uint32_t)addr);\n",
+ [
+  978,
+  978
+ ],
+ [
+  975,
+  975
+ ],
+ [
+  979,
+  979
+ ],
+ [
+  798,
+  807
+ ],
+ "\tprefetch_note_write(cpu, addr);\n",
+ [
+  808,
+  812
+ ],
+ "    if (unlikely(res->res != ADDR_OK1)) {\n        unsigned first = 4096 - (res->addr1 & 4095u);\n        if (first < 2 && (overlaps_vga_rom(cpu, res->addr1, first) ||\n                              overlaps_vga_rom(cpu, res->addr2, 2 - first))) {\n            for (unsigned i = 0; i < 2; ++i) {\n                OptAddr byte = {.res = ADDR_OK1,\n                                .addr1 = i < first ? res->addr1 + i : res->addr2 + i - first};\n                store8(cpu, &byte, val >> (i * 8));\n            }\n            return;\n        }\n    }\n",
+ [
+  813,
+  819
+ ],
+ "\tprefetch_note_write(cpu, res->addr1);\n\tprefetch_note_write(cpu, res->addr1 + 1);\n",
+ [
+  820,
+  829
+ ],
+ "    if (unlikely(res->res != ADDR_OK1)) {\n        unsigned first = 4096 - (res->addr1 & 4095u);\n        if (first < 4 && (overlaps_vga_rom(cpu, res->addr1, first) ||\n                              overlaps_vga_rom(cpu, res->addr2, 4 - first))) {\n            for (unsigned i = 0; i < 4; ++i) {\n                OptAddr byte = {.res = ADDR_OK1,\n                                .addr1 = i < first ? res->addr1 + i : res->addr2 + i - first};\n                store8(cpu, &byte, val >> (i * 8));\n            }\n            return;\n        }\n    }\n",
+ [
+  830,
+  836
+ ],
+ "#if defined(CPU_STACK_WATCH)\n\t/* The MOV that fills DetectESDI's port pair arms the watch. */\n\tif (unlikely(val == 0x017001f0u) && res->res == ADDR_OK1)\n\t\tsw_phys = res->addr1, sw_note(cpu, res->addr1, 4, val, 'A');\n",
+ [
+  978,
+  978
+ ],
+ "\tprefetch_note_write(cpu, res->addr1);\n\tprefetch_note_write(cpu, res->addr1 + 3);\n",
+ [
+  837,
+  880
+ ],
+ " * Instruction prefetch buffer: 32 bytes loaded as eight 32-bit reads from a\n * 32-byte-aligned physical address.  cpu->prefetch_base holds that physical base\n * address (always a multiple of 32), or (u32)-1 when invalid.\n",
+ [
+  884,
+  884
+ ],
+ " * The width is the XIP cache's line size deliberately.  A 16-byte fill took\n * one PSRAM miss and used half of what that miss brought in, so the next\n * refill sixteen bytes later was free anyway - the cost was the refill path\n * itself, and peek8_slow() was 8.9% of core 0 in the DRACIHIS profile.  A\n * 32-byte line never straddles a 4 KB page either, since 4096 divides evenly\n * by 32, so nothing about the paging checks changes.\n",
+ [
+  884,
+  892
+ ],
+ "/* Refill: load 32 bytes (8 x u32) from the 32-byte-aligned block that\n",
+ [
+  894,
+  896
+ ],
+ "prefetch_fill(CPUI386 *cpu, uword laddr, uword paddr)\n",
+ [
+  898,
+  898
+ ],
+ "\tu32 pbase = paddr & ~(u32)31;\n",
+ [
+  892,
+  892
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * Tag the 32-byte instruction-prefetch line by linear address.\n\t * Paging preserves the low 12 address bits, so laddr and paddr have\n\t * the same offset within a 32-byte line.  The physical address is\n\t * still used for the actual PSRAM reads below.\n",
+ [
+  510,
+  510
+ ],
+ "\t * This removes the ifetch page test + physical-address XOR from the\n\t * FAST_FETCH hit path, which is one of the hottest paths on Z2.\n",
+ [
+  525,
+  525
+ ],
+ "\tcpu->prefetch_base = laddr & ~(u32)31;\n\tcpu->prefetch_pbase = pbase;\n",
+ [
+  533,
+  533
+ ],
+ [
+  902,
+  902
+ ],
+ "\t*prefetch++ = pload32(cpu, pbase);\n\t*prefetch++ = pload32(cpu, pbase + 4);\n\t*prefetch++ = pload32(cpu, pbase + 8);\n\t*prefetch++ = pload32(cpu, pbase + 12);\n\t*prefetch++ = pload32(cpu, pbase + 16);\n\t*prefetch++ = pload32(cpu, pbase + 20);\n\t*prefetch++ = pload32(cpu, pbase + 24);\n\t*prefetch++ = pload32(cpu, pbase + 28);\n",
+ [
+  907,
+  908
+ ],
+ "/* True if laddr is covered by the current prefetch buffer. */\n",
+ [
+  913,
+  913
+ ],
+ " * Every control transfer invalidates the prefetch buffer, and it has to.\n",
+ [
+  919,
+  919
+ ],
+ " * The tag is a linear address and the test below is exact, so it looks as\n * though a near branch could keep the line: the target either falls inside\n * the thirty-two bytes or misses the tag.  Removing the invalidation from\n * the twenty-one near Jcc/JMP/LOOP/CALL/RET sites was tried, and it wedged\n * the board so hard that the debug port could no longer examine either core\n * - it booted once and hung on the next reset.\n",
+ [
+  919,
+  919
+ ],
+ " * The reason is that nothing else invalidates this buffer on a write.  The\n * store path does not touch it; only tlb_clear() and the fetch paths do.  So\n * the invalidation at each branch is what makes self-modifying code work -\n * a guest that rewrites bytes and then jumps to them, which DOS\n * decompressors and overlay loaders do constantly - and it is load-bearing\n * rather than conservative.  Anyone who wants those refills back has to\n * invalidate on stores to the fetch page first.\n",
+ [
+  924,
+  924
+ ],
+ "/* Both invalid tags are UINT32_MAX and cannot match an aligned base.\n * Check the complete operand before reusing a translated RAM page. */\n#define IFETCH_HIT(address, size) \\\n    (((address) & ~(uword)4095) == cpu->ifetch.laddr && ((address) & 4095u) <= 4096u - (size))\n#define PREFETCH_HIT(laddr) \\\n\t(likely(((uword)(laddr) & ~(uword)31) == cpu->prefetch_base))\n",
+ [
+  912,
+  914
+ ],
+ " * out of line from 473 sites \u00e2\u20ac\u201d one call, prologue and return per\n * instruction *byte*. IRAM_ATTR is , an explicit\n",
+ [
+  917,
+  920
+ ],
+ " * load, ~20 bytes per site. Everything else \u00e2\u20ac\u201d prefetch refill, page\n * miss, the full TLB walk \u00e2\u20ac\u201d stays out of line.\n",
+ [
+  924,
+  924
+ ],
+ "static bool __attribute__((noinline)) IRAM_ATTR\npeek8_miss(CPUI386 *cpu, u8 *val);\n",
+ [
+  912,
+  912
+ ],
+ [
+  925,
+  927
+ ],
+ [
+  912,
+  912
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * The prefetch line is tagged by linear address, so a hit is valid without\n\t * consulting the cached translation first.  Test it before ifetch.laddr:\n\t * this is the common path and avoids a page-tag load/XOR/compare for every\n\t * interpreted instruction byte.  FAST_FETCH already relies on the same\n\t * invariant; keeping it here gives Z2 most of that hot-path win without\n\t * duplicating the test at hundreds of call sites.\n",
+ [
+  525,
+  525
+ ],
+ "\tif (PREFETCH_HIT(laddr)) {\n\t\t*val = cpu->prefetch[laddr & 31];\n",
+ [
+  933,
+  934
+ ],
+ [
+  949,
+  949
+ ],
+ "\t/* Keep the overwhelmingly common hit path small; the noinline miss helper\n\t * also prevents its large register-save set from infecting every hit. */\n\treturn peek8_miss(cpu, val);\n",
+ [
+  948,
+  949
+ ],
+ "static bool __attribute__((noinline)) IRAM_ATTR\npeek8_miss(CPUI386 *cpu, u8 *val)\n",
+ [
+  965,
+  965
+ ],
+ "\t/* One recomputation per 32-byte refill is cheaper than carrying laddr into\n\t * the helper and forcing another callee-saved register on every hit. */\n",
+ [
+  966,
+  966
+ ],
+ [
+  979,
+  979
+ ],
+ "\tif (likely(IFETCH_HIT(laddr, 1))) {\n",
+ [
+  991,
+  991
+ ],
+ "\t\tprefetch_fill(cpu, laddr, paddr);\n\t\t*val = cpu->prefetch[laddr & 31];\n",
+ [
+  933,
+  937
+ ],
+ "\tcpu->ifetch.laddr = UINT32_MAX;\n\tif (!in_iomem(res.addr1) && cpu->phys_mem_size >= 4096 &&\n\t    (res.addr1 & ~(uword)4095) <= (uword)cpu->phys_mem_size - 4096) {\n\t\tcpu->ifetch.laddr = laddr & ~(uword)4095;\n\t\tcpu->ifetch.xaddr = res.addr1 ^ laddr;\n\t\tprefetch_fill(cpu, laddr, res.addr1);\n\t\t*val = cpu->prefetch[laddr & 31];\n",
+ [
+  943,
+  955
+ ],
+ " * after \u00e2\u20ac\u201d still building, but close enough to a threshold I have actually\n",
+ [
+  957,
+  958
+ ],
+ " * Leave it off here.  It looks like free RAM on a board with most of a\n * gigabyte, but peek8_slow() below already tests the prefetch line itself -\n * see its comment - so switching this on only duplicates that test at every\n * one of the several hundred fetch sites, and stops the compiler inlining\n * the small leaf where it judges that worthwhile.  Measured on Tyrian over\n * matching windows of the demo: 74.4 million guest instructions a second\n * became 63.6 million, and host instructions per guest instruction rose by a\n * third.  The gate is not a leftover from the small board; it is superseded.\n",
+ [
+  961,
+  961
+ ],
+ "#if FAST_FETCH || (defined(FENIX86_BUILD) && UINTPTR_MAX == UINT32_MAX)\n",
+ [
+  963,
+  966
+ ],
+ "\tif (likely(PREFETCH_HIT(laddr))) {\n\t\t*val = cpu->prefetch[laddr & 31];\n",
+ [
+  933,
+  934
+ ],
+ [
+  974,
+  979
+ ],
+ "#ifdef TINY386_JIT\n",
+ [
+  950,
+  950
+ ],
+ " * Instruction bytes for the translator, from the prefetch line only.\n",
+ [
+  952,
+  952
+ ],
+ " * Translation must read exactly what execution would - same segment, same\n * page - or a block gets built from bytes the guest cannot see.  Going\n * through the full walk would mean handling a page fault raised while\n * compiling, which is a fault the guest never took; refusing anything\n * outside the line already loaded avoids the question entirely, at the\n * price of blocks no longer than the thirty-two bytes held.\n",
+ [
+  961,
+  961
+ ],
+ "bool jit_peek_byte(CPUI386 *cpu, uint32_t off, u8 *val)\n",
+ [
+  965,
+  965
+ ],
+ "\tuword laddr = cpu->seg[SEG_CS].base + cpu->next_ip + off;\n\tif (!PREFETCH_HIT(laddr))\n",
+ [
+  632,
+  632
+ ],
+ "\t*val = cpu->prefetch[laddr & 31];\n",
+ [
+  640,
+  642
+ ],
+ "bool jit_phys_of(CPUI386 *cpu, uint32_t off, uint32_t *phys)\n",
+ [
+  644,
+  644
+ ],
+ "\tuword laddr = cpu->seg[SEG_CS].base + cpu->next_ip + off;\n\tif (!PREFETCH_HIT(laddr))\n",
+ [
+  632,
+  632
+ ],
+ "\t*phys = cpu->prefetch_pbase | (uint32_t)(laddr & 31);\n",
+ [
+  640,
+  641
+ ],
+ [
+  675,
+  675
+ ],
+ [
+  679,
+  679
+ ],
+ "#if defined(FENIX86_BUILD) && UINTPTR_MAX == UINT32_MAX\nstatic inline __attribute__((always_inline)) bool IRAM_ATTR fetch8(CPUI386 *cpu, u8 *val)\n",
+ [
+  544,
+  544
+ ],
+ [
+  980,
+  980
+ ],
+ [
+  978,
+  978
+ ],
+ [
+  981,
+  989
+ ],
+ "\tif (likely(IFETCH_HIT(laddr, 2))) {\n",
+ [
+  991,
+  991
+ ],
+ "\t\tif (!PREFETCH_HIT(laddr))\n\t\t\tprefetch_fill(cpu, laddr, paddr);\n\t\tunsigned off = laddr & 31;\n\t\tif (likely(off <= 30)) {\n",
+ [
+  996,
+  1000
+ ],
+ "\t\t\tu8 lo = cpu->prefetch[31];\n",
+ [
+  1002,
+  1017
+ ],
+ "\tif (likely(IFETCH_HIT(laddr, 4))) {\n",
+ [
+  1019,
+  1019
+ ],
+ "\t\tif (!PREFETCH_HIT(laddr))\n\t\t\tprefetch_fill(cpu, laddr, paddr);\n\t\tunsigned off = laddr & 31;\n\t\tif (likely(off <= 28)) {\n",
+ [
+  1024,
+  1029
+ ],
+ "\t\t\t/* Spans two prefetch lines: read the remaining bytes\n",
+ [
+  1031,
+  1129
+ ],
+ "#ifdef FENIX86_BUILD\nstatic inline bool read_cached_ram(CPUI386 *cpu, int seg, uword addr, unsigned size, uword *value)\n",
+ [
+  1131,
+  1131
+ ],
+ "    if (cpu->a20_mask != UINT32_MAX || !segment_contains(cpu, seg, addr, size))\n        return false;\n",
+ [
+  1129,
+  1129
+ ],
+ "    uword phys = cpu->seg[seg].base + addr;\n    if ((phys & 0xfff) > 0x1000u - size)\n        return false;\n    if (cpu->cr0 & CR0_PG) {\n        struct tlb_entry *entry = lookup_page(cpu, phys, 1, size, cpu->cpl);\n        if (!entry)\n            return false;\n        phys ^= entry->xaddr;\n    }\n    if (in_iomem(phys) || cpu->phys_mem_size < (long)size ||\n        phys > (uword)cpu->phys_mem_size - size)\n        return false;\n",
+ [
+  1129,
+  1129
+ ],
+ "    if (size == 2) {\n        uint16_t word;\n        __builtin_memcpy(&word, cpu->phys_mem + phys, sizeof(word));\n        *value = word;\n    } else {\n        __builtin_memcpy(value, cpu->phys_mem + phys, sizeof(*value));\n    }\n    return true;\n",
+ [
+  1128,
+  1129
+ ],
+ "static inline bool fast_mov_ram(CPUI386 *cpu, int seg, uword addr, unsigned size, uword *value)\n",
+ [
+  1131,
+  1131
+ ],
+ "    if (!read_cached_ram(cpu, seg, addr, size, value))\n        return false;\n    if (bare_x86_profile_enabled)\n        ++bare_x86_profile_ram_reads;\n    static bool announced;\n    if (!announced) {\n        announced = true;\n        extern void bare_serial(const char *);\n        bare_serial(\"Fenix86: fast guest RAM MOV executed\\n\");\n    }\n    return true;\n",
+ [
+  1128,
+  1129
+ ],
+ "/* Decode once. If any RAM guard fails, let the usual path resolve faults,\n * segment limits, split pages, A20 and memory-mapped devices. */\nstatic bool mov_load(CPUI386 *cpu, bool opsz16, bool adsz16, int seg)\n",
+ [
+  1131,
+  1131
+ ],
+ "    u8 modrm;\n    TRY(fetch8(cpu, &modrm));\n    unsigned dst = (modrm >> 3) & 7, src = modrm & 7, mod = modrm >> 6;\n    uword value;\n    if (mod == 3) {\n        value = REGi(src);\n    } else {\n        uword addr;\n        unsigned size = opsz16 ? 2 : 4;\n        TRY(modsib(cpu, adsz16, mod, src, &addr, &seg));\n        if (!fast_mov_ram(cpu, seg, addr, size, &value)) {\n            OptAddr res;\n            TRY(translate(cpu, &res, 1, seg, addr, (int)size, cpu->cpl));\n            value = opsz16 ? load16(cpu, &res) : load32(cpu, &res);\n        }\n    }\n    if (opsz16)\n        cpu->gprx[dst].r16 = (u16)value;\n    else\n        REGi(dst) = value;\n    return true;\n",
+ [
+  1128,
+  1129
+ ],
+ "#define MovGvEv(rwm, inst) \\\n    if (bare_x86_direct_mov_enabled && !(cpu->flags & (TF | RF)) && !(cpu->dr[7] & 0xff)) { \\\n        TRY(mov_load(cpu, opsz16, adsz16, curr_seg)); \\\n    } else { GvEv(rwm, inst) }\n",
+ [
+  976,
+  976
+ ],
+ "#define MovGvEv(...) GvEv(__VA_ARGS__)\n",
+ [
+  978,
+  979
+ ],
+ [
+  1130,
+  1148
+ ],
+ "#if defined(FENIX86_BUILD) && !REMOTE_MEM\n\t/* A protected-mode segment reload must see any descriptor edits,\n\t * including changes made through aliases. Read both halves together\n\t * only from one already translated, ordinary RAM page. */\n\tuword linear = base + off;\n\tif (w1 && (linear & 4095u) <= 4088u) {\n\t\tuword phys = linear & guest_a20_mask(cpu);\n\t\tif (cpu->cr0 & CR0_PG) {\n\t\t\tstruct tlb_entry *entry = lookup_page(cpu, linear, 1, 8, 0);\n\t\t\tif (!entry)\n\t\t\t\tgoto walk_descriptor;\n\t\t\tphys = linear ^ entry->xaddr;\n",
+ [
+  1169,
+  1169
+ ],
+ "\t\tif (!in_iomem(phys) && cpu->phys_mem_size >= 8 &&\n\t\t    phys <= (uword)cpu->phys_mem_size - 8) {\n\t\t\t__builtin_memcpy(w1, cpu->phys_mem + phys, 4);\n\t\t\t__builtin_memcpy(w2, cpu->phys_mem + phys + 4, 4);\n",
+ [
+  1188,
+  1188
+ ],
+ [
+  1202,
+  1203
+ ],
+ "walk_descriptor:\n",
+ [
+  978,
+  978
+ ],
+ [
+  1149,
+  1157
+ ],
+ [
+  1256,
+  1256
+ ],
+ " * The offsets a loaded segment will accept.  See the note in i386.h.\n",
+ [
+  958,
+  958
+ ],
+ " * Called from every place that writes seg[].limit, so the pair can never be\n * left behind by a path that sets the limit and forgets the rest; a stale\n * pair would refuse accesses the guest is entitled to make.\n",
+ [
+  961,
+  961
+ ],
+ "static void seg_set_bounds(CPUI386 *cpu, int seg)\n",
+ [
+  965,
+  965
+ ],
+ "\tconst uword flags = cpu->seg[seg].flags;\n\tconst uword limit = cpu->seg[seg].limit;\n\t/* A system segment (S clear) is not reached through the data paths;\n\t * leave it open so nothing it is used for starts faulting. */\n\tconst int is_data = (flags & 0x10) && !(flags & 0x08);\n\tif (is_data && (flags & 0x04)) {\n\t\tcpu->seg[seg].lo = limit + 1;\n\t\tcpu->seg[seg].hi = (flags & SEG_B_BIT) ? 0xffffffffu : 0xffffu;\n\t} else if (flags & 0x10) {\n\t\tcpu->seg[seg].lo = 0;\n\t\tcpu->seg[seg].hi = limit;\n",
+ [
+  943,
+  943
+ ],
+ "\t\tcpu->seg[seg].lo = 0;\n\t\tcpu->seg[seg].hi = 0xffffffffu;\n",
+ [
+  946,
+  946
+ ],
+ [
+  948,
+  949
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\nstatic u8 wyse_real_loaded;\n",
+ [
+  978,
+  979
+ ],
+ "static inline __attribute__((always_inline)) bool set_seg_impl(CPUI386 *cpu, int seg, int sel)\n",
+ [
+  981,
+  981
+ ],
+ [
+  1227,
+  1227
+ ],
+ "\t\t/* The stack is read straight out of physical memory: every guest\n\t\t * that gets here runs the low megabyte identity-mapped, and a\n\t\t * diagnostic read must never fault or walk page tables itself. */\n\t\tuint32_t ssp = cpu->seg[SEG_SS].base +\n\t\t\t(REGi(4) & (uint32_t)cpu->sp_mask);\n\t\tconst uint8_t *stk = (ssp + 8 <= (uint32_t)cpu->phys_mem_size) ?\n\t\t\tcpu->phys_mem + ssp : 0;\n\t\tfrank_diag_cs(cpu->seg[SEG_CS].base, cpu->ip, (uint32_t)sel,\n\t\t\t      ssp, (uint32_t)cpu->flags, stk);\n",
+ [
+  1230,
+  1230
+ ],
+ [
+  1160,
+  1165
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\n\t\tif (!(cpu->cr0 & 1) && seg < SEG_LDT)\n\t\t\twyse_real_loaded |= 1u << seg;\n",
+ [
+  978,
+  978
+ ],
+ "\t\t/* Real mode and virtual-8086 are left unchecked, as before. */\n\t\tcpu->seg[seg].lo = 0;\n\t\tcpu->seg[seg].hi = 0xffffffffu;\n",
+ [
+  1166,
+  1187
+ ],
+ "\t\t\tcpu->seg[seg].lo = 1;      /* above hi: nothing is valid */\n\t\t\tcpu->seg[seg].hi = 0;\n",
+ [
+  1188,
+  1194
+ ],
+ "\t\t\tcpu->seg[seg].lo = 0;\n\t\t\tcpu->seg[seg].hi = 0xffffffffu;\n",
+ [
+  1195,
+  1226
+ ],
+ "\tseg_set_bounds(cpu, seg);\n",
+ [
+  1227,
+  1236
+ ],
+ "static bool set_seg(CPUI386 *cpu, int seg, int sel)\n",
+ [
+  1238,
+  1238
+ ],
+ "\treturn set_seg_impl(cpu, seg, sel);\n",
+ [
+  1235,
+  1236
+ ],
+ "void seg_note_cleared(CPUI386 *cpu, int seg);\n",
+ [
+  1236,
+  1246
+ ],
+ "\t\t\t\tif (cpu->seg[segs[i]].sel & ~0x3)\n\t\t\t\t\tseg_note_cleared(cpu, segs[i]);\n",
+ [
+  1247,
+  1249
+ ],
+ "\t\t\t\tcpu->seg[segs[i]].lo = 1;\n\t\t\t\tcpu->seg[segs[i]].hi = 0;\n",
+ [
+  1250,
+  1260
+ ],
+ "#define E_mem(BIT, SUFFIX, INST) \\\n    INST ## SUFFIX(&meml, laddr ## BIT, saddr ## BIT)\n",
+ [
+  1260,
+  1260
+ ],
+ "#define E_helper(BIT, SUFFIX, rwm, INST, MEM) \\\n",
+ [
+  1262,
+  1269
+ ],
+ "\t\tMEM(BIT, SUFFIX, INST) \\\n",
+ [
+  1271,
+  1272
+ ],
+ "#define Eb(...) E_helper(8, , __VA_ARGS__, E_mem)\n#define Ev(...) if (opsz16) { E_helper(16, w, __VA_ARGS__, E_mem) } else { E_helper(32, d, __VA_ARGS__, E_mem) }\n",
+ [
+  1272,
+  1272
+ ],
+ "#ifdef FENIX86_BUILD\nstatic inline bool use_direct_rmw(CPUI386 *cpu, const OptAddr *operand, unsigned size)\n",
+ [
+  1238,
+  1238
+ ],
+ "    if (!bare_x86_direct_rmw_enabled || cpu->a20_mask != UINT32_MAX ||\n        (cpu->flags & (TF | RF)) || (cpu->dr[7] & 0xff) || operand->res != ADDR_OK1)\n        return false;\n    uword phys = operand->addr1;\n    return !in_iomem(phys) && !in_rom(phys) && !overlaps_vga_rom(cpu, phys, size) && cpu->phys_mem_size >= (long)size &&\n           phys <= (uword)cpu->phys_mem_size - size;\n",
+ [
+  1235,
+  1236
+ ],
+ "static inline void note_direct_rmw(CPUI386 *cpu, uword phys, unsigned size)\n",
+ [
+  1238,
+  1238
+ ],
+ "    prefetch_note_write(cpu, phys);\n    prefetch_note_write(cpu, phys + size - 1);\n    static bool announced;\n    if (!announced) {\n        announced = true;\n        extern void bare_serial(const char *);\n        bare_serial(\"Fenix86: fast guest RAM INC/DEC executed\\n\");\n    }\n",
+ [
+  1235,
+  1236
+ ],
+ "/* Translate for read and write before changing RAM or flags. In particular,\n * the normal translation marks the page dirty and raises write faults. */\n#define lram16(phys) pload16(cpu, phys)\n#define lram32(phys) pload32(cpu, phys)\n#define sram16(phys, value) pstore16(cpu, phys, value)\n#define sram32(phys, value) pstore32(cpu, phys, value)\n#define E_rmw(BIT, SUFFIX, INST) \\\n    if (use_direct_rmw(cpu, &meml, BIT / 8)) { \\\n        INST ## SUFFIX(meml.addr1, lram ## BIT, sram ## BIT) \\\n        note_direct_rmw(cpu, meml.addr1, BIT / 8); \\\n    } else { E_mem(BIT, SUFFIX, INST) }\n#define EvRmw(...) if (opsz16) { E_helper(16, w, __VA_ARGS__, E_rmw) } else { E_helper(32, d, __VA_ARGS__, E_rmw) }\n",
+ [
+  976,
+  976
+ ],
+ "#define EvRmw(...) Ev(__VA_ARGS__)\n",
+ [
+  978,
+  979
+ ],
+ [
+  1276,
+  1624
+ ],
+ [
+  1626,
+  1626
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * A conditional jump carries its condition in the third field.\n",
+ [
+  958,
+  958
+ ],
+ " * Every other instruction uses that field for its read/write mode, and\n * the jumps had no use for it - so it carries the condition code here,\n * which is the whole point: see COND_CC() for what that saves.\n",
+ [
+  961,
+  961
+ ],
+ "#define Jb(cc, INST) \\\n",
+ [
+  1302,
+  1302
+ ],
+ [
+  1479,
+  1479
+ ],
+ "\tINST(imm8, limm, cc)\n",
+ [
+  1481,
+  1481
+ ],
+ [
+  1627,
+  1649
+ ],
+ "#define Jv(cc, INST) \\\n",
+ [
+  1651,
+  1653
+ ],
+ "\t\tINST ## w(imm16, limm, cc); \\\n",
+ [
+  1655,
+  1657
+ ],
+ "\t\tINST ## d(imm32, limm, cc); \\\n",
+ [
+  1659,
+  1740
+ ],
+ "#if defined(FENIX86_BUILD) && !REMOTE_MEM\n/* MOV ES,[BP+disp8] loads a selector from a 16-bit stack frame.\n * Specialize set_seg for ES but keep all descriptor reads and faults. */\nstatic __attribute__((noinline)) bool bare_stack_es(CPUI386 *cpu)\n",
+ [
+  1238,
+  1238
+ ],
+ "\tu8 disp;\n\tTRY(fetch8(cpu, &disp));\n\tuword addr = (u16)(REGi(5) + (s8)disp);\n\tuword value;\n\tif (!read_cached_ram(cpu, SEG_SS, addr, 2, &value)) {\n\t\tOptAddr mem;\n\t\tTRY(translate16(cpu, &mem, 1, SEG_SS, addr));\n\t\tvalue = load16(cpu, &mem);\n",
+ [
+  1233,
+  1233
+ ],
+ "\treturn set_seg_impl(cpu, SEG_ES, value);\n",
+ [
+  1235,
+  1235
+ ],
+ "#define BARE_STACK_ES() \\\n\tif (modrm == 0x46 && adsz16 && curr_seg < 0 && bare_x86_direct_mov_enabled && \\\n\t    !(cpu->flags & (TF | RF)) && !(cpu->dr[7] & 0xff)) { \\\n\t\tTRY(bare_stack_es(cpu)); \\\n\t\tebreak; \\\n",
+ [
+  1233,
+  1233
+ ],
+ [
+  976,
+  976
+ ],
+ "#define BARE_STACK_ES()\n",
+ [
+  978,
+  979
+ ],
+ [
+  1741,
+  1742
+ ],
+ "\tBARE_STACK_ES() \\\n",
+ [
+  1743,
+  1755
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * A byte register, without asking which half it is.\n",
+ [
+  958,
+  958
+ ],
+ " * The eight byte registers are the low and second bytes of the first four\n * words, and their numbering says which: AL..BL are 0..3 and AH..BH are\n * 4..7, so register (i & 3) and byte (i >> 2).  Written out that way the\n * address is three integer operations instead of a comparison and a choice\n * between two addresses - and byte operations are a large part of what a\n * DOS game runs: TEST r/m8,r8 alone is a fifth of what Tyrian executes.\n",
+ [
+  961,
+  961
+ ],
+ "#define reg8p(i) (&((u8 *)cpu->gprx)[(((i) & 3) << 2) | ((i) >> 2)])\n#define lreg8(i) (*reg8p(i))\n#define sreg8(i, v) (*reg8p(i) = (v))\n",
+ [
+  1758,
+  2338
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * INT3 has to take the same route as INT n in virtual-8086 mode.\n",
+ [
+  958,
+  958
+ ],
+ " * Throwing #BP straight away bypassed the IOPL check that INT() does, so a\n * guest running under EMM386 got a breakpoint exception delivered to the\n * monitor instead of a software interrupt to reflect.  EMM386 does not\n * reflect an unexpected #BP - it halts with \"has detected error #83 in an\n * application\" - which is why several games (Summer Challenge among them)\n * died the moment EMM386 was loaded and were fine without it: in real mode\n * IVT[3] points at an IRET and the call is harmless.  They call INT 3 on\n * purpose, with arguments in SI/DI, as a hook for a resident program.\n",
+ [
+  958,
+  958
+ ],
+ " * The #GP is a fault, so cpu->ip must still point at the INT3 itself; only\n * the #BP path, a trap, advances to the next instruction.\n",
+ [
+  961,
+  961
+ ],
+ [
+  2339,
+  2339
+ ],
+ "\tif (cpu->flags & VM) { \\\n\t\tif (get_IOPL(cpu) < 3) THROW(EX_GP, 0); \\\n\t\tuword oldip = cpu->ip; \\\n",
+ [
+  2345,
+  2345
+ ],
+ "\t\tif (!call_isr(cpu, 3, false, 0)) { \\\n\t\t\tcpu->ip = oldip; \\\n",
+ [
+  2540,
+  2541
+ ],
+ [
+  2536,
+  2536
+ ],
+ [
+  2345,
+  2345
+ ],
+ "\t\tTHROW0(EX_BP); \\\n",
+ [
+  2347,
+  2348
+ ],
+ [
+  2343,
+  2433
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * A HLT with interrupts off is the machine switching itself off.\n",
+ [
+  958,
+  958
+ ],
+ " * Only an NMI or a reset leaves it, and nothing on this machine raises an\n * NMI, so it is permanent: it is what \"it is now safe to turn off your\n * computer\" is on a real PC.  Windows 95 ends its shutdown that way in its\n * own code, and SeaBIOS answers APM \"set power state: off\" the same way\n * once it finds no ACPI register to write.  So it is reported rather than\n * emulated for ever.  Idling - DOS, Windows, APM's CPU idle - halts with\n * interrupts on and is untouched; a HLT from virtual-8086 mode never gets\n * here, it traps to the monitor.\n",
+ [
+  958,
+  958
+ ],
+ " * A machine that has crashed halts the same way when the garbage it runs\n * happens to hold CLI and HLT, and switching the board off then throws away\n * everything the rings kept about the crash.  Win95 setup's mini-Windows did\n * that from real mode, sliding through zeroed memory.  So a real-mode HLT\n * counts only from the BIOS segment, where SeaBIOS's APM \"off\" is, and not\n * at all once the rings were frozen because the stack went into the vector\n * table (see call_isr).\n",
+ [
+  961,
+  961
+ ],
+ [
+  2434,
+  2435
+ ],
+ "\tif (unlikely(!(cpu->flags & IF)) && !g_exc_frozen && \\\n\t    ((cpu->cr0 & 1) || cpu->seg[SEG_CS].base == 0xf0000)) \\\n\t\tcpu->power_off = true; \\\n",
+ [
+  2436,
+  2709
+ ],
+ "/* Keep the architectural count live so faults and interrupts see only the\n * elements already completed. Zero means the decoder may finish the REP. */\nstatic inline uword device_repeat_floor(const CPUI386 *cpu, uword count)\n",
+ [
+  3438,
+  3438
+ ],
+ "#if defined(FENIX86_BUILD)\n\tif (cpu->device_repeat_limit && count > cpu->device_repeat_limit)\n\t\treturn count - cpu->device_repeat_limit;\n",
+ [
+  3824,
+  3824
+ ],
+ "\t(void)cpu;\n\t(void)count;\n",
+ [
+  3826,
+  3826
+ ],
+ "\treturn 0;\n",
+ [
+  3928,
+  3929
+ ],
+ [
+  2710,
+  2712
+ ],
+ "\tconst uword floor = device_repeat_floor(cpu, cx); \\\n\twhile (cx > floor) { \\\n",
+ [
+  2714,
+  2716
+ ],
+ "\t\t\twhile (lreg ## ABIT(1) > floor) { \\\n",
+ [
+  2718,
+  2722
+ ],
+ "\t\tuword count = cx - floor; \\\n",
+ [
+  2724,
+  2735
+ ],
+ [
+  2587,
+  2587
+ ],
+ "\tif (floor) cpu->next_ip = cpu->ip;\n",
+ [
+  2592,
+  2592
+ ],
+ [
+  2738,
+  2747
+ ],
+ "#define LODS_helper2(BIT, ABIT) \\\n\tconst uword floor = device_repeat_floor(cpu, lreg ## ABIT(1)); \\\n\twhile (lreg ## ABIT(1) > floor) { \\\n\t\tldsi(BIT, ABIT) \\\n",
+ [
+  2754,
+  2754
+ ],
+ "\t\tsreg ## ABIT(1, lreg ## ABIT(1) - 1); \\\n",
+ [
+  2587,
+  2587
+ ],
+ "\tif (floor) cpu->next_ip = cpu->ip;\n",
+ [
+  2592,
+  2592
+ ],
+ [
+  2748,
+  2755
+ ],
+ "\t\tif (adsz16) { LODS_helper2(BIT, 16) } else { LODS_helper2(BIT, 32) } \\\n",
+ [
+  2746,
+  2747
+ ],
+ "#define STRING_COMPARE_FLAGS(BIT) \\\n\tcpu->cc.src1 = sext ## BIT(ax0); \\\n\tcpu->cc.src2 = sext ## BIT(ax); \\\n",
+ [
+  3786,
+  3787
+ ],
+ [
+  1798,
+  1799
+ ],
+ "#define STRING_COMPARE_REPEAT(BIT, ABIT, ACCESS) \\\n\tconst uword floor = device_repeat_floor(cpu, lreg ## ABIT(1)); \\\n\twhile (lreg ## ABIT(1) > floor) { \\\n\t\tACCESS(BIT, ABIT) \\\n\t\tsreg ## ABIT(1, lreg ## ABIT(1) - 1); \\\n\t\tSTRING_COMPARE_FLAGS(BIT) \\\n\t\tif ((rep == 1) != !!get_ZF(cpu)) break; \\\n",
+ [
+  1891,
+  1891
+ ],
+ "\tif (floor && ((rep == 1) == !!get_ZF(cpu))) cpu->next_ip = cpu->ip;\n",
+ [
+  1899,
+  1899
+ ],
+ [
+  2771,
+  2777
+ ],
+ "\t\tSTRING_COMPARE_FLAGS(BIT) \\\n",
+ [
+  2783,
+  2783
+ ],
+ "\t\tif (adsz16) { STRING_COMPARE_REPEAT(BIT, 16, lddi) } \\\n\t\telse { STRING_COMPARE_REPEAT(BIT, 32, lddi) } \\\n",
+ [
+  2769,
+  2770
+ ],
+ "/* Each span has already passed the normal read/write translations and\n * the caller clips both operands to the current page. Leave overlapping\n * strings to the element loop: forward REP MOVS can propagate a pattern. */\n#if defined(FENIX86_BUILD) && !defined(TINY386_JIT) && !defined(CPU_STACK_WATCH) && !REMOTE_MEM\nstatic inline bool bare_copy_string(CPUI386 *cpu, uword src, uword dst, uword bytes)\n",
+ [
+  3438,
+  3438
+ ],
+ "\tif (bytes < 32 || (src | 4095u) >= cpu->phys_mem_size ||\n\t    (dst | 4095u) >= cpu->phys_mem_size ||\n\t    in_iomem(src) || in_iomem(dst) || in_rom(dst) ||\n\t    overlaps_vga_rom(cpu, dst, bytes) ||\n\t    (src < dst ? dst - src : src - dst) < bytes)\n",
+ [
+  4707,
+  4707
+ ],
+ "\tif ((dst >> 12) == (cpu->prefetch_pbase >> 12))\n\t\tcpu_prefetch_invalidate(cpu);\n\tmemcpy(cpu->phys_mem + dst, cpu->phys_mem + src, bytes);\n",
+ [
+  4557,
+  4558
+ ],
+ [
+  4048,
+  4048
+ ],
+ "#define bare_copy_string(cpu, src, dst, bytes) false\n",
+ [
+  4019,
+  4019
+ ],
+ [
+  4014,
+  4014
+ ],
+ [
+  2811,
+  2813
+ ],
+ "\tconst uword floor = device_repeat_floor(cpu, cx); \\\n\twhile (cx > floor) { \\\n",
+ [
+  2815,
+  2818
+ ],
+ "\t\t\twhile (lreg ## ABIT(1) > floor) { \\\n",
+ [
+  2820,
+  2824
+ ],
+ "\t\tuword count = cx - floor; \\\n",
+ [
+  2826,
+  2851
+ ],
+ "\t\tif (!(dir > 0 && memls.res == ADDR_OK1 && memld.res == ADDR_OK1 && \\\n\t\t      bare_copy_string(cpu, memls.addr1, memld.addr1, count * (BIT / 8)))) { \\\n\t\t\tfor (uword i = 0; i <= count - 1; i++) { \\\n\t\t\t\tstore ## BIT(cpu, &memld, load ## BIT(cpu, &memls)); \\\n\t\t\t\tmemld.addr1 += dir; \\\n\t\t\t\tmemls.addr1 += dir; \\\n",
+ [
+  2850,
+  2851
+ ],
+ [
+  2857,
+  2860
+ ],
+ [
+  2587,
+  2587
+ ],
+ "\tif (floor) cpu->next_ip = cpu->ip;\n",
+ [
+  2592,
+  2592
+ ],
+ [
+  2863,
+  2878
+ ],
+ "\t\tSTRING_COMPARE_FLAGS(BIT) \\\n",
+ [
+  2884,
+  2884
+ ],
+ "\t\tif (adsz16) { STRING_COMPARE_REPEAT(BIT, 16, ldsilddi) } \\\n\t\telse { STRING_COMPARE_REPEAT(BIT, 32, ldsilddi) } \\\n",
+ [
+  2871,
+  2872
+ ],
+ [
+  2912,
+  2931
+ ],
+ "\tconst uword floor = device_repeat_floor(cpu, cx); \\\n\twhile (cx > floor) { \\\n",
+ [
+  2933,
+  2935
+ ],
+ "\t\t\twhile (lreg ## ABIT(1) > floor) { \\\n",
+ [
+  2937,
+  2941
+ ],
+ "\t\tuword count = cx - floor; \\\n",
+ [
+  2943,
+  2949
+ ],
+ "\t\t    !in_iomem(memld.addr1) && !in_iomem(memld.addr1 | 4095) && \\\n\t\t    !overlaps_vga_rom(cpu, memld.addr1, count * dir)) { \\\n",
+ [
+  2951,
+  2952
+ ],
+ "\t\t\t\tcpu->phys_mem + memld.addr1, dir, count); \\\n",
+ [
+  2954,
+  2954
+ ],
+ "\t\t\t\t/* This writes guest memory without going through store8(), \\\n\t\t\t\t * so nothing else would notice code being loaded here. \\\n\t\t\t\t * A string input is rare; discard the line outright. */ \\\n\t\t\t\tcpu->prefetch_base = (u32)-1; \\\n\t\t\t\tSW_RANGE(cpu, memld.addr1, count1 * (BIT / 8), 'I'); \\\n\t\t\t\tfrank_diag_wp_range(memld.addr1, \\\n\t\t\t\t\tcount1 * (BIT / 8), 0x1451u, lreg16(2)); \\\n",
+ [
+  2955,
+  2969
+ ],
+ [
+  3157,
+  3157
+ ],
+ "\tif (floor) cpu->next_ip = cpu->ip;\n",
+ [
+  3159,
+  3159
+ ],
+ [
+  2972,
+  2994
+ ],
+ "\tconst uword floor = device_repeat_floor(cpu, cx); \\\n\twhile (cx > floor) { \\\n",
+ [
+  2996,
+  2998
+ ],
+ "\t\t\twhile (lreg ## ABIT(1) > floor) { \\\n",
+ [
+  3000,
+  3001
+ ],
+ "\t\t\t\tif (unlikely(cpu->halt)) return true; \\\n",
+ [
+  3002,
+  3004
+ ],
+ "\t\tuword count = cx - floor; \\\n",
+ [
+  3006,
+  3015
+ ],
+ "\t\t\t\tcpu->phys_mem + memls.addr1, dir, count); \\\n",
+ [
+  3017,
+  3027
+ ],
+ "\t\t\tif (unlikely(cpu->halt)) { \\\n\t\t\t\tsreg ## ABIT(6, lreg ## ABIT(6) + (i + 1) * dir); \\\n\t\t\t\tsreg ## ABIT(1, cx - (i + 1)); \\\n\t\t\t\treturn true; \\\n",
+ [
+  3023,
+  3023
+ ],
+ [
+  3028,
+  3032
+ ],
+ [
+  3157,
+  3157
+ ],
+ "\tif (floor) cpu->next_ip = cpu->ip;\n",
+ [
+  3159,
+  3159
+ ],
+ [
+  3035,
+  3041
+ ],
+ "\t\tif (unlikely(cpu->halt)) return true; \\\n",
+ [
+  3042,
+  3053
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * Native JIT dispatch is attached to actual taken backward branches instead\n * of the cpu_exec1 loop head.  This is the key difference from v3:\n * sequential instructions pay exactly zero JIT-dispatch instructions.\n",
+ [
+  958,
+  958
+ ],
+ " * stepcount is cpu_exec1's remaining instruction budget and is intentionally\n * referenced by this macro at its expansion sites.\n",
+ [
+  961,
+  961
+ ],
+ "#define NJ_HOT_BACKEDGE(d) do { (void)(d); } while (0)\n",
+ [
+  949,
+  949
+ ],
+ [
+  3054,
+  3056
+ ],
+ "\t\tif (lreg16(1) == 0) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3058,
+  3058
+ ],
+ "\t\tif (lreg32(1) == 0) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3060,
+  3065
+ ],
+ "\t\tif (lreg16(1)) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3067,
+  3068
+ ],
+ "\t\tif (lreg32(1)) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3070,
+  3075
+ ],
+ "\t\tif (lreg16(1) && get_ZF(cpu)) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3077,
+  3078
+ ],
+ "\t\tif (lreg32(1) && get_ZF(cpu)) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3080,
+  3085
+ ],
+ "\t\tif (lreg16(1) && !get_ZF(cpu)) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3087,
+  3088
+ ],
+ "\t\tif (lreg32(1) && !get_ZF(cpu)) { cpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d); } \\\n",
+ [
+  3090,
+  3091
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * The condition, chosen by a number the caller knows.\n",
+ [
+  958,
+  958
+ ],
+ " * This used to switch on the opcode byte at run time, which is a\n * sixteen-way jump table and an indirect branch for every conditional\n * jump - and conditional jumps are 23% of everything Tyrian executes,\n * against 0.7 mispredicted branches per guest instruction overall.  The\n * opcode already names the condition, so the dispatch that reached this\n * code has answered the question once already.  Passed a constant, the\n * compiler folds all of this away to the one test that is wanted.\n",
+ [
+  961,
+  961
+ ],
+ "#define COND_CC(n) \\\n",
+ [
+  3093,
+  3093
+ ],
+ "\tswitch(n) { \\\n",
+ [
+  3095,
+  3112
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * A taken conditional jump keeps the prefetched line.\n",
+ [
+  958,
+  958
+ ],
+ " * It used to discard it, which is what made self-modifying code work before\n * prefetch_note_write() existed.  A loop body is usually shorter than the\n * thirty-two bytes held, so discarding it here meant refilling on every\n * iteration of every loop: a quarter of everything Tyrian executes is a\n * taken conditional jump, and one measured 126 cycles.\n",
+ [
+  958,
+  958
+ ],
+ " * Only this site changes.  JMP, CALL, RET and LOOP still discard, so a\n * decompressor that writes bytes and jumps to them is covered twice over.\n",
+ [
+  961,
+  961
+ ],
+ "#define JCC_common(cc, d) \\\n\tCOND_CC(cc) \\\n\tif (cond) { cpu->next_ip += d; NJ_HOT_BACKEDGE(d); }\n",
+ [
+  949,
+  949
+ ],
+ "#define COND() COND_CC(b1 & 0xf)\n",
+ [
+  949,
+  949
+ ],
+ [
+  3117,
+  3120
+ ],
+ "#define JCCb(i, li, cc) \\\n",
+ [
+  3122,
+  3122
+ ],
+ "\tJCC_common(cc, d)\n",
+ [
+  3124,
+  3124
+ ],
+ "#define JCCw(i, li, cc) \\\n",
+ [
+  3126,
+  3126
+ ],
+ "\tJCC_common(cc, d)\n",
+ [
+  3128,
+  3128
+ ],
+ "#define JCCd(i, li, cc) \\\n",
+ [
+  3130,
+  3130
+ ],
+ "\tJCC_common(cc, d)\n",
+ [
+  3132,
+  3134
+ ],
+ "\tcpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d);\n",
+ [
+  3136,
+  3138
+ ],
+ "\tcpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d);\n",
+ [
+  3140,
+  3142
+ ],
+ "\tcpu->next_ip += d; cpu->prefetch_base = (u32)-1; NJ_HOT_BACKEDGE(d);\n",
+ [
+  3144,
+  3215
+ ],
+ "#define FRANK_RET_WATCH() \\\n\t{ \\\n\t\tuint32_t dssp = cpu->seg[SEG_SS].base + (sp & sp_mask); \\\n\t\tconst uint8_t *dstk = (dssp >= 32 && \\\n\t\t\tdssp + 32 <= (uint32_t)cpu->phys_mem_size) ? \\\n\t\t\tcpu->phys_mem + dssp - 32 : 0; \\\n\t\tfrank_diag_ret(cpu->next_ip, cpu->seg[SEG_CS].base, cpu->ip, \\\n\t\t\t       dssp, dstk); \\\n",
+ [
+  3256,
+  3257
+ ],
+ [
+  3216,
+  3221
+ ],
+ "\t\tFRANK_RET_WATCH() \\\n",
+ [
+  3222,
+  3226
+ ],
+ "\t\tFRANK_RET_WATCH() \\\n",
+ [
+  3227,
+  3231
+ ],
+ "static bool enter_helper(\n",
+ [
+  3233,
+  3436
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * Whether the permission bitmap has to be consulted at all.\n",
+ [
+  958,
+  958
+ ],
+ " * Real mode, and protected mode at a privilege level the flags already\n * allow, may touch any port, and two register tests say so.  check_ioperm()\n * below is a call that translates two task-segment addresses and loads from\n * them, and on the hot path it returns the same answer every time.  It\n * measured nineteen cycles against the ninety of the port read itself.\n",
+ [
+  961,
+  961
+ ],
+ "#define ioperm_is_free(cpu) \\\n\t(!((cpu)->cr0 & 1) || \\\n\t (!((cpu)->flags & VM) && (cpu)->cpl <= get_IOPL(cpu)))\n",
+ [
+  949,
+  949
+ ],
+ "static bool  check_ioperm (CPUI386 *cpu, int port, int bit)\n",
+ [
+  965,
+  965
+ ],
+ [
+  3439,
+  3461
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * What one port read costs, split between deciding whether it is allowed\n * and performing it.  The instruction mix says one guest instruction in\n * twelve is this, so an answer here is worth more than a guess anywhere\n * else.  The cycle counter is one system register read.\n",
+ [
+  1783,
+  1783
+ ],
+ "#if defined(CIRCLE_PC_STATS)\nuint64_t g_io_perm_cycles, g_io_read_cycles;\nuint32_t g_io_count;\n#define IO_CYC(v) do { asm volatile (\"mrs %0, pmccntr_el0\" : \"=r\"(v)); } while (0)\n",
+ [
+  3462,
+  3463
+ ],
+ "\tuint64_t _c0, _c1, _c2; \\\n\tIO_CYC(_c0); \\\n\tif (unlikely(!ioperm_is_free(cpu))) { TRY(check_ioperm(cpu, port, 8)); } \\\n\tIO_CYC(_c1); \\\n\tsa(a, likely(port == cpu->io_fast_port) \\\n\t      ? cpu->io_fast_fn(cpu->io_fast_arg) \\\n\t      : cpu->cb.io_read8(cpu->cb.io, port)); \\\n\tIO_CYC(_c2); \\\n\tg_io_perm_cycles += _c1 - _c0; \\\n\tg_io_read_cycles += _c2 - _c1; \\\n\tg_io_count++;\n",
+ [
+  3824,
+  3824
+ ],
+ [
+  3462,
+  3463
+ ],
+ "\tif (unlikely(!ioperm_is_free(cpu))) { TRY(check_ioperm(cpu, port, 8)); } \\\n\tsa(a, likely(port == cpu->io_fast_port) \\\n\t      ? cpu->io_fast_fn(cpu->io_fast_arg) \\\n\t      : cpu->cb.io_read8(cpu->cb.io, port));\n",
+ [
+  3826,
+  3826
+ ],
+ [
+  3821,
+  3821
+ ],
+ [
+  3467,
+  3468
+ ],
+ "\tif (unlikely(!ioperm_is_free(cpu))) { TRY(check_ioperm(cpu, port, 16)); } \\\n",
+ [
+  3470,
+  3473
+ ],
+ "\tif (unlikely(!ioperm_is_free(cpu))) { TRY(check_ioperm(cpu, port, 32)); } \\\n",
+ [
+  3475,
+  3478
+ ],
+ "\tif (unlikely(!ioperm_is_free(cpu))) { TRY(check_ioperm(cpu, port, 8)); } \\\n\tcpu->cb.io_write8(cpu->cb.io, port, lb(b)); \\\n\tif (unlikely(cpu->halt)) return true;\n",
+ [
+  3481,
+  3483
+ ],
+ "\tif (unlikely(!ioperm_is_free(cpu))) { TRY(check_ioperm(cpu, port, 16)); } \\\n\tcpu->cb.io_write16(cpu->cb.io, port, lb(b)); \\\n\tif (unlikely(cpu->halt)) return true;\n",
+ [
+  3486,
+  3488
+ ],
+ "\tif (unlikely(!ioperm_is_free(cpu))) { TRY(check_ioperm(cpu, port, 32)); } \\\n\tcpu->cb.io_write32(cpu->cb.io, port, lb(b)); \\\n\tif (unlikely(cpu->halt)) return true;\n",
+ [
+  3491,
+  3836
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n#include \"wgpu_cpu.h\"\nextern uint32_t bare_classic_cache_caps(const CPUI386 *cpu);\nextern void bare_classic_flush_line(CPUI386 *cpu, uint32_t physical);\n#define DRIVER_QUERY() \\\n    if (REGi(0) == WGPU_CPU_QUERY && !REGi(1) && bare_classic_cache_caps(cpu)) { \\\n        REGi(0) = WGPU_CPU_SIGNATURE; REGi(1) = REGi(3) = 0; \\\n        REGi(2) = bare_classic_cache_caps(cpu); \\\n    } else\n",
+ [
+  3833,
+  3833
+ ],
+ "#define DRIVER_QUERY()\n",
+ [
+  3835,
+  3837
+ ],
+ "    DRIVER_QUERY() \\\n\tif (pc_cpu_is_p6(cpu->gen)) { \\\n\t\tu32 a, b, c, d; \\\n\t\tu32 features = (1u << 4) | (1u << 8) | (1u << 15); \\\n\t\tif (cpu->fpu) features |= 1u | CPUID_SIMD_FEATURE; \\\n\t\tpc_cpu_p6_cpuid(cpu->gen, REGi(0), features, &a, &b, &c, &d); \\\n\t\tREGi(0) = a; REGi(3) = b; REGi(1) = c; REGi(2) = d; \\\n\t} else switch (REGi(0)) { \\\n",
+ [
+  3839,
+  3896
+ ],
+ "#ifdef FENIX86_BUILD\n/* The software P6 model has no local APIC or microcode updates. These\n * registers are virtual values and never touch the host's MSRs. */\n#define BARE_P6_WRITE_MSRS \\\n\tcase 0x8b: \\\n\t\tif (!pc_cpu_is_p6(cpu->gen) || REGi(0) || REGi(2)) THROW(EX_GP, 0); \\\n",
+ [
+  4046,
+  4046
+ ],
+ "#define BARE_P6_READ_MSRS \\\n\tcase 0x17: case 0x8b: \\\n\t\tif (!pc_cpu_is_p6(cpu->gen)) THROW(EX_GP, 0); \\\n\t\tREGi(0) = REGi(2) = 0; \\\n",
+ [
+  3862,
+  3862
+ ],
+ "\tcase 0x1b: \\\n\t\tif (!pc_cpu_is_p6(cpu->gen)) THROW(EX_GP, 0); \\\n\t\tREGi(0) = 0xfee00100u; \\\n",
+ [
+  3860,
+  3860
+ ],
+ [
+  4046,
+  4046
+ ],
+ [
+  4048,
+  4048
+ ],
+ "#define BARE_P6_WRITE_MSRS\n#define BARE_P6_READ_MSRS\n",
+ [
+  4019,
+  4019
+ ],
+ [
+  4014,
+  4014
+ ],
+ [
+  3897,
+  3899
+ ],
+ "\tBARE_P6_WRITE_MSRS \\\n",
+ [
+  3900,
+  3908
+ ],
+ "\tBARE_P6_READ_MSRS \\\n",
+ [
+  3909,
+  3920
+ ],
+ "\tseg_set_bounds(cpu, SEG_CS);\n",
+ [
+  3921,
+  3927
+ ],
+ "\tseg_set_bounds(cpu, SEG_SS);\n",
+ [
+  3928,
+  3948
+ ],
+ "static void pc_note(CPUI386 *cpu);\n#if defined(CPU_XFER_TRACE)\nstatic void xfer_note(CPUI386 *cpu);\n",
+ [
+  3947,
+  3947
+ ],
+ [
+  3949,
+  3949
+ ],
+ "void gate_note_call(CPUI386 *cpu, int sel, int newcs, int gt, int wc,\n\t\t    int newdpl, uword oldsp);\n",
+ [
+  3950,
+  3951
+ ],
+ [
+  3954,
+  3975
+ ],
+ [
+  3975,
+  3975
+ ],
+ [
+  3975,
+  3975
+ ],
+ [
+  3975,
+  3975
+ ],
+ [
+  3975,
+  3975
+ ],
+ [
+  3975,
+  3975
+ ],
+ [
+  3975,
+  3975
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * The diagnostic notes above live inside #if NATIVE_JIT, but call_isr()\n * uses NJ_ISR_NOTE() unconditionally. Without the JIT the macro would be\n * taken for a function and the link would fail, so give it a no-op form.\n",
+ [
+  1783,
+  1783
+ ],
+ "#ifndef NJ_ISR_NOTE\n#define NJ_ISR_NOTE(why, w1v, w2v) do { } while (0)\n",
+ [
+  1771,
+  1771
+ ],
+ [
+  1780,
+  1780
+ ],
+ "#if defined(CIRCLE_PC_STATS)\nuint32_t g_opcode_hist[256];\n",
+ [
+  1781,
+  1781
+ ],
+ " * What each opcode costs, closed out at the top of the next instruction.\n",
+ [
+  958,
+  958
+ ],
+ " * Under its own switch rather than the general statistics, because it is one\n * counter read on the hot path - about four per cent - and that is enough to\n * make its numbers incomparable with measurements taken without it.  Build\n * with -DCIRCLE_PC_OPCOST=1 when asking which opcode to look at next; it is\n * what showed that a conditional jump cost 126 cycles.\n",
+ [
+  961,
+  961
+ ],
+ "uint64_t g_opcode_cycles[256];\n#if defined(CIRCLE_PC_OPCOST)\nstatic uint64_t g_op_t0;\nstatic int g_op_prev = -1;\n",
+ [
+  978,
+  979
+ ],
+ [
+  950,
+  950
+ ],
+ " * Where the guest is, sampled rather than counted.\n",
+ [
+  952,
+  952
+ ],
+ " * The opcode mix says what is being run but not by whom, and the two\n * questions have different answers: a machine that is busy for three minutes\n * with no disk activity is running some particular loop, and the mix alone\n * cannot tell a decompressor from a wait.  So every sixty-fourth instruction\n * the linear address is dropped into a small table, sixteen bytes to a slot,\n * which is fine enough to name a loop and coarse enough to survive in a\n * few hundred bytes.\n",
+ [
+  952,
+  952
+ ],
+ " * The table is direct-mapped and an address that finds someone else there\n * takes a count off them rather than evicting at once, so a genuinely hot\n * address survives a stream of cold ones colliding with it.  It is an\n * approximation and the counts are not exact; what it is asked for is which\n * handful of addresses matter, and for that it is enough.\n",
+ [
+  961,
+  961
+ ],
+ "#define HOT_SLOTS 512\nstatic uint32_t g_hot_tag[HOT_SLOTS];\nstatic uint32_t g_hot_count[HOT_SLOTS];\nstatic uint32_t g_hot_samples;\n",
+ [
+  949,
+  950
+ ],
+ " * The code itself, taken from the prefetch as the guest runs through it.\n",
+ [
+  952,
+  952
+ ],
+ " * Naming the address is only half an answer - what matters is what the\n * routine does, and that means its bytes.  Reading guest memory from outside\n * would mean walking the page tables by hand; the interpreter has already\n * done that work, so the line it is executing from is simply copied out as\n * it passes.  The window is set to the hottest address by the last report,\n * so the second window after a run collects the code the first one found.\n",
+ [
+  961,
+  961
+ ],
+ "static uint32_t g_hot_code_base;\nstatic uint8_t g_hot_code[256];\nstatic uint8_t g_hot_code_have;\n",
+ [
+  949,
+  949
+ ],
+ "static inline void hot_note(CPUI386 *cpu, uint32_t linear)\n",
+ [
+  965,
+  965
+ ],
+ "\tconst uint32_t key = linear >> 4;\n\tconst uint32_t i = (key ^ (key >> 9) ^ (key >> 18)) & (HOT_SLOTS - 1);\n\tg_hot_samples++;\n\tif (g_hot_code_have != 0xff) {\n\t\tconst uint32_t line = linear & ~31u;\n\t\tconst uint32_t at = line - g_hot_code_base;\n\t\tif (at < 256 && !(g_hot_code_have & (1u << (at >> 5))) &&\n\t\t    PREFETCH_HIT(linear)) {\n\t\t\tmemcpy(g_hot_code + at, cpu->prefetch, 32);\n\t\t\tg_hot_code_have |= (uint8_t)(1u << (at >> 5));\n",
+ [
+  972,
+  973
+ ],
+ "\tif (g_hot_tag[i] == key) { g_hot_count[i]++; return; }\n\tif (g_hot_count[i]) { g_hot_count[i]--; return; }\n\tg_hot_tag[i] = key;\n\tg_hot_count[i] = 1;\n",
+ [
+  975,
+  975
+ ],
+ [
+  979,
+  979
+ ],
+ "/* Return which 32-byte blocks have actually been collected.  A hot loop may\n * occupy only one line and never execute all eight lines in its window. */\nint i386_hot_code(uint32_t *base, const uint8_t **bytes)\n",
+ [
+  981,
+  981
+ ],
+ "\t*base = g_hot_code_base;\n\t*bytes = g_hot_code;\n\treturn g_hot_code_have;\n",
+ [
+  985,
+  986
+ ],
+ "int i386_hot_report(char *out, int len)\n",
+ [
+  988,
+  988
+ ],
+ "\tint n = 0;\n\tuint32_t total = g_hot_samples;\n\tfor (int k = 0; k < 6 && n < len; k++) {\n\t\tint best = -1;\n\t\tuint32_t bv = 0;\n\t\tfor (int i = 0; i < HOT_SLOTS; i++)\n\t\t\tif (g_hot_count[i] > bv) { bv = g_hot_count[i]; best = i; }\n\t\tif (best < 0 || !bv || !total) break;\n\t\tif (!k && g_hot_code_have != 0xff) {\n\t\t\t/* Aim the next window's collection at whatever came\n\t\t\t * top of this one. */\n\t\t\tconst uint32_t hot = g_hot_tag[best] << 4;\n\t\t\tif ((hot & ~255u) != g_hot_code_base) {\n\t\t\t\tg_hot_code_base = hot & ~255u;\n\t\t\t\tg_hot_code_have = 0;\n",
+ [
+  1216,
+  1217
+ ],
+ "\t\tn += snprintf(out + n, (size_t)(len - n), \"%08lx:%lu%% \",\n\t\t\t      (unsigned long)g_hot_tag[best] << 4,\n\t\t\t      (unsigned long)(bv * 100 / total));\n\t\tg_hot_count[best] = 0;\n",
+ [
+  1219,
+  1219
+ ],
+ "\tmemset(g_hot_tag, 0, sizeof g_hot_tag);\n\tmemset(g_hot_count, 0, sizeof g_hot_count);\n\tg_hot_samples = 0;\n\treturn n;\n",
+ [
+  1235,
+  1235
+ ],
+ [
+  978,
+  979
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\n",
+ [
+  950,
+  950
+ ],
+ " * Should the interpreter hand the guest back to VT-x before this instruction?\n",
+ [
+  952,
+  952
+ ],
+ " * The burst exists to run the instructions that touch emulated memory; the\n * real CPU runs everything else ~50x faster.  So: stop once the code has gone\n * quiet_max instructions without an emulated access, and stop before anything\n * the interpreter must not do on the guest's behalf - x87/MMX/SSE (the\n * guest's real FPU state lives in the hardware registers, not in our FPU\n * struct), CPUID/RDTSC/MSRs (VT-x answers those consistently) and HLT.\n",
+ [
+  961,
+  961
+ ],
+ "static bool wyse_peek(CPUI386 *cpu, uword ip, u8 *b)\n",
+ [
+  965,
+  965
+ ],
+ "#if defined(FENIX86_BUILD)\n\t/* Most bytes inspected in a device burst are in an already\n\t * translated code page. Misses still use the ordinary walk. */\n\tif ((cpu->cr0 & CR0_PG) && segment_contains(cpu, SEG_CS, ip, 1)) {\n\t\tconst uword linear = cpu->seg[SEG_CS].base + ip;\n\t\tconst struct tlb_entry *entry = lookup_page(cpu, linear, 1, 1, cpu->cpl);\n\t\tif (entry) {\n\t\t\tconst uword physical = entry->xaddr ^ linear;\n\t\t\tif (physical >= (uword)cpu->phys_mem_size)\n",
+ [
+  707,
+  707
+ ],
+ "\t\t\t*b = cpu->phys_mem[physical];\n",
+ [
+  971,
+  973
+ ],
+ [
+  978,
+  978
+ ],
+ [
+  936,
+  936
+ ],
+ "\tconst int save_excno = cpu->excno;\n\tconst uword save_excerr = cpu->excerr;\n\tbool ok = translate8r(cpu, &res, SEG_CS, ip);\n\tcpu->excno = save_excno;\n\tcpu->excerr = save_excerr;\n\tif (!ok || res.addr1 >= (uword)cpu->phys_mem_size)\n",
+ [
+  632,
+  632
+ ],
+ "\t*b = cpu->phys_mem[res.addr1];\n",
+ [
+  640,
+  642
+ ],
+ "static bool native_instruction_required(CPUI386 *cpu)\n",
+ [
+  644,
+  644
+ ],
+ "\tuword ip = cpu->ip;\n\tuword mask = cpu->code16 ? 0xffff : 0xffffffff;\n\tu8 b;\n\tfor (int i = 0; i < 15; i++) {\n\t\tif (!wyse_peek(cpu, ip, &b))\n",
+ [
+  971,
+  971
+ ],
+ "\t\tip = (ip + 1) & mask;\n\t\tswitch (b) {\n\t\tcase 0x26: case 0x2e: case 0x36: case 0x3e: case 0x64: case 0x65:\n\t\tcase 0x66: case 0x67: case 0xf0: case 0xf2: case 0xf3:\n\t\t\tcontinue;\n",
+ [
+  972,
+  972
+ ],
+ [
+  4046,
+  4047
+ ],
+ "#if defined(FENIX86_BUILD)\n\t/* After the trapped access, keep only the integer operations used by\n\t * short video loops. Return before I/O, system or FP instructions. */\n\tif (cpu->burst_quiet_max && cpu->burst) {\n\t\tif (b == 0x0f) {\n\t\t\tif (!wyse_peek(cpu, ip, &b)) return true;\n\t\t\treturn !((b >= 0x80 && b <= 0x8f) || b == 0xb6 || b == 0xb7 ||\n\t\t\t         b == 0xbe || b == 0xbf);\n",
+ [
+  4033,
+  4033
+ ],
+ "\t\treturn !((b <= 0x3d && (b & 7) <= 5) || (b >= 0x40 && b <= 0x4f) ||\n\t\t         (b >= 0x70 && b <= 0x85) || (b >= 0x88 && b <= 0x8b) ||\n\t\t         b == 0x8d || b == 0x90 || (b >= 0xa0 && b <= 0xbf) ||\n\t\t         b == 0xc6 || b == 0xc7 || b == 0xe9 || b == 0xeb);\n",
+ [
+  4047,
+  4047
+ ],
+ [
+  4019,
+  4019
+ ],
+ "\tif (b >= 0xd8 && b <= 0xdf) return true;    /* x87 */\n\tif (b == 0x9b || b == 0xf4) return true;    /* FWAIT, HLT */\n\tif (b != 0x0f) return false;\n\tif (!wyse_peek(cpu, ip, &b))\n",
+ [
+  3696,
+  3696
+ ],
+ "\tif (b == 0x01 || b == 0x22) return true;\n\tif (b <= 0x09 && b != 0x05 && b != 0x07) return false;  /* system: lgdt, mov cr0 via lmsw, clts, invd */\n\tif (b >= 0x20 && b <= 0x23) return false;   /* mov to/from cr, dr */\n\t/* End hardware-assisted bursts before 0f ae (sfence, lfence,\n\t * mfence, clflush, fxsave, ldmxcsr...), rsm, popcnt, ud1, and the\n\t * undefined a6/a7. Classic only interprets a subset. A guest storing to an MMIO BAR and then fencing (a GPU\n\t * submit) got #UD from the burst before this. */\n\tif (b == 0xa6 || b == 0xa7 || b == 0xaa || b == 0xae || b == 0xb8 || b == 0xb9) return true;\n\tif (b >= 0x80 && b <= 0xbf && b != 0xa2) return false;  /* jcc, setcc, push/pop fs/gs, bt*, shld, movzx... */\n\tif (b == 0xc0 || b == 0xc1 || (b >= 0xc8 && b <= 0xcf)) return false;  /* xadd, bswap */\n\treturn true;    /* cpuid, rdtsc, msr, mmx/sse, ud2 and the rest */\n",
+ [
+  3715,
+  3716
+ ],
+ "static bool wyse_burst_stop(CPUI386 *cpu)\n",
+ [
+  3671,
+  3671
+ ],
+ "\tif (cpu->burst_mmio != cpu->burst_mmio_seen) {\n\t\tcpu->burst_mmio_seen = cpu->burst_mmio;\n\t\tcpu->burst_quiet = 0;\n\t} else if (++cpu->burst_quiet >= cpu->burst_quiet_max) {\n",
+ [
+  3679,
+  3681
+ ],
+ "\treturn native_instruction_required(cpu);\n",
+ [
+  3668,
+  3669
+ ],
+ "#if defined(FENIX86_BUILD)\nunsigned cpui386_step_device(CPUI386 *cpu, bool burst, unsigned repeat_limit)\n",
+ [
+  3671,
+  3671
+ ],
+ "\tif ((cpu->flags & (TF | RF)) || native_instruction_required(cpu))\n",
+ [
+  779,
+  779
+ ],
+ "\tif (!burst) {\n\t\tcpu->device_repeat_limit = repeat_limit;\n\t\tcpui386_step(cpu, 1);\n\t\tcpu->device_repeat_limit = 0;\n\t\treturn 1;\n",
+ [
+  780,
+  780
+ ],
+ "\tcpu->burst = 0;\n\tcpu->burst_quiet = 0;\n\tcpu->device_repeat_limit = repeat_limit;\n\tcpu->burst_quiet_max = 12;\n\tcpu->burst_mmio_seen = cpu->burst_mmio;\n\tcpui386_step(cpu, 64);\n\tcpu->device_repeat_limit = 0;\n\tunsigned count = cpu->burst;\n\tcpu->burst = 0;\n\tcpu->burst_quiet_max = 0;\n\treturn count;\n",
+ [
+  772,
+  772
+ ],
+ [
+  675,
+  675
+ ],
+ [
+  675,
+  675
+ ],
+ [
+  679,
+  679
+ ],
+ "#ifdef FENIX86_BUILD\nstatic void bare_set_dec_flags(CPUI386 *cpu, uint32_t result, bool keep_carry)\n",
+ [
+  681,
+  681
+ ],
+ "    uint32_t mask = PF | AF | ZF | SF | OF | (keep_carry ? 0 : CF);\n    uint32_t flags = cpu_getflags(cpu) & ~mask;\n    flags |= (!__builtin_parity(result & 255u) ? PF : 0) |\n        ((result & 15u) == 15u ? AF : 0) | (!result ? ZF : 0) |\n        ((result >> 31) ? SF : 0) | (result == INT32_MAX ? OF : 0);\n    cpu->flags = flags;\n",
+ [
+  678,
+  679
+ ],
+ "static const uint8_t *bare_loop_code(CPUI386 *cpu, unsigned length)\n",
+ [
+  681,
+  681
+ ],
+ "    uword linear = cpu->seg[SEG_CS].base + cpu->ip;\n    unsigned offset = (unsigned)(linear - cpu->prefetch_base);\n    if (cpu->code16 || cpu->cpl || cpu->a20_mask != UINT32_MAX ||\n        (cpu->flags & (TF | RF | VM)) || (cpu->dr[7] & 0xff) ||\n        cpu->prefetch_base == UINT32_MAX || offset > 32u - length ||\n        !segment_contains(cpu, SEG_CS, cpu->ip, length))\n        return NULL;\n    return cpu->prefetch + offset;\n",
+ [
+  678,
+  679
+ ],
+ "/* test edx,edx; jz done; dec edx; mov byte [eax+edx],0; jmp loop.\n * Collapse only writes to ordinary RAM, within a page and the CPU slice. */\nstatic unsigned bare_zero_ram_loop(CPUI386 *cpu, unsigned budget)\n",
+ [
+  681,
+  681
+ ],
+ "    static const uint8_t loop[] = {0x85,0xd2,0x74,0x07,0x4a,0xc6,0x04,0x10,0x00,0xeb,0xf5};\n    const uint8_t *code = bare_loop_code(cpu, sizeof(loop));\n    uint32_t remaining = REGi(2);\n    if (budget < 10 || remaining < 2 || !code || memcmp(code, loop, sizeof(loop)))\n        return 0;\n    uword last = REGi(0) + remaining - 1;\n    uword linear = cpu->seg[SEG_DS].base + last;\n    unsigned count = budget / 5;\n    unsigned limit = (linear & 4095u) + 1;\n    if (count > limit)\n        count = limit;\n    if (count > remaining)\n        count = remaining;\n    if (count < 2 || count - 1 > last || !segment_contains(cpu, SEG_DS, last - count + 1, count))\n        return 0;\n",
+ [
+  684,
+  684
+ ],
+ "    uword physical = linear;\n    if (cpu->cr0 & CR0_PG) {\n        struct tlb_entry *entry = lookup_page(cpu, linear, 2, 1, cpu->cpl);\n        if (!entry || !(*entry->ppte & (1u << 6)))\n            return 0;\n        physical ^= entry->xaddr;\n    }\n    uword first = physical - count + 1;\n    if (physical >= (uword)cpu->phys_mem_size || in_iomem(first) || in_rom(first) || overlaps_vga_rom(cpu, first, count) ||\n        (first & ~4095u) == (cpu->prefetch_pbase & ~4095u))\n        return 0;\n",
+ [
+  684,
+  684
+ ],
+ "    memset(cpu->phys_mem + first, 0, count);\n    REGi(2) = remaining - count;\n    /* TEST clears CF before each DEC. The next TEST is outside this batch. */\n    bare_set_dec_flags(cpu, REGi(2), false);\n    cpu->next_ip = cpu->ip;\n    cpu->ip += 9;\n    cpu->prefetch_base = UINT32_MAX;\n    static bool announced;\n    if (!announced) {\n        announced = true;\n        extern void bare_serial(const char *);\n        bare_serial(\"Fenix86: interpreter RAM zero loop batched\\n\");\n    }\n    return count * 5;\n",
+ [
+  688,
+  689
+ ],
+ "/* Check the live fetch line as well as backing RAM, including later\n * fetch lines. A single guest page supplies the whole block. */\nstatic bool bare_code_matches(CPUI386 *cpu, const uint8_t *pattern, unsigned length)\n",
+ [
+  691,
+  691
+ ],
+ "    const uint8_t *code = bare_loop_code(cpu, 3);\n    if (!code || code[1] != pattern[1] || code[2] != pattern[2] ||\n        !segment_contains(cpu, SEG_CS, cpu->ip, length))\n        return false;\n    const unsigned offset = (cpu->seg[SEG_CS].base + cpu->ip) & 31u;\n    const uword physical = cpu->prefetch_pbase + offset;\n    unsigned cached = 32u - offset;\n    if (cached > length)\n        cached = length;\n    return (physical & 4095u) <= 4096u - length && !in_iomem(physical) &&\n        physical < (uword)cpu->phys_mem_size && length <= (uword)cpu->phys_mem_size - physical &&\n        !memcmp(code, pattern, cached) && !memcmp(cpu->phys_mem + physical, pattern, length);\n",
+ [
+  688,
+  689
+ ],
+ "/* Resolve the two RAM indices before committing the guest registers. */\nstatic unsigned bare_index_lookup_block(CPUI386 *cpu)\n",
+ [
+  691,
+  691
+ ],
+ "    static const uint8_t block[] = {\n        0xc1, 0xee, 0x15, 0x81, 0xe6, 0xff, 0x03, 0x00, 0x00,\n        0x81, 0xe1, 0xff, 0x0f, 0x00, 0x00, 0xc1, 0xef, 0x0c,\n        0x8b, 0x04, 0xb0, 0x81, 0xe7, 0xff, 0x01, 0x00, 0x00,\n        0x8b, 0x04, 0xf8, 0x03, 0xc1\n    };\n    if (!bare_code_matches(cpu, block, sizeof(block)))\n        return 0;\n",
+ [
+  694,
+  694
+ ],
+ "    const uword first = (REGi(6) >> 21) & 0x3ffu;\n    const uword second = (REGi(7) >> 12) & 0x1ffu;\n    const uword offset = REGi(1) & 0xfffu;\n    uword pointer, value;\n    if (!read_cached_ram(cpu, SEG_DS, REGi(0) + 4 * first, 4, &pointer) ||\n        !read_cached_ram(cpu, SEG_DS, pointer + 8 * second, 4, &value))\n        return 0;\n",
+ [
+  694,
+  694
+ ],
+ "    REGi(6) = first;\n    REGi(7) = second;\n    REGi(1) = offset;\n    REGi(0) = value + offset;\n    cpu->cc.src1 = value;\n    cpu->cc.src2 = offset;\n    cpu->cc.dst = REGi(0);\n    cpu->cc.op = CC_ADD;\n    cpu->cc.mask = CF | PF | AF | ZF | SF | OF;\n    if (bare_x86_profile_enabled) {\n        const unsigned half = (uint32_t)(cpu->seg[SEG_CS].base + cpu->ip) >> 31;\n        static bool announced[2];\n        if (!announced[half]) {\n            announced[half] = true;\n            extern void bare_serial(const char *);\n            bare_serial(half ? \"Fenix86: two-level RAM lookup block batched in kernel range\\n\" :\n                              \"Fenix86: two-level RAM lookup block batched in loader range\\n\");\n        }\n    }\n    cpu->next_ip = cpu->ip + sizeof(block);\n    cpu->ip += sizeof(block) - 2;\n    return 8;\n",
+ [
+  688,
+  689
+ ],
+ "/* Batch the 16-bit carry checksum only for disjoint ordinary RAM. */\nstatic unsigned bare_checksum_loop(CPUI386 *cpu, unsigned budget)\n",
+ [
+  691,
+  691
+ ],
+ "    static const uint8_t loop[] = {\n        0x0f, 0xb7, 0x10, 0x01, 0x55, 0x08, 0x40, 0x8b, 0x55, 0x08,\n        0x8b, 0x75, 0x08, 0x81, 0xe2, 0xff, 0xff, 0x00, 0x00, 0x40,\n        0xc1, 0xee, 0x10, 0x03, 0xd6, 0x49, 0x89, 0x55, 0x08, 0x75, 0xe1\n    };\n    if (budget < 24 || !bare_code_matches(cpu, loop, sizeof(loop)))\n        return 0;\n",
+ [
+  694,
+  694
+ ],
+ "    const uword input_offset = REGi(0);\n    const uword sum_offset = REGi(5) + 8;\n    uword input = cpu->seg[SEG_DS].base + input_offset;\n    uword sum_addr = cpu->seg[SEG_SS].base + sum_offset;\n    unsigned count = budget / 12;\n    if (count > REGi(1))\n        count = REGi(1);\n    unsigned page_words = (4096u - (input & 4095u)) / 2;\n    if (count > page_words)\n        count = page_words;\n    const unsigned bytes = count * 2;\n    if (count < 2 || (sum_addr & 4095u) > 4092u ||\n        !segment_contains(cpu, SEG_DS, input_offset, bytes) ||\n        !segment_contains(cpu, SEG_SS, sum_offset, 4))\n        return 0;\n    if (cpu->cr0 & CR0_PG) {\n        /* The interpreter represents classic 4 KiB paging only. */\n        struct tlb_entry *src = lookup_page(cpu, input, 1, bytes, cpu->cpl);\n        struct tlb_entry *dst = lookup_page(cpu, sum_addr, 2, 4, cpu->cpl);\n        if (!src || !dst || !(*dst->ppte & (1u << 6)))\n            return 0;\n        input ^= src->xaddr;\n        sum_addr ^= dst->xaddr;\n        const uword sum_page = sum_addr & ~4095u;\n        const uword src_table = (uword)(src->ppte - cpu->phys_mem) & ~4095u;\n        const uword dst_table = (uword)(dst->ppte - cpu->phys_mem) & ~4095u;\n        if (sum_page == (cpu->cr3 & ~4095u) || sum_page == src_table || sum_page == dst_table)\n            return 0;\n    }\n    if (input >= (uword)cpu->phys_mem_size || bytes > (uword)cpu->phys_mem_size - input ||\n        sum_addr >= (uword)cpu->phys_mem_size || 4 > (uword)cpu->phys_mem_size - sum_addr ||\n        in_iomem(input) || in_iomem(sum_addr) || in_rom(sum_addr) || overlaps_vga_rom(cpu, sum_addr, 4) ||\n        (sum_addr < input + bytes && input < sum_addr + 4) ||\n        (sum_addr & ~4095u) == (cpu->prefetch_pbase & ~4095u))\n        return 0;\n",
+ [
+  694,
+  694
+ ],
+ "    uint32_t sum = pload32(cpu, sum_addr);\n    uint32_t high = 0;\n    for (unsigned i = 0; i < bytes; i += 2) {\n        sum += pload16(cpu, input + i);\n        high = sum >> 16;\n        sum = (sum & 0xffffu) + high;\n    }\n    prefetch_note_write(cpu, sum_addr);\n    pstore32(cpu, sum_addr, sum);\n    REGi(0) += bytes;\n    REGi(1) -= count;\n    REGi(2) = sum;\n    REGi(6) = high;\n    /* The final fold adds two 16-bit halves, so its carry is always clear. */\n    bare_set_dec_flags(cpu, REGi(1), false);\n    const uword linear = cpu->seg[SEG_CS].base + cpu->ip;\n    if (bare_x86_profile_enabled)\n        bare_x86_profile_batch(linear, count, true);\n    const unsigned fetch_offset = linear & 31u;\n    const bool crosses_line = fetch_offset + sizeof(loop) > 32u;\n    cpu->next_ip = REGi(1) ? cpu->ip : cpu->ip + sizeof(loop);\n    cpu->ip += sizeof(loop) - 2;\n    static bool announced[2];\n    if (!announced[crosses_line]) {\n        announced[crosses_line] = true;\n        extern void bare_serial(const char *);\n        bare_serial(crosses_line ? \"Fenix86: interpreter RAM checksum loop batched across fetch lines\\n\" :\n                                  \"Fenix86: interpreter RAM checksum loop batched\\n\");\n    }\n    return count * 12;\n",
+ [
+  688,
+  689
+ ],
+ [
+  547,
+  547
+ ],
+ "    uint8_t *bytes;\n    const uint8_t *pte;\n} BarePagedSpan;\n",
+ [
+  555,
+  555
+ ],
+ "static bool bare_paged_span(CPUI386 *cpu, int seg, uword offset, unsigned size,\n                            int access, BarePagedSpan *span)\n",
+ [
+  557,
+  557
+ ],
+ "    const uword linear = cpu->seg[seg].base + offset;\n    if (size > 4096 || (linear & 4095u) > 4096u - size || !segment_contains(cpu, seg, offset, size))\n        return false;\n    const struct tlb_entry *entry = lookup_page(cpu, linear, access, size, cpu->cpl);\n    if (!entry || (access == 2 && !(*entry->ppte & (1u << 6))))\n        return false;\n    const uword physical = linear ^ entry->xaddr;\n    if (physical >= (uword)cpu->phys_mem_size || size > (uword)cpu->phys_mem_size - physical ||\n        in_iomem(physical) || (access == 2 && (in_rom(physical) || overlaps_vga_rom(cpu, physical, size))))\n        return false;\n    *span = (BarePagedSpan){cpu->phys_mem + physical, entry->ppte};\n    return true;\n",
+ [
+  563,
+  564
+ ],
+ "static bool bare_spans_overlap(const uint8_t *a, unsigned a_size,\n                               const uint8_t *b, unsigned b_size)\n",
+ [
+  557,
+  557
+ ],
+ "    return a < b + b_size && b < a + a_size;\n",
+ [
+  563,
+  564
+ ],
+ "static uint32_t bare_load_word32(const uint8_t *bytes)\n",
+ [
+  557,
+  557
+ ],
+ "    uint32_t value;\n    __builtin_memcpy(&value, bytes, sizeof(value));\n    return value;\n",
+ [
+  563,
+  564
+ ],
+ "/* Fold the ASCII result of the observed uppercase routine. All other\n * characters retain the guest's own Unicode table lookup. */\nstatic unsigned bare_ascii_uppercase(CPUI386 *cpu, unsigned budget)\n",
+ [
+  557,
+  557
+ ],
+ "    static const uint8_t routine[] = {\n        0x66, 0x8b, 0x54, 0x24, 0x04, 0x56, 0x66, 0x83, 0xfa, 0x61,\n        0x57, 0x73, 0x08, 0x0f, 0xb7, 0xc2, 0x5f, 0x5e, 0xc2, 0x04,\n        0x00, 0x66, 0x83, 0xfa, 0x7a, 0x0f, 0xb7, 0xc2, 0x77, 0x05,\n        0x83, 0xe8, 0x20, 0xeb, 0xed\n    };\n    if (budget < 13 || cpu->sp_mask != UINT32_MAX || !(cpu->cr0 & CR0_PG) ||\n        !bare_code_matches(cpu, routine, sizeof(routine)))\n        return 0;\n",
+ [
+  555,
+  555
+ ],
+ "    const uword sp = REGi(4);\n    BarePagedSpan stack;\n    if (!bare_paged_span(cpu, SEG_SS, sp - 8, 16, 2, &stack))\n        return 0;\n    const uint16_t character = (uint16_t)bare_load_word32(stack.bytes + 12);\n    const uword return_ip = bare_load_word32(stack.bytes + 8);\n    const uword stack_page = (uword)(stack.bytes - cpu->phys_mem) & ~4095u;\n    if (character > 'z' || !segment_contains(cpu, SEG_CS, return_ip, 1) ||\n        stack_page == (cpu->prefetch_pbase & ~4095u) ||\n        stack_page == (cpu->cr3 & ~4095u) ||\n        stack_page == ((uword)(stack.pte - cpu->phys_mem) & ~4095u))\n        return 0;\n",
+ [
+  555,
+  555
+ ],
+ "    /* The pushes still leave these two words in guest RAM after the pops. */\n    uint32_t edi = REGi(7), esi = REGi(6);\n    __builtin_memcpy(stack.bytes, &edi, 4);\n    __builtin_memcpy(stack.bytes + 4, &esi, 4);\n    const bool lowercase = character >= 'a';\n    REGi(0) = lowercase ? character - 0x20u : character;\n    REGi(2) = (REGi(2) & ~UINT32_C(0xffff)) | character;\n    REGi(4) = sp + 8;\n    cpu->cc.src1 = character;\n    cpu->cc.src2 = lowercase ? 0x20u : 'a';\n    cpu->cc.dst = lowercase ? REGi(0) : sext16(character - 'a');\n    cpu->cc.op = CC_SUB;\n    cpu->cc.mask = CF | PF | AF | ZF | SF | OF;\n    cpu->next_ip = return_ip;\n    cpu->ip += 0x12; /* The RET shared by both paths. */\n    static bool announced;\n    if (!announced) {\n        announced = true;\n        extern void bare_serial(const char *);\n        bare_serial(\"Fenix86: ASCII uppercase block batched\\n\");\n    }\n    return lowercase ? 13 : 9;\n",
+ [
+  563,
+  564
+ ],
+ "/* Convert packed colour nibbles to one plane, preserving the extra byte\n * zeroed each time the output mask rolls over. */\nstatic unsigned bare_planar_pack_loop(CPUI386 *cpu, unsigned budget)\n",
+ [
+  557,
+  557
+ ],
+ "    static const uint8_t loop[] = {\n        0x8b, 0x55, 0x14, 0x80, 0xe2, 0x01, 0xff, 0x45, 0x14, 0x84,\n        0xd2, 0x8b, 0x55, 0x0c, 0x74, 0x0e, 0x84, 0x02, 0x8b, 0x55,\n        0x08, 0x74, 0x02, 0x08, 0x0a, 0xff, 0x45, 0x0c, 0xeb, 0x0e,\n        0x8a, 0x12, 0xc0, 0xea, 0x04, 0x84, 0xd0, 0x8b, 0x55, 0x08,\n        0x74, 0x02, 0x08, 0x0a, 0xd0, 0xe9, 0x75, 0x09, 0x42, 0xb1,\n        0x80, 0x89, 0x55, 0x08, 0x80, 0x22, 0x00, 0xff, 0x4d, 0xec,\n        0x75, 0xc2\n    };\n    enum { REMAINING = 0, DESTINATION = 28, SOURCE = 32, PHASE = 40, FRAME_BYTES = 44 };\n    unsigned mask = REGi(1) & 255u;\n    if (budget < 40 || !(cpu->cr0 & CR0_PG) || !mask || (mask & (mask - 1)) ||\n        !bare_code_matches(cpu, loop, sizeof(loop)))\n        return 0;\n",
+ [
+  555,
+  555
+ ],
+ "    BarePagedSpan frame, src, dst;\n    if (!bare_paged_span(cpu, SEG_SS, REGi(5) - 20, FRAME_BYTES, 2, &frame))\n        return 0;\n    uint32_t remaining = bare_load_word32(frame.bytes + REMAINING);\n    uint32_t input = bare_load_word32(frame.bytes + SOURCE);\n    uint32_t output = bare_load_word32(frame.bytes + DESTINATION);\n    uint32_t phase = bare_load_word32(frame.bytes + PHASE);\n    unsigned count = budget / 20;\n    if (count > remaining)\n        count = remaining;\n    const unsigned src_bytes = (count + (phase & 1u) + 1) / 2;\n    const unsigned dst_bytes = 1 + (count + (unsigned)(__builtin_clz(mask) - 24)) / 8;\n    if (count < 2 || !bare_paged_span(cpu, SEG_DS, input, src_bytes, 1, &src) ||\n        !bare_paged_span(cpu, SEG_DS, output, dst_bytes, 2, &dst) ||\n        bare_spans_overlap(frame.bytes, FRAME_BYTES, src.bytes, src_bytes) ||\n        bare_spans_overlap(frame.bytes, FRAME_BYTES, dst.bytes, dst_bytes) ||\n        bare_spans_overlap(src.bytes, src_bytes, dst.bytes, dst_bytes))\n        return 0;\n",
+ [
+  555,
+  555
+ ],
+ "    const uword frame_page = (uword)(frame.bytes - cpu->phys_mem) & ~4095u;\n    const uword dest_page = (uword)(dst.bytes - cpu->phys_mem) & ~4095u;\n    const uword tables[] = {\n        cpu->prefetch_pbase & ~4095u, cpu->cr3 & ~4095u,\n        (uword)(frame.pte - cpu->phys_mem) & ~4095u,\n        (uword)(src.pte - cpu->phys_mem) & ~4095u,\n        (uword)(dst.pte - cpu->phys_mem) & ~4095u\n    };\n    for (unsigned i = 0; i < sizeof(tables) / sizeof(*tables); ++i)\n        if (frame_page == tables[i] || dest_page == tables[i])\n            return 0;\n",
+ [
+  555,
+  555
+ ],
+ "    unsigned work = 0, read = 0, write = 0;\n    const unsigned plane = REGi(0) & 255u;\n    for (unsigned i = 0; i < count; ++i) {\n        unsigned color = src.bytes[read];\n        if (phase++ & 1u)\n            ++read;\n        else\n            color >>= 4;\n        const bool set = (plane & color) != 0;\n        if (set)\n            dst.bytes[write] |= (uint8_t)mask;\n        mask >>= 1;\n        const bool next_byte = mask == 0;\n        if (next_byte) {\n            mask = 0x80;\n            dst.bytes[++write] = 0;\n        }\n        work += 15 + set + 4 * next_byte;\n    }\n    input += read;\n    output += write;\n    remaining -= count;\n    __builtin_memcpy(frame.bytes + REMAINING, &remaining, 4);\n    __builtin_memcpy(frame.bytes + DESTINATION, &output, 4);\n    __builtin_memcpy(frame.bytes + SOURCE, &input, 4);\n    __builtin_memcpy(frame.bytes + PHASE, &phase, 4);\n    REGi(1) = (REGi(1) & ~255u) | mask;\n    REGi(2) = output;\n    bare_set_dec_flags(cpu, remaining, false);\n    if (bare_x86_profile_enabled)\n        bare_x86_profile_batch(cpu->seg[SEG_CS].base + cpu->ip, count, false);\n    cpu->next_ip = remaining ? cpu->ip : cpu->ip + sizeof(loop);\n    cpu->ip += sizeof(loop) - 2;\n    static bool announced;\n    if (!announced) {\n        announced = true;\n        extern void bare_serial(const char *);\n        bare_serial(\"Fenix86: packed planar bitmap loop batched\\n\");\n    }\n    return work;\n",
+ [
+  563,
+  564
+ ],
+ "/* Copy loop with six instructions per byte. Only cached translations are\n * used, so an unhandled access still takes the interpreter's normal fault\n * and device path. */\nstatic unsigned bare_vga_copy_loop(CPUI386 *cpu, unsigned budget)\n",
+ [
+  557,
+  557
+ ],
+ "    static const uint8_t loop[] = {\n        0x8a, 0x4c, 0x1d, 0x84, 0x88, 0x0f, 0x47, 0x43, 0x48, 0x75, 0xf5\n    };\n    const uword ip = cpu->ip;\n    const uint8_t *code = bare_loop_code(cpu, sizeof(loop));\n    if (!(cpu->cr0 & CR0_PG) || budget < 12 || !code || memcmp(code, loop, sizeof(loop)))\n        return 0;\n    const uword source = REGi(5) + REGi(3) - 124;\n    const uword destination = REGi(7);\n    const uword source_linear = cpu->seg[SEG_SS].base + source;\n    const uword dest_linear = cpu->seg[SEG_DS].base + destination;\n    const uint32_t counter = REGi(0);\n    unsigned count = budget / 6;\n    unsigned source_page = 4096u - (source_linear & 4095u);\n    unsigned dest_page = 4096u - (dest_linear & 4095u);\n    if (count > source_page)\n        count = source_page;\n    if (count > dest_page)\n        count = dest_page;\n    if (count > counter)\n        count = counter;\n    if (count < 2 || !segment_contains(cpu, SEG_SS, source, count) ||\n        !segment_contains(cpu, SEG_DS, destination, count))\n        return 0;\n    struct tlb_entry *src = lookup_page(cpu, source_linear, 1, count, cpu->cpl);\n    struct tlb_entry *dst = lookup_page(cpu, dest_linear, 2, count, cpu->cpl);\n    if (!src || !dst || !(*dst->ppte & (1u << 6)))\n        return 0;\n    const uword phys_source = source_linear ^ src->xaddr;\n    const uword phys_dest = dest_linear ^ dst->xaddr;\n    if (phys_dest < 0xa0000 || phys_dest >= 0xc0000 || !cpu->cb.iomem_write8 ||\n        in_iomem(phys_source) || phys_source >= (uword)cpu->phys_mem_size ||\n        count > (uword)cpu->phys_mem_size - phys_source)\n        return 0;\n",
+ [
+  555,
+  555
+ ],
+ "    const uint8_t *data = cpu->phys_mem + phys_source;\n    for (unsigned i = 0; i < count; ++i)\n        cpu->cb.iomem_write8(cpu->cb.iomem, phys_dest + i, data[i]);\n    const uint32_t result = counter - count;\n    REGi(0) = result;\n    REGi(3) += count;\n    REGi(7) += count;\n    REGi(1) = (REGi(1) & ~UINT32_C(0xff)) | data[count - 1];\n    bare_set_dec_flags(cpu, result, true);\n    cpu->ip = ip + 9;\n    cpu->next_ip = result ? ip : ip + sizeof(loop);\n    if (result)\n        cpu->prefetch_base = UINT32_MAX;\n    static bool announced;\n    if (!announced) {\n        announced = true;\n        extern void bare_serial(const char *);\n        bare_serial(\"Fenix86: interpreter VGA copy loop batched\\n\");\n    }\n    return count * 6;\n",
+ [
+  563,
+  563
+ ],
+ [
+  546,
+  546
+ ],
+ [
+  555,
+  555
+ ],
+ "#if defined(FENIX86_BUILD) && !REMOTE_MEM\n/* Opportunistically run consecutive register operations from an already\n * translated instruction page. No page walk, speculative MMIO, unchecked\n * guest branches or guest data pointers are allowed here. */\nstatic __attribute__((noinline)) unsigned bare_register_run(CPUI386 *cpu, unsigned budget)\n",
+ [
+  557,
+  557
+ ],
+ "    const uword ip = cpu->ip;\n    const uword linear = cpu->seg[SEG_CS].base + ip;\n    if (cpu->a20_mask != UINT32_MAX || (cpu->flags & (TF | RF | VM)) ||\n        (cpu->dr[7] & 0xff) || cpu->burst_quiet_max || cpu->device_repeat_limit ||\n        cpu->ifetch.laddr == UINT32_MAX || (linear ^ cpu->ifetch.laddr) >= 4096 ||\n        ip < cpu->seg[SEG_CS].lo)\n        return 0;\n    uword end = cpu->seg[SEG_CS].hi;\n    if (cpu->code16 && end > 65535)\n        end = 65535;\n    if (ip > end || end - ip < 5)\n        return 0;\n    const uword phys = cpu->ifetch.xaddr ^ linear;\n    if ((phys | 4095u) >= cpu->phys_mem_size || in_iomem(phys))\n        return 0;\n    unsigned bytes = 4096 - (phys & 4095);\n    if (bytes > 32) bytes = 32;\n    if (bytes - 1 > end - ip) bytes = end - ip + 1;\n    if (bytes < 6)\n        return 0;\n    const uint8_t *code = cpu->phys_mem + phys;\n    if ((code[0] != 0x89 && code[0] != 0x8b) || code[1] < 0xc0)\n        return 0;\n    cpu->next_ip = ip;\n    unsigned done = bare_x86_translate(cpu, code, phys, bytes, budget);\n    if (!done)\n        cpu->next_ip = ip + 1;\n    return done;\n",
+ [
+  563,
+  563
+ ],
+ [
+  546,
+  546
+ ],
+ [
+  555,
+  555
+ ],
+ [
+  3976,
+  3999
+ ],
+ "\tfor (; stepcount > 0; ) {\n\tstepcount--;\n",
+ [
+  4001,
+  4005
+ ],
+ "#if defined(WYSE_BUILD)\n\tif (cpu->burst > 0 && wyse_burst_stop(cpu))\n",
+ [
+  3696,
+  3696
+ ],
+ "\tcpu->burst++;\n#elif defined(FENIX86_BUILD)\n\tif (unlikely(cpu->burst_quiet_max)) {\n\t\tif (cpu->burst > 0 && ((cpu->flags & (TF | RF)) || wyse_burst_stop(cpu)))\n",
+ [
+  3703,
+  3703
+ ],
+ "\t\tcpu->burst++;\n",
+ [
+  3697,
+  3697
+ ],
+ [
+  3826,
+  3826
+ ],
+ "#if defined(CPU_STACK_WATCH)\n\tif (unlikely(sw_track_on)) sw_track(cpu);\n",
+ [
+  3826,
+  3826
+ ],
+ "#if defined(CPU_XFER_TRACE)\n\tif (unlikely(cpu->seg[SEG_CS].base != xfer_last_base ||\n\t\t     (cpu->cr0 & 1) != xfer_last_pe))\n\t\txfer_note(cpu);\n\txfer_last_ip = cpu->ip;\n",
+ [
+  3826,
+  3826
+ ],
+ "#ifndef CIRCLE_PC_NO_UART\n\t/* Diagnostic only, and the sampler cannot be read back without the\n\t * serial link - so a build made for the card carries no branch. */\n\tif (!(cpu->cycle & 0xfff)) pc_note(cpu);\n",
+ [
+  3826,
+  3826
+ ],
+ "#if defined(CIRCLE_PC_STATS)\n\tif (!(cpu->cycle & 63))\n\t\thot_note(cpu, cpu->seg[SEG_CS].base + cpu->ip);\n",
+ [
+  3826,
+  3826
+ ],
+ "\tfrank_diag_ip(cpu->ip, cpu->seg[SEG_CS].base, REGi(4) & (uint32_t)cpu->sp_mask);\n\tfrank_diag_shadow(cpu->phys_mem);\n",
+ [
+  4006,
+  4008
+ ],
+ "#ifdef TINY386_JIT\n",
+ [
+  5293,
+  5293
+ ],
+ "\t\t/* Translated code runs whole instructions, so the step count is\n\t\t\t * what it covered; the loop picks up wherever it stopped. */\n\t\tjit_profile(cpu);\n\t\t/*\n\t\t * Ask only now and then.\n\t\t *\n\t\t * Looking a block up means indexing two tables that together are\n\t\t * larger than the first level data cache, and doing that for every\n\t\t * guest instruction cost more than the translator saved.  A loop\n\t\t * worth translating comes round thousands of times, so it is found\n\t\t * just as surely by asking every sixteenth instruction, and once a\n\t\t * block is entered it stays inside itself anyway.\n\t\t */\n\t\tint done = (cpu->cycle & 15) ? 0 : jit_run(cpu);\n\t\tif (done > 0) {\n\t\t\tcpu->cycle += done - 1;\n\t\t\tstepcount -= done - 1;\n\t\t\tcontinue;\n",
+ [
+  5160,
+  5161
+ ],
+ [
+  5302,
+  5302
+ ],
+ "#ifdef FENIX86_BUILD\n\tif (bare_x86_translate_enabled && cpu->a20_mask == UINT32_MAX && stepcount >= 2) {\n\t\tuword linear = cpu->seg[SEG_CS].base + cpu->next_ip;\n\t\tunsigned offset = linear & 31;\n\t\tif (offset <= 29 && cpu->prefetch_base != UINT32_MAX && PREFETCH_HIT(linear) &&\n\t\t    bare_x86_block_candidate(cpu->prefetch + offset) &&\n\t\t    !(cpu->flags & (TF | RF)) && !(cpu->dr[7] & 0xff) &&\n\t\t    cpu->next_ip >= cpu->seg[SEG_CS].lo) {\n\t\t\tuword end = code16 && cpu->seg[SEG_CS].hi > 0xffff ? 0xffff : cpu->seg[SEG_CS].hi;\n\t\t\tif (cpu->next_ip <= end && end - cpu->next_ip >= 2) {\n\t\t\t\tunsigned bytes = 32 - offset;\n\t\t\t\tif (end - cpu->next_ip < bytes - 1)\n\t\t\t\t\tbytes = end - cpu->next_ip + 1;\n\t\t\t\tunsigned done = bare_x86_translate(cpu, cpu->prefetch + offset,\n\t\t\t\t                                  cpu->prefetch_pbase + offset, bytes, stepcount + 1);\n\t\t\t\tif (done) {\n\t\t\t\t\tcpu->cycle += done;\n\t\t\t\t\tstepcount -= done - 1;\n\t\t\t\t\tcontinue;\n",
+ [
+  4520,
+  4520
+ ],
+ [
+  4527,
+  4527
+ ],
+ [
+  4551,
+  4551
+ ],
+ [
+  4556,
+  4556
+ ],
+ [
+  4102,
+  4102
+ ],
+ [
+  4009,
+  4009
+ ],
+ "#if defined(FENIX86_BUILD) && !REMOTE_MEM\n\tif ((b1 & 0xfd) == 0x89 && stepcount >= 2 && !bare_x86_translate_enabled &&\n\t    ((cpu->seg[SEG_CS].base + cpu->ip) & 31u) <= 29 &&\n\t    cpu->prefetch_base != UINT32_MAX &&\n\t    cpu->prefetch[(cpu->seg[SEG_CS].base + cpu->ip + 1) & 31u] >= 0xc0 &&\n\t    ((cpu->prefetch[(cpu->seg[SEG_CS].base + cpu->ip + 2) & 31u] & 0xef) == 0xc1)) {\n\t\tunsigned done = bare_register_run(cpu, (unsigned)stepcount + 1);\n\t\tif (done) {\n\t\t\tcpu->cycle += done;\n\t\t\tstepcount -= (int)done - 1;\n\t\t\tcontinue;\n",
+ [
+  4033,
+  4033
+ ],
+ [
+  4047,
+  4047
+ ],
+ [
+  4019,
+  4019
+ ],
+ "#ifdef FENIX86_BUILD\n\tif (!code16 && stepcount >= 9 && (b1 == 0x85 || b1 == 0x8a || b1 == 0x0f || b1 == 0x8b || b1 == 0x66 || b1 == 0xc1) && cpu->a20_mask == UINT32_MAX) {\n\t\t/* Reject unrelated register, byte-copy and MOVZX operations before\n\t\t * doing the more expensive pattern and memory checks. */\n\t\tstatic const uint8_t second[256] = {\n\t\t\t[0x85]=0xd2, [0x8a]=0x4c, [0x0f]=0xb7,\n\t\t\t[0x8b]=0x55, [0x66]=0x8b, [0xc1]=0xee\n\t\t};\n\t\tunsigned off = (cpu->seg[SEG_CS].base + cpu->ip) - cpu->prefetch_base;\n\t\tif (off < 31 && (cpu->prefetch[off+1] != second[b1] ||\n\t\t    (b1 == 0x0f && off < 30 && cpu->prefetch[off+2] != 0x10)))\n\t\t\tgoto normal_decode;\n\t\tunsigned budget = (unsigned)stepcount + 1;\n\t\tunsigned done;\n\t\tif (b1 == 0x85)\n\t\t\tdone = bare_zero_ram_loop(cpu, budget);\n\t\telse if (b1 == 0x8a)\n\t\t\tdone = bare_vga_copy_loop(cpu, budget);\n\t\telse if (b1 == 0x0f)\n\t\t\tdone = bare_checksum_loop(cpu, budget);\n\t\telse if (b1 == 0x8b)\n\t\t\tdone = bare_planar_pack_loop(cpu, budget);\n\t\telse if (b1 == 0x66)\n\t\t\tdone = bare_ascii_uppercase(cpu, budget);\n",
+ [
+  5005,
+  5005
+ ],
+ "\t\t\tdone = bare_index_lookup_block(cpu);\n\t\tif (done) {\n\t\t\tcpu->cycle += done;\n\t\t\tstepcount -= (int)done - 1;\n\t\t\tif (cpu->burst_quiet_max)\n\t\t\t\tcpu->burst += (int)done - 1;\n\t\t\tcontinue;\n",
+ [
+  5002,
+  5002
+ ],
+ [
+  5007,
+  5007
+ ],
+ "normal_decode:\n\tif (bare_x86_profile_enabled && !--bare_x86_profile_countdown)\n\t\tbare_x86_profile_opcode(cpu, b1);\n",
+ [
+  5302,
+  5302
+ ],
+ "#if defined(CIRCLE_PC_STATS)\n\t/* What the guest actually runs, so that optimising the interpreter can\n\t * start from its own instruction mix rather than from a guess about which\n\t * opcodes matter.  One increment on the hot path, and only when the\n\t * periodic statistics are built. */\n#if defined(CIRCLE_PC_OPCOST)\n",
+ [
+  5293,
+  5293
+ ],
+ "\t\tuint64_t _t;\n\t\tasm volatile (\"mrs %0, pmccntr_el0\" : \"=r\"(_t));\n\t\tif (g_op_prev >= 0) g_opcode_cycles[g_op_prev] += _t - g_op_t0;\n\t\tg_op_t0 = _t;\n\t\tg_op_prev = b1;\n",
+ [
+  5299,
+  5299
+ ],
+ [
+  5302,
+  5302
+ ],
+ "\tg_opcode_hist[b1]++;\n",
+ [
+  5302,
+  5302
+ ],
+ [
+  4010,
+  4048
+ ],
+ "\tstatic const void *pfxlabel[] = {\n",
+ [
+  4050,
+  4224
+ ],
+ "#ifdef FENIX86_CLASSIC_VMX\n\t\tcase 0xae: {\n\t\t\tu32 caps = bare_classic_cache_caps(cpu);\n\t\t\tTRY(fetch8(cpu, &modrm));\n\t\t\tif (!caps || rep || opsz16 != code16) { default_ud; }\n\t\t\tif (modrm == 0xe8 || modrm == 0xf0 || modrm == 0xf8) {\n\t\t\t\tif (!(caps & WGPU_CPU_FENCE)) { default_ud; }\n\t\t\t\t/* MFENCE is also a sufficient barrier for SFENCE. */\n\t\t\t\tif (modrm == 0xe8) __asm__ volatile(\"lfence\" ::: \"memory\");\n\t\t\t\telse __asm__ volatile(\"mfence\" ::: \"memory\");\n\t\t\t} else if (modrm < 0xc0 && (modrm & 0x38) == 0x38 && (caps & WGPU_CPU_FLUSH64)) {\n\t\t\t\tTRY(modsib(cpu, adsz16, modrm >> 6, modrm & 7, &addr, &curr_seg));\n\t\t\t\tTRY(translate8(cpu, &meml, 1, curr_seg, addr));\n\t\t\t\tbare_classic_flush_line(cpu, meml.addr1);\n\t\t\t} else { default_ud; }\n\t\t\tebreak;\n",
+ [
+  4231,
+  4231
+ ],
+ [
+  4102,
+  4102
+ ],
+ [
+  4225,
+  4457
+ ],
+ "\t\t\tgate_note_call(cpu, sel, newcs, gt, wc, newdpl, oldsp);\n",
+ [
+  4458,
+  4563
+ ],
+ "static int __call_isr_check_cs(CPUI386 *cpu, int sel, int ext, int *csdpl)\n",
+ [
+  4565,
+  4657
+ ],
+ "\t\t/* A frame going into the vector table means the machine has\n\t\t * already lost its stack; keep the rings as they are now. */\n\t\tif (cpu->seg[SEG_SS].base + ((sp - 2 * 3) & sp_mask) < 0x400)\n\t\t\tcpu_exclog_freeze();\n",
+ [
+  4658,
+  4671
+ ],
+ "\t\tNJ_ISR_NOTE(1, 0, 0);\n",
+ [
+  4672,
+  4682
+ ],
+ "\t\tNJ_ISR_NOTE(2, w1, w2);\n",
+ [
+  4683,
+  4686
+ ],
+ "\tif (!ext && dpl < cpu->cpl) { NJ_ISR_NOTE(3, w1, w2); THROW(EX_GP, off | 2); }\n",
+ [
+  4688,
+  4691
+ ],
+ "\t\tNJ_ISR_NOTE(4, w1, w2);\n",
+ [
+  4692,
+  4695
+ ],
+ "\tif (gt == 5) {\n\t\tif (!task_switch(cpu, w1 >> 16, TS_CALL))\n",
+ [
+  4858,
+  4858
+ ],
+ "\t\t/*\n\t\t * An exception's error code goes on the new task's stack, a dword\n\t\t * or a word as its TSS is 32- or 16-bit. It was left out, and a\n\t\t * handler reached through a task gate popped what was not there:\n\t\t * DOS/4GW Professional takes its page faults that way, and\n\t\t * Warcraft II went from a misaligned stack to #SS, #TS and a\n\t\t * triple fault.\n\t\t */\n",
+ [
+  4874,
+  4874
+ ],
+ [
+  4994,
+  4994
+ ],
+ [
+  4534,
+  4535
+ ],
+ "\t\t\tif ((cpu->seg[SEG_TR].flags & 0x8) != 0) {\n\t\t\t\tTRY(translate(cpu, &meml, 2, SEG_SS, (sp - 4) & sp_mask, 4, 0));\n\t\t\t\tsaddr32(&meml, cpu->excerr);\n",
+ [
+  4389,
+  4389
+ ],
+ [
+  4392,
+  4392
+ ],
+ "\t\t\t\tTRY(translate(cpu, &meml, 2, SEG_SS, (sp - 2) & sp_mask, 2, 0));\n\t\t\t\tsaddr16(&meml, cpu->excerr);\n\t\t\t\tset_sp(sp - 2, sp_mask);\n",
+ [
+  4398,
+  4399
+ ],
+ [
+  4663,
+  4665
+ ],
+ [
+  4699,
+  4952
+ ],
+ "static bool __pmiret_check_cs_outer(CPUI386 *cpu, int sel)\n",
+ [
+  4954,
+  4988
+ ],
+ "void v86_note_entry(CPUI386 *cpu, uword, uword, uword, uword, uword, uword, uword);\n",
+ [
+  4988,
+  4990
+ ],
+ "\t/* RETF imm16's count, before IRET reuses off for the flags slot. */\n\tconst uword imm = isiret ? 0 : (uword)off;\n",
+ [
+  4991,
+  5061
+ ],
+ "\t\tv86_note_entry(cpu, newip, newcs, newflags,\n\t\t\t       laddr32(&meml4), laddr32(&meml5),\n\t\t\t       laddr32(&meml_vmds), laddr32(&meml_vmes));\n",
+ [
+  5062,
+  5110
+ ],
+ "\t\t\t/*\n\t\t\t * RETF imm16 releases the parameters on both stacks.  A call\n\t\t\t * gate with a parameter count copies them from the caller's\n\t\t\t * stack to the inner one, so the caller's copy is still there\n\t\t\t * and the return has to step over it too - the inner release\n\t\t\t * is the \"+ off\" in the reads above.\n\t\t\t *\n\t\t\t * Leaving it out put the caller's SP that many bytes low.  The\n\t\t\t * caller was Windows 95's disk detection, which reaches a probe\n\t\t\t * through a ring 0 call gate with two word parameters: its next\n\t\t\t * POP SI took one of the parameters - the port number - instead\n\t\t\t * of its own saved pointer, and it went on to read the control\n\t\t\t * port from ss:[0x1f0] rather than from its frame.  That is where\n\t\t\t * the controller at FB14 came from.\n\t\t\t */\n\t\t\tset_sp(newsp + imm, newsp_mask);\n",
+ [
+  5112,
+  5120
+ ],
+ [
+  5120,
+  5120
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * The exceptions the guest took, kept for afterwards.\n",
+ [
+  958,
+  958
+ ],
+ " * A fault that appears in a different place on every run cannot be caught by\n * watching for it: by the time a person sees the message box, the instruction\n * that caused it is thousands of instructions in the past.  So every exception\n * delivered to the guest is recorded here as it goes by, and the ring can be\n * read out later over the serial link.\n",
+ [
+  958,
+  958
+ ],
+ " * Two things keep the ring from filling with noise.  Page faults are counted\n * but not kept - a paged guest takes them constantly and by design - and a\n * repeat of the same vector at the same CS:EIP bumps a counter on the entry\n * already there instead of adding another.  That last rule is what makes the\n * ring survive a V86 monitor trapping the same IN instruction forty thousand\n * times: it costs one slot, not the whole ring.\n",
+ [
+  958,
+  958
+ ],
+ " * The cost on the machine is a handful of stores on a path that is already\n * out of line, so this is always on rather than behind a build switch.  An\n * exception that only happens on the run nobody was instrumenting is exactly\n * the one worth having.\n",
+ [
+  961,
+  961
+ ],
+ "/* CPU_EXCLOG_N is in i386.h, where the readout is declared. */\nstruct CpuExcRec {\n\tuint32_t t_us;\n\tuint32_t cs_base;\n\tuint32_t eip;\n\tuint32_t cr2;\n\tuint32_t excerr;\n\tuint32_t eflags;\n\tuint32_t repeat;\n\tuint32_t esp;\n\tuint16_t cs_sel;\n\tuint8_t  no;\n\tuint8_t  cpl;\n\tuint8_t  code[8];\n\tuint8_t  codelen;\n",
+ [
+  508,
+  508
+ ],
+ "\t * Enough state to answer \"was this fault right?\".\n",
+ [
+  510,
+  510
+ ],
+ "\t * A vector and an address say a fault happened; they do not say\n\t * whether it should have.  The selectors say which segment the\n\t * instruction used, the registers say what offset it asked for, and\n\t * the descriptor named in the error code says what the guest had told\n\t * the processor about that selector.  With those three, a rejection\n\t * can be checked against the tables instead of guessed at.\n",
+ [
+  525,
+  525
+ ],
+ "\tuint16_t sel[6];        /* ES, CS, SS, DS, FS, GS */\n\tuint32_t gpr[8];        /* EAX, ECX, EDX, EBX, ESP, EBP, ESI, EDI */\n\tuint32_t desc_lo, desc_hi;\n\tuint8_t  desc_ok;\n\t/* The top of the guest's stack, which is where a far return finds the\n\t * selector it was refused - and where a fault handler finds the frame\n\t * it was given.  Sixteen words, because the frame a protected-mode\n\t * monitor reflects to a handler is longer than a far return's two. */\n\tuint32_t stk[16];\n\tuint8_t  stk_ok;\n",
+ [
+  578,
+  578
+ ],
+ "uint32_t g_exc_hist[32];\nuint32_t g_exc_triple;          /* delivery failed twice: the machine reset */\nuint32_t g_exc_v86_monitor;     /* faults that are the V86 monitor working */\n",
+ [
+  880,
+  880
+ ],
+ " * The first invalid opcode, kept where nothing can push it out.\n",
+ [
+  884,
+  884
+ ],
+ " * An exception that happens once in a run of many minutes is gone from the\n * ring long before anyone thinks to read it - the ring holds sixty-four\n * entries and the machine keeps faulting for its own reasons.  #UD is the\n * one vector where a single occurrence is worth the whole story, because it\n * means the guest ran an instruction this emulator does not have.  So the\n * first one is copied aside and never overwritten.\n",
+ [
+  891,
+  891
+ ],
+ "static struct CpuExcRec exc_first_ud;\nstatic int exc_have_ud;\n",
+ [
+  880,
+  880
+ ],
+ " * The ring stops when the fault being chased arrives.\n",
+ [
+  884,
+  884
+ ],
+ " * That fault repeats thousands of times a second - the guest's handler\n * cannot get past it, so it comes straight back - and a running ring holds\n * nothing but the storm.  Frozen at the first one, it holds the path that\n * led there instead, which is the only part worth reading.  The counters\n * keep running either way.\n",
+ [
+  891,
+  891
+ ],
+ "static int exc_triggered;\nstatic int exc_after_left;\n/* Faults since the guest last got somewhere; see the note at the trigger. */\nuint32_t g_exc_frozen_at;\nstatic struct CpuExcRec exc_ring[CPU_EXCLOG_N];\nstatic uint32_t exc_head;       /* next slot to fill */\nstatic uint32_t exc_kept;       /* entries written, for ordering the readout */\n",
+ [
+  892,
+  892
+ ],
+ [
+  880,
+  880
+ ],
+ " * A fault that is the V86 monitor doing its job, rather than something wrong.\n",
+ [
+  884,
+  884
+ ],
+ " * A 386 in virtual-8086 mode with IOPL below three faults on INT, IRET, CLI,\n * STI, PUSHF and POPF by design: that is how EMM386 and the Windows VMM get\n * control of a DOS program's interrupts, and a machine sitting at a prompt\n * produces ten thousand of them a second.  Keeping them would mean the ring\n * held a tenth of a second of idling and nothing else.  They are counted and\n * dropped; anything else in V86 - an instruction that really did fault - is\n * kept.\n",
+ [
+  891,
+  891
+ ],
+ "static int v86_routine_fault(const uint8_t *code, int len)\n",
+ [
+  898,
+  898
+ ],
+ "\tif (len < 1) return 0;\n\tswitch (code[0]) {\n\tcase 0xcd: case 0xcc: case 0xce:        /* INT n, INT3, INTO   */\n\tcase 0xcf:                              /* IRET                */\n\tcase 0xfa: case 0xfb:                   /* CLI, STI            */\n\tcase 0x9c: case 0x9d:                   /* PUSHF, POPF         */\n\t\treturn 1;\n",
+ [
+  934,
+  934
+ ],
+ "\treturn 0;\n",
+ [
+  948,
+  949
+ ],
+ "static void exclog_note(CPUI386 *cpu, int no)\n",
+ [
+  965,
+  965
+ ],
+ "\tif (no >= 0 && no < 32) g_exc_hist[no]++;\n",
+ [
+  979,
+  979
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * Whether the guest is still getting somewhere.\n",
+ [
+  510,
+  510
+ ],
+ "\t * A segment-not-present fault means it is loading the next piece of\n\t * code it needs; a page fault means the same of data; and anything\n\t * raised in virtual-8086 mode is the monitor doing its job.  Any of\n\t * those resets this.  What is left to count is a machine raising\n\t * faults and going nowhere, which is what the end of a failed run\n\t * looks like and what no correct sequence does for long: in a\n\t * working run there is one other fault between segment loads, and\n\t * at worst a handful.\n",
+ [
+  525,
+  525
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * Nothing here decides for itself that the run has ended.\n",
+ [
+  510,
+  510
+ ],
+ "\t * Three different rules were tried - the first #GP(0), a fault that\n\t * repeats with every register unchanged, and a long run without a\n\t * segment load - and all three fired on a guest that was still making\n\t * progress, freezing the ring minutes before the failure it was meant\n\t * to catch.  The guest raises every one of those legitimately.  So the\n\t * ring now runs until someone who can see the screen stops it; see\n\t * cpu_exclog_freeze().\n",
+ [
+  525,
+  525
+ ],
+ [
+  533,
+  533
+ ],
+ "\t/* Counted above, not kept: see the note on noise. */\n\tif (no == EX_PF) return;\n\tif (exc_triggered && exc_after_left <= 0) return;\n",
+ [
+  533,
+  533
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * The bytes at CS:EIP, which is what turns \"#GP somewhere\" into an\n\t * instruction - and what decides below whether this fault is worth a\n\t * slot at all.  Reading them goes through the interpreter's own\n\t * translation, which can itself raise, so the exception being\n\t * delivered is put back afterwards exactly as it was.\n",
+ [
+  525,
+  525
+ ],
+ "\tuint8_t code[8];\n\tint codelen = 0;\n",
+ [
+  5293,
+  5293
+ ],
+ "\t\tconst int save_no = cpu->excno;\n\t\tconst uword save_err = cpu->excerr;\n\t\tconst uword save_cr2 = cpu->cr2;\n",
+ [
+  5370,
+  5370
+ ],
+ "\t\tif (translate8r(cpu, &res, SEG_CS, cpu->ip) &&\n\t\t    !in_iomem(res.addr1) && res.addr1 + 8 <= (uword)cpu->phys_mem_size) {\n\t\t\t/* Stop at the page edge rather than walking into the\n\t\t\t * next one, which may not be mapped at all. */\n\t\t\tint n = 8;\n\t\t\tconst int to_edge = 4096 - (int)(res.addr1 & 4095);\n\t\t\tif (to_edge < n) n = to_edge;\n\t\t\tfor (int i = 0; i < n; i++)\n\t\t\t\tcode[i] = ((u8 *)cpu->phys_mem)[res.addr1 + i];\n\t\t\tcodelen = n;\n",
+ [
+  5160,
+  5160
+ ],
+ "\t\tcpu->excno = save_no;\n\t\tcpu->excerr = save_err;\n\t\tcpu->cr2 = save_cr2;\n",
+ [
+  5161,
+  5161
+ ],
+ [
+  5163,
+  5163
+ ],
+ "\tif (no == EX_GP && (cpu->flags & VM) && v86_routine_fault(code, codelen)) {\n\t\tg_exc_v86_monitor++;\n",
+ [
+  5138,
+  5140
+ ],
+ "\tconst uint32_t cs_base = cpu->seg[SEG_CS].base;\n\tif (exc_kept) {\n\t\tstruct CpuExcRec *prev =\n\t\t\t&exc_ring[(exc_head + CPU_EXCLOG_N - 1) % CPU_EXCLOG_N];\n\t\tif (prev->no == (uint8_t)no && prev->eip == cpu->ip &&\n\t\t    prev->cs_base == cs_base) {\n\t\t\tprev->repeat++;\n\t\t\tprev->t_us = time_us_32();\n\t\t\treturn;\n",
+ [
+  5147,
+  5147
+ ],
+ [
+  5139,
+  5140
+ ],
+ "\tstruct CpuExcRec *r = &exc_ring[exc_head];\n\texc_head = (exc_head + 1) % CPU_EXCLOG_N;\n\texc_kept++;\n",
+ [
+  5140,
+  5140
+ ],
+ "\tr->t_us    = time_us_32();\n\tr->cs_base = cs_base;\n\tr->cs_sel  = (uint16_t)cpu->seg[SEG_CS].sel;\n\tr->eip     = cpu->ip;\n\tr->cr2     = cpu->cr2;\n\tr->excerr  = cpu->excerr;\n\tr->eflags  = cpu->flags;\n\tr->esp     = lreg32(4);\n\tr->no      = (uint8_t)no;\n\tr->cpl     = (uint8_t)cpu->cpl;\n\tr->repeat  = 0;\n\tr->codelen = (uint8_t)codelen;\n\tfor (int i = 0; i < codelen; i++) r->code[i] = code[i];\n",
+ [
+  5140,
+  5140
+ ],
+ "\tfor (int i = 0; i < 6; i++) r->sel[i] = (uint16_t)cpu->seg[i].sel;\n\tfor (int i = 0; i < 8; i++) r->gpr[i] = REGi(i);\n",
+ [
+  5140,
+  5140
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * What the guest's own tables say about the selector the processor\n\t * refused.  Read the way the interpreter reads it, so a descriptor\n\t * that is itself unreachable comes back marked rather than invented;\n\t * the exception being delivered is put back afterwards.\n",
+ [
+  525,
+  525
+ ],
+ "\tr->desc_ok = 0;\n\tr->desc_lo = r->desc_hi = 0;\n\tif ((cpu->excerr & 0xfff8) && !(cpu->flags & VM)) {\n\t\tconst int save_no = cpu->excno;\n\t\tconst uword save_err = cpu->excerr;\n\t\tconst uword save_cr2 = cpu->cr2;\n\t\tuword w1 = 0, w2 = 0;\n\t\tif (read_desc(cpu, (int)(cpu->excerr & 0xfff8), &w1, &w2)) {\n\t\t\tr->desc_lo = (uint32_t)w1;\n\t\t\tr->desc_hi = (uint32_t)w2;\n\t\t\tr->desc_ok = 1;\n",
+ [
+  498,
+  498
+ ],
+ "\t\tcpu->excno = save_no;\n\t\tcpu->excerr = save_err;\n\t\tcpu->cr2 = save_cr2;\n",
+ [
+  502,
+  502
+ ],
+ [
+  505,
+  505
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * The words the faulting instruction would have found on its stack.\n\t * Read through the interpreter's own path so an unreadable stack\n\t * comes back marked, and the delivered exception is put back after.\n",
+ [
+  525,
+  525
+ ],
+ "\tr->stk_ok = 0;\n",
+ [
+  5293,
+  5293
+ ],
+ "\t\tconst int save_no = cpu->excno;\n\t\tconst uword save_err = cpu->excerr;\n\t\tconst uword save_cr2 = cpu->cr2;\n\t\tconst uword sp_mask = cpu->seg[SEG_SS].flags & SEG_B_BIT\n\t\t\t\t    ? 0xffffffffu : 0xffffu;\n\t\tint got = 0;\n\t\tfor (int i = 0; i < 16; i++) {\n\t\t\tOptAddr m;\n\t\t\tconst uword off = (r->esp + (uword)(i * 4)) & sp_mask;\n\t\t\t/* A diagnostic peek past SS must not count as a guest refusal. */\n\t\t\tif (off < cpu->seg[SEG_SS].lo ||\n\t\t\t    off > cpu->seg[SEG_SS].hi ||\n\t\t\t    3u > cpu->seg[SEG_SS].hi - off) break;\n\t\t\tif (!translate32(cpu, &m, 1, SEG_SS, off)) break;\n\t\t\tr->stk[i] = (uint32_t)load32(cpu, &m);\n\t\t\tgot++;\n",
+ [
+  5160,
+  5160
+ ],
+ "\t\tfor (int i = got; i < 16; i++) r->stk[i] = 0;\n\t\tr->stk_ok = (uint8_t)got;\n\t\tcpu->excno = save_no;\n\t\tcpu->excerr = save_err;\n\t\tcpu->cr2 = save_cr2;\n",
+ [
+  5161,
+  5161
+ ],
+ [
+  5163,
+  5163
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * The trigger.  A general protection fault outside virtual-8086 mode\n\t * with no selector in its error code is the one this ring exists for:\n\t * it is a segment the instruction could not use, and it is not\n\t * anything the V86 monitor does for a living.\n",
+ [
+  525,
+  525
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * The trigger is a fault the machine cannot get past.\n",
+ [
+  510,
+  510
+ ],
+ "\t * Which vector it is turns out not to matter, and picking one in\n\t * advance was wrong twice.  What distinguishes the end of a run is\n\t * that the same fault comes back with nothing whatever changed -\n\t * same vector, same error code, same address, same registers - with\n\t * only the handler's own return fault in between.  Everything else\n\t * the guest raises, however often, moves something on.\n",
+ [
+  525,
+  525
+ ],
+ "\tif (exc_triggered && exc_after_left > 0) exc_after_left--;\n",
+ [
+  533,
+  533
+ ],
+ "\tif (no == EX_UD && !exc_have_ud) {\n\t\texc_first_ud = *r;\n\t\texc_have_ud = 1;\n",
+ [
+  560,
+  560
+ ],
+ "\t/* Real mode has no monitor that uses #UD on purpose, so one there is\n\t * code running where there is none - Win95 setup's mini-Windows\n\t * landing in its own data after leaving protected mode.  Keep what\n\t * led up to it before the loop that follows overwrites it. */\n\tif (no == EX_UD && !(cpu->cr0 & 1))\n\t\tcpu_exclog_freeze();\n",
+ [
+  563,
+  564
+ ],
+ [
+  880,
+  880
+ ],
+ " * One kept exception, oldest first, as a line of text.  Returns 0 when the\n * slot has never been written, so a caller can simply walk 0..CPU_EXCLOG_N-1.\n",
+ [
+  891,
+  891
+ ],
+ "int cpu_exclog_report(int idx, char *out, int cap)\n",
+ [
+  898,
+  898
+ ],
+ "\tstatic const char *const name[20] = {\n\t\t\"#DE\", \"#DB\", \"NMI\", \"#BP\", \"#OF\", \"#BR\", \"#UD\", \"#NM\",\n\t\t\"#DF\", \"x09\", \"#TS\", \"#NP\", \"#SS\", \"#GP\", \"#PF\", \"x0f\",\n\t\t\"#MF\", \"#AC\", \"#MC\", \"#XM\"\n",
+ [
+  4082,
+  4082
+ ],
+ "\tif (idx < 0 || idx >= CPU_EXCLOG_N) return 0;\n\tconst uint32_t held = exc_kept < CPU_EXCLOG_N ? exc_kept : CPU_EXCLOG_N;\n\tif ((uint32_t)idx >= held) return 0;\n\tconst uint32_t first = exc_kept < CPU_EXCLOG_N\n\t\t\t     ? 0 : exc_head % CPU_EXCLOG_N;\n\tconst struct CpuExcRec *r = &exc_ring[(first + idx) % CPU_EXCLOG_N];\n",
+ [
+  4107,
+  4107
+ ],
+ "\tchar code[3 * 8 + 1];\n\tint c = 0;\n\tfor (int i = 0; i < r->codelen && c + 3 < (int)sizeof code; i++)\n\t\tc += snprintf(code + c, sizeof code - c, \"%02x \", r->code[i]);\n\tcode[c] = 0;\n",
+ [
+  4107,
+  4107
+ ],
+ "\tchar desc[40];\n\tif (r->desc_ok)\n\t\tsnprintf(desc, sizeof desc, \" desc=%08lx:%08lx\",\n\t\t\t (unsigned long)r->desc_hi, (unsigned long)r->desc_lo);\n\telse if (r->excerr & 0xfff8)\n\t\tsnprintf(desc, sizeof desc, \" desc=unreadable\");\n",
+ [
+  4283,
+  4283
+ ],
+ "\t\tdesc[0] = 0;\n",
+ [
+  4285,
+  4285
+ ],
+ "\treturn snprintf(out, cap,\n\t\t\"%8lu.%03lus %s err=%04lx %04lx:%08lx cr2=%08lx \"\n\t\t\"fl=%08lx cpl=%u%s x%lu [%s]%s \"\n\t\t\"es=%04x ds=%04x ss=%04x fs=%04x gs=%04x \"\n\t\t\"ax=%08lx bx=%08lx cx=%08lx dx=%08lx si=%08lx di=%08lx \"\n\t\t\"bp=%08lx sp=%08lx stk=%08lx,%08lx,%08lx,%08lx,%08lx,%08lx,\"\n\t\t\"%08lx,%08lx,%08lx,%08lx,%08lx,%08lx/%u\",\n\t\t(unsigned long)(r->t_us / 1000000u),\n\t\t(unsigned long)(r->t_us / 1000u % 1000u),\n\t\tr->no < 20 ? name[r->no] : \"???\",\n\t\t(unsigned long)r->excerr,\n\t\t(unsigned long)r->cs_sel, (unsigned long)r->eip,\n\t\t(unsigned long)r->cr2,\n\t\t(unsigned long)r->eflags, (unsigned)r->cpl,\n\t\t(r->eflags & VM) ? \" V86\" : \"\",\n\t\t(unsigned long)(r->repeat + 1), code, desc,\n\t\tr->sel[0], r->sel[3], r->sel[2], r->sel[4], r->sel[5],\n\t\t(unsigned long)r->gpr[0], (unsigned long)r->gpr[3],\n\t\t(unsigned long)r->gpr[1], (unsigned long)r->gpr[2],\n\t\t(unsigned long)r->gpr[6], (unsigned long)r->gpr[7],\n\t\t(unsigned long)r->gpr[5], (unsigned long)r->gpr[4],\n\t\t(unsigned long)r->stk[0], (unsigned long)r->stk[1],\n\t\t(unsigned long)r->stk[2], (unsigned long)r->stk[3],\n\t\t(unsigned long)r->stk[4], (unsigned long)r->stk[5],\n\t\t(unsigned long)r->stk[6], (unsigned long)r->stk[7],\n\t\t(unsigned long)r->stk[8], (unsigned long)r->stk[9],\n\t\t(unsigned long)r->stk[10], (unsigned long)r->stk[11],\n\t\t(unsigned)r->stk_ok);\n",
+ [
+  4265,
+  4266
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * Start the ring again, from the host.\n",
+ [
+  958,
+  958
+ ],
+ " * Deciding in advance which fault is the interesting one has been wrong\n * twice: the guest raises the same fault legitimately, over and over, and\n * only sometimes fails to get past it.  Being able to empty the ring at the\n * moment the machine is visibly stuck removes the guessing - whatever it is\n * doing then is what fills the ring.\n",
+ [
+  961,
+  961
+ ],
+ [
+  950,
+  950
+ ],
+ " * Stop the rings where they are.\n",
+ [
+  952,
+  952
+ ],
+ " * The failure shows on the screen before it shows anywhere else, so the\n * person watching is the trigger: they say when, and what the machine was\n * doing at that moment is still in the ring.\n",
+ [
+  961,
+  961
+ ],
+ "void cpu_exclog_freeze(void)\n",
+ [
+  965,
+  965
+ ],
+ "\tif (exc_triggered) return;\n\texc_triggered = 1;\n\texc_after_left = 0;\n\tg_exc_frozen = 1;\n\tg_exc_frozen_at = time_us_32();\n",
+ [
+  975,
+  975
+ ],
+ [
+  979,
+  979
+ ],
+ "void cpu_exclog_rearm(void)\n",
+ [
+  981,
+  981
+ ],
+ "\tg_exc_frozen = 0;\n\texc_triggered = 0;\n\texc_after_left = 0;\n\texc_head = 0;\n\texc_kept = 0;\n\texc_have_ud = 0;\n\tseg_ref_head = 0;\n\tseg_clr_head = 0;\n\tv86_ent_head = 0;\n\tgate_ent_head = 0;\n\tpc_head = 0;\n\txfer_head = 0;\n\tg_exc_frozen_at = 0;\n",
+ [
+  985,
+  986
+ ],
+ "/* The first invalid opcode of the run, whether or not the ring still holds\n * it.  Returns 0 when there has not been one. */\nint cpu_exc_first_ud_report(char *out, int cap)\n",
+ [
+  988,
+  988
+ ],
+ "\tif (!exc_have_ud) return 0;\n\tconst struct CpuExcRec *r = &exc_first_ud;\n\tchar code[3 * 8 + 1];\n\tint c = 0;\n\tfor (int i = 0; i < r->codelen && c + 3 < (int)sizeof code; i++)\n\t\tc += snprintf(code + c, sizeof code - c, \"%02x \", r->code[i]);\n\tcode[c] = 0;\n\treturn snprintf(out, cap,\n\t\t\"%8lu.%03lus #UD %04lx:%08lx esp=%08lx fl=%08lx cpl=%u%s [%s]\",\n\t\t(unsigned long)(r->t_us / 1000000u),\n\t\t(unsigned long)(r->t_us / 1000u % 1000u),\n\t\t(unsigned long)r->cs_sel, (unsigned long)r->eip,\n\t\t(unsigned long)r->esp, (unsigned long)r->eflags,\n\t\t(unsigned)r->cpl, (r->eflags & VM) ? \" V86\" : \"\", code);\n",
+ [
+  985,
+  986
+ ],
+ "/* How many of each vector the guest has taken, plus the page faults that the\n * ring deliberately does not keep. */\nint cpu_exc_hist_report(char *out, int cap)\n",
+ [
+  988,
+  988
+ ],
+ "\tstatic const char *const name[20] = {\n\t\t\"#DE\", \"#DB\", \"NMI\", \"#BP\", \"#OF\", \"#BR\", \"#UD\", \"#NM\",\n\t\t\"#DF\", \"x09\", \"#TS\", \"#NP\", \"#SS\", \"#GP\", \"#PF\", \"x0f\",\n\t\t\"#MF\", \"#AC\", \"#MC\", \"#XM\"\n",
+ [
+  4082,
+  4082
+ ],
+ "\tint n = 0;\n\tfor (int i = 0; i < 20 && n + 24 < cap; i++)\n\t\tif (g_exc_hist[i])\n\t\t\tn += snprintf(out + n, cap - n, \"%s=%lu \", name[i],\n\t\t\t\t      (unsigned long)g_exc_hist[i]);\n\tif (g_exc_v86_monitor && n + 32 < cap)\n\t\tn += snprintf(out + n, cap - n, \"(of which V86-monitor=%lu) \",\n\t\t\t      (unsigned long)g_exc_v86_monitor);\n\tif (g_exc_triple && n + 24 < cap)\n\t\tn += snprintf(out + n, cap - n, \"TRIPLE=%lu \",\n\t\t\t      (unsigned long)g_exc_triple);\n\tif (g_exc_frozen_at && n + 40 < cap)\n\t\tn += snprintf(out + n, cap - n, \"| triggered at %lu.%03lus\",\n\t\t\t      (unsigned long)(g_exc_frozen_at / 1000000u),\n\t\t\t      (unsigned long)(g_exc_frozen_at / 1000u % 1000u));\n\treturn n;\n",
+ [
+  3928,
+  3929
+ ],
+ [
+  5121,
+  5122
+ ],
+ "#if GUEST_PC_DIAG\n",
+ [
+  508,
+  508
+ ],
+ "\t * Where the guest is, sampled once every sixteen calls.\n",
+ [
+  510,
+  510
+ ],
+ "\t * A game that hangs with the CPU busy - park and zoop both spin after\n\t * the DOS/4GW banner at 74% native coverage - says nothing through the\n\t * exception counters or the JIT statistics: nothing faults and nothing\n\t * is refused.  The only question is which address it is going round.\n\t * The ring is in the PSRAM diagnostic hole, so it costs no SRAM.\n",
+ [
+  525,
+  525
+ ],
+ [
+  5293,
+  5293
+ ],
+ "\t\tstatic u32 nj_pcsample_tick;\n\t\t/*\n\t\t * Slot 4 freezes the ring.  A guest that jumps into unmapped\n\t\t * memory faults on every step afterwards, so a running ring\n\t\t * holds nothing but the storm; frozen at the first invalid\n\t\t * opcode it holds the path that got there instead.  Slot 5\n\t\t * selects every step rather than every sixteenth, which is what\n\t\t * that path needs.\n\t\t */\n\t\tif (!((volatile u32 *)(0x11000000u + 0x000ab000u))[4] &&\n\t\t    (++nj_pcsample_tick &\n\t\t     (((volatile u32 *)(0x11000000u + 0x000ab000u))[5] ? 0u : 15u)) == 0u) {\n\t\t\tvolatile u32 *r = (volatile u32 *)(0x11000000u + 0x000ab000u);\n\t\t\tconst u32 h = r[0] % 256u;\n\t\t\t/*\n\t\t\t * The physical address too: under EMM386 the guest runs\n\t\t\t * paged, so a linear EIP says nothing about where the\n\t\t\t * bytes are and the host cannot read the instruction that\n\t\t\t * is spinning.  translate8r() is the interpreter's own\n\t\t\t * read path; it can raise, so the exception record is put\n\t\t\t * back afterwards.\n\t\t\t */\n\t\t\tOptAddr res;\n\t\t\tconst int save_excno = cpu->excno;\n\t\t\tconst uword save_excerr = cpu->excerr;\n\t\t\tu32 phys = 0xffffffffu;\n\t\t\tif (translate8r(cpu, &res, SEG_CS, cpu->ip))\n\t\t\t\tphys = (u32)res.addr1;\n\t\t\tcpu->excno = save_excno;\n\t\t\tcpu->excerr = save_excerr;\n\t\t\t/*\n\t\t\t * A probe the host can point anywhere: slot 1 holds a\n\t\t\t * linear address, and slots 2 and 3 come back with its\n\t\t\t * physical address and the dword there.  Without it a\n\t\t\t * paged guest's variables cannot be read from outside at\n\t\t\t * all - the page tables are the guest's, not ours.\n\t\t\t */\n\t\t\tif (r[1]) {\n\t\t\t\tOptAddr pr;\n\t\t\t\tif (translate8r(cpu, &pr, SEG_DS, r[1])) {\n\t\t\t\t\tr[2] = (u32)pr.addr1;\n\t\t\t\t\tr[3] = *(volatile u32 *)(0x11000000u + pr.addr1);\n\t\t\t\t} else {\n\t\t\t\t\tr[2] = 0xffffffffu;\n\t\t\t\t\tr[3] = 0;\n",
+ [
+  4520,
+  4520
+ ],
+ "\t\t\t\tcpu->excno = save_excno;\n\t\t\t\tcpu->excerr = save_excerr;\n",
+ [
+  4527,
+  4527
+ ],
+ "\t\t\tr[8u + 3u * h] = cpu->seg[SEG_CS].base;\n\t\t\tr[8u + 3u * h + 1u] = cpu->ip | (cpu->halt ? 0x80000000u : 0u);\n\t\t\tr[8u + 3u * h + 2u] = phys;\n\t\t\tr[0]++;\n",
+ [
+  4551,
+  4551
+ ],
+ [
+  4556,
+  4556
+ ],
+ [
+  4102,
+  4102
+ ],
+ [
+  4107,
+  4107
+ ],
+ "\tfrank_diag_trace(cpu->seg[SEG_CS].base, cpu->ip);\n",
+ [
+  508,
+  508
+ ],
+ "\t * Why a pending interrupt is not being taken.\n",
+ [
+  510,
+  510
+ ],
+ "\t * The PIC latches one request per line, so a tick arriving while the\n\t * previous one is still unacknowledged is lost outright.  Measured on\n\t * hardware, a third of IRQ0 went that way while a guest's music ran\n\t * slow, and polling the timer four times more often changed nothing -\n\t * so the delay is here, not in the PIT.  These two counters separate\n\t * a guest that is holding interrupts off itself from an emulator that\n\t * is not offering them often enough.\n",
+ [
+  525,
+  525
+ ],
+ "\tif (cpu->intr) {\n\t\tif (cpu->flags & IF) g_intr_taken++;\n\t\telse g_intr_blocked_if++;\n",
+ [
+  502,
+  502
+ ],
+ [
+  5123,
+  5126
+ ],
+ "\t\t/* The request was withdrawn or masked before we got here, so\n\t\t * INTR is no longer asserted and there is nothing to take; see\n\t\t * i8259_read_irq(). */\n\t\tif (no < 0) goto no_irq;\n\t\tCIRCLE_PC_IRQ_DELIVERED(no);\n\t\tg_wl_hw_irq++;\n",
+ [
+  5127,
+  5128
+ ],
+ "\t\t\texclog_note(cpu, cpu->excno);\n",
+ [
+  5129,
+  5129
+ ],
+ "\t\t\t\tg_exc_triple++;\n",
+ [
+  5130,
+  5134
+ ],
+ "no_irq:\n",
+ [
+  5135,
+  5143
+ ],
+ "\t\tcase EX_PF: g_wl_exc_pf++; break;\n\t\tcase EX_GP: g_wl_exc_gp++; break;\n\t\tdefault:    g_wl_exc_other++; break;\n",
+ [
+  5147,
+  5147
+ ],
+ "\t\t/*\n\t\t * The delivered exception, for the host tools.  This is the one\n\t\t * place worth recording it: THROW expands at hundreds of sites and\n\t\t * putting the record there added 8 KB of .data and took the board\n\t\t * over the edge, while every exception the guest actually takes\n\t\t * passes through here.  The block is in PSRAM, so it costs no SRAM.\n\t\t */\n",
+ [
+  5143,
+  5148
+ ],
+ "\t\texclog_note(cpu, cpu->excno);\n",
+ [
+  5149,
+  5151
+ ],
+ "\t\t\t\tg_exc_triple++;\n",
+ [
+  5152,
+  5155
+ ],
+ "\t\t\texclog_note(cpu, cpu->excno);\n",
+ [
+  5156,
+  5156
+ ],
+ "\t\t\t\tg_exc_triple++;\n",
+ [
+  5157,
+  5175
+ ],
+ "\tfrank_diag_exc(cpu->seg[SEG_CS].base, cpu->ip, (uint32_t)excno,\n\t               (uint32_t)excerr, (uint32_t)cpu->flags);\n",
+ [
+  5176,
+  5201
+ ],
+ "#if defined(FENIX86_BUILD)\n\tcpu->device_repeat_limit = 0;\n",
+ [
+  5302,
+  5302
+ ],
+ [
+  5211,
+  5211
+ ],
+ [
+  5203,
+  5209
+ ],
+ "\tcpu->power_off = false;\n",
+ [
+  5210,
+  5215
+ ],
+ "\t\t/* Out of reset the machine is in real mode, where the limit\n\t\t * is not checked; see the note in i386.h. */\n\t\tcpu->seg[i].lo = 0;\n\t\tcpu->seg[i].hi = 0xffffffffu;\n",
+ [
+  5216,
+  5251
+ ],
+ "\tcpu->seg[SEG_CS].lo = 0;\n\tcpu->seg[SEG_CS].hi = 0xffffffffu;\n",
+ [
+  5252,
+  5259
+ ],
+ "\tcpu->seg[SEG_SS].lo = 0;\n\tcpu->seg[SEG_SS].hi = 0xffffffffu;\n",
+ [
+  5260,
+  5279
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * FRANK_WORKLOAD_PROFILE_V88: mode snapshot taken when the stats file is\n * written.  Together with the backedge split it distinguishes \"the guest was\n * not in VM86+paging during the window\" from \"it was, and the JIT still saw\n * nothing worth compiling\" - two situations that every previous capture in\n * this sequence left indistinguishable.\n",
+ [
+  1783,
+  1783
+ ],
+ "void cpui386_diag_mode(CPUI386 *cpu, u32 out[5])\n",
+ [
+  1238,
+  1238
+ ],
+ "\tout[0] = (u32)cpu->cr0;\n\tout[1] = (u32)cpu->flags;\n\tout[2] = (u32)cpu->cr3;\n\tout[3] = (u32)cpu->cpl;\n\tout[4] = (u32)cpu->code16;\n",
+ [
+  1235,
+  1236
+ ],
+ [
+  5280,
+  5281
+ ],
+ [
+  508,
+  508
+ ],
+ "\t * Clear the diagnostic latches.\n",
+ [
+  510,
+  510
+ ],
+ "\t * They live in the PSRAM hole at guest physical 0xa8000, and psram_test()\n\t * does not leave the whole of it zeroed - slots read back as values like\n\t * 997109, which is enough to make a \"have I latched yet\" flag say yes\n\t * before anything has happened.  Two diagnostics were read as real\n\t * findings that way before this was noticed, so zero them here, once, at\n\t * the only point that is guaranteed to run after the memory test and\n\t * before the guest.\n",
+ [
+  525,
+  525
+ ],
+ "#if NJIT_EXIT_RING\n",
+ [
+  5293,
+  5293
+ ],
+ "\t\tvolatile u32 *d_ = (volatile u32 *)(0x11000000u + 0x000a8000u);\n\t\tfor (unsigned k = NJ_V6_EXC; k <= NJ_V6_ISR_SEEN; k++)\n\t\t\td_[k] = 0u;\n",
+ [
+  5299,
+  5299
+ ],
+ [
+  5302,
+  5303
+ ],
+ [
+  5282,
+  5282
+ ],
+ "\t/* These callbacks are optional and are consulted from the real-mode INT\n\t * 2F path.  malloc() is deliberately not assumed to return zeroed memory:\n\t * leaving either field uninitialised can branch through a stale/poisoned\n\t * function pointer during BIOS/DOS startup.  cpui386_reset() intentionally\n\t * leaves them alone so a configured host hook survives a CPU reset. */\n\tcpu->int2f_handler = NULL;\n\tcpu->int2f_opaque = NULL;\n\tcpui386_set_gen(cpu, gen);\n",
+ [
+  5279,
+  5279
+ ],
+ [
+  5291,
+  5311
+ ],
+ "#ifdef FENIX86_BUILD\n\tcpu->a20_mask = UINT32_MAX;\n",
+ [
+  5302,
+  5303
+ ],
+ [
+  5313,
+  5326
+ ],
+ [
+  1781,
+  1781
+ ],
+ " * What the processor is, after it has been built.\n",
+ [
+  958,
+  958
+ ],
+ " * The generation is read in one place - CPUID - and the memory size is a\n * bound on physical accesses, so both can be changed while the emulator is\n * stopped between instructions.  That is what lets the settings menu offer a\n * restart that means something without a teardown for every device.\n",
+ [
+  961,
+  961
+ ],
+ "void cpui386_set_gen(CPUI386 *cpu, int gen)\n",
+ [
+  965,
+  965
+ ],
+ "\tassert(pc_cpu_profile_valid(gen));\n",
+ [
+  5283,
+  5283
+ ],
+ "\tcase PC_CPU_386: cpu->flags_mask = EFLAGS_MASK_386; break;\n\tcase PC_CPU_486: cpu->flags_mask = EFLAGS_MASK_486; break;\n\tdefault:        cpu->flags_mask = EFLAGS_MASK_586; break;\n",
+ [
+  5288,
+  5289
+ ],
+ [
+  5278,
+  5279
+ ],
+ "void cpui386_set_fpu(CPUI386 *cpu, int enabled)\n",
+ [
+  5281,
+  5281
+ ],
+ "\tif (enabled && !cpu->fpu) {\n",
+ [
+  5324,
+  5324
+ ],
+ "\t} else if (!enabled && cpu->fpu) {\n",
+ [
+  5330,
+  5330
+ ],
+ "\t\tcpu->fpu = NULL;\n",
+ [
+  5299,
+  5299
+ ],
+ [
+  5319,
+  5320
+ ],
+ "void cpui386_set_mem_size(CPUI386 *cpu, long size)\n",
+ [
+  5322,
+  5322
+ ],
+ "\tcpu->phys_mem_size = size;\n",
+ [
+  5325,
+  5333
+ ],
+ "#if !defined(_WIN32) && !defined(__wasm__) && !defined(CIRCLE_BUILD)\n",
+ [
+  5335,
+  5402
+ ],
+ "#if defined(WYSE_BUILD)\nvoid wyse_a20_changed(int enabled);\n",
+ [
+  5341,
+  5341
+ ],
+ [
+  5403,
+  5404
+ ],
+ "\tconst uword mask = enabled ? UINT32_MAX : 0xFFEFFFFFu;\n#ifdef FENIX86_BUILD\n\tif (cpu->a20_mask != mask)\n\t\ttlb_clear(cpu);\n",
+ [
+  5341,
+  5341
+ ],
+ "\tcpu->a20_mask = mask;\n#if defined(WYSE_BUILD)\n\twyse_a20_changed(enabled);\n",
+ [
+  5341,
+  5341
+ ],
+ [
+  5340,
+  5340
+ ],
+ [
+  5342,
+  5342
+ ],
+ [
+  5408,
+  5483
+ ],
+ [
+  5478,
+  5478
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\n",
+ [
+  1781,
+  1781
+ ],
+ " * State exchange with VT-x (Wyse port).\n",
+ [
+  958,
+  958
+ ],
+ " * Segment flags here are the descriptor's second word shifted down by 8 -\n * type, S, DPL, P, limit 19:16, AVL, L, D/B, G - which is the VMCS\n * access-rights layout except for the limit nibble.\n",
+ [
+  961,
+  961
+ ],
+ "static u32 wyse_import_limit[8], wyse_import_ar[8];\n",
+ [
+  949,
+  949
+ ],
+ "void cpui386_import_state(CPUI386 *cpu, const WyseCpuState *s)\n",
+ [
+  965,
+  965
+ ],
+ "\twyse_real_loaded = 0;\n",
+ [
+  5233,
+  5233
+ ],
+ "\t\tREGi(i) = s->gpr[i];\n\tcpu->flags = s->eflags;\n",
+ [
+  5236,
+  5236
+ ],
+ "\tcpu->cr0 = s->cr0;\n\tcpu->cr2 = s->cr2;\n\tcpu->cr3 = s->cr3;\n\tcpu->gdt.base = s->gdt_base;\n\tcpu->gdt.limit = s->gdt_limit;\n\tcpu->idt.base = s->idt_base;\n\tcpu->idt.limit = s->idt_limit;\n",
+ [
+  5238,
+  5238
+ ],
+ "\tconst bool pm = s->cr0 & 1, v86 = pm && (s->eflags & VM);\n",
+ [
+  5211,
+  5211
+ ],
+ "\t\tcpu->seg[i].sel = s->seg[i].sel;\n\t\tcpu->seg[i].base = s->seg[i].base;\n\t\tcpu->seg[i].limit = s->seg[i].limit;\n\t\twyse_import_limit[i] = s->seg[i].limit;\n\t\twyse_import_ar[i] = s->seg[i].ar;\n\t\tconst u32 ar = s->seg[i].ar;\n\t\tif ((!pm || v86) && i < SEG_LDT) {\n\t\t\tcpu->seg[i].flags = 0;\n\t\t\tcpu->seg[i].lo = 0;\n\t\t\tcpu->seg[i].hi = 0xffffffffu;\n\t\t} else if (ar & 0x10000) {\n\t\t\tcpu->seg[i].flags = 0;\n\t\t\tcpu->seg[i].lo = i < SEG_LDT ? 1 : 0;\n\t\t\tcpu->seg[i].hi = i < SEG_LDT ? 0 : 0xffffffffu;\n",
+ [
+  5088,
+  5088
+ ],
+ "\t\t\tconst u32 raw = (ar & 0x8000) ? s->seg[i].limit >> 12 : s->seg[i].limit;\n\t\t\tcpu->seg[i].flags = (ar & 0xf0ff) | (((raw >> 16) & 0xf) << 8);\n\t\t\tseg_set_bounds(cpu, i);\n",
+ [
+  5114,
+  5115
+ ],
+ "\tif (!pm || v86) {\n\t\tcpu->cpl = v86 ? 3 : 0;\n\t\tcpu->code16 = true;\n\t\tcpu->sp_mask = 0xffff;\n",
+ [
+  5071,
+  5071
+ ],
+ "\t\tcpu->cpl = (s->seg[SEG_SS].ar >> 5) & 3;\n",
+ [
+  1229,
+  1229
+ ],
+ "\t\tcpu->sp_mask = (cpu->seg[SEG_SS].flags & SEG_B_BIT) ? 0xffffffffu : 0xffff;\n",
+ [
+  1230,
+  1230
+ ],
+ "\tcpu->ip = cpu->next_ip = s->eip;\n\tcpu->halt = s->halted;\n",
+ [
+  5309,
+  5309
+ ],
+ "#ifdef FENIX86_BUILD\n\tcpu->prefetch_base = UINT32_MAX;\n",
+ [
+  5302,
+  5302
+ ],
+ [
+  5237,
+  5237
+ ],
+ [
+  5242,
+  5243
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\nbool cpui386_deliver(CPUI386 *cpu, int no, bool pusherr, uint32_t err, int ext)\n",
+ [
+  5245,
+  5245
+ ],
+ [
+  4005,
+  4005
+ ],
+ "\tcpu->excerr = err;\n\tif (call_isr(cpu, no, pusherr, ext))\n",
+ [
+  3696,
+  3696
+ ],
+ "\t/* the delivery faulted: that fault, and if it too fails, a double */\n\tconst int ex = cpu->excno;\n\tconst bool pe = ex == EX_DF || ex == EX_TS || ex == EX_NP || ex == EX_SS ||\n\t\t\tex == EX_GP || ex == EX_PF;\n\tcpu->next_ip = cpu->ip;\n\tif (call_isr(cpu, ex, pe, 1))\n",
+ [
+  3696,
+  3696
+ ],
+ "\treturn call_isr(cpu, EX_DF, true, 1);\n",
+ [
+  3715,
+  3715
+ ],
+ [
+  3826,
+  3826
+ ],
+ [
+  3821,
+  3821
+ ],
+ "void cpui386_export_state(CPUI386 *cpu, WyseCpuState *s)\n",
+ [
+  3916,
+  3916
+ ],
+ [
+  5233,
+  5233
+ ],
+ "\t\ts->gpr[i] = REGi(i);\n\ts->eflags = cpu_getflags(cpu) | 2;\n\ts->eip = cpu->next_ip;\n\ts->cr0 = cpu->cr0;\n\ts->cr2 = cpu->cr2;\n\ts->cr3 = cpu->cr3;\n\ts->gdt_base = cpu->gdt.base;\n\ts->gdt_limit = cpu->gdt.limit;\n\ts->idt_base = cpu->idt.base;\n\ts->idt_limit = cpu->idt.limit;\n\ts->halted = cpu->halt;\n",
+ [
+  5235,
+  5235
+ ],
+ "\tconst bool pm = cpu->cr0 & 1, v86 = pm && (s->eflags & VM);\n",
+ [
+  5211,
+  5211
+ ],
+ "\t\ts->seg[i].sel = (u16)cpu->seg[i].sel;\n\t\ts->seg[i].base = cpu->seg[i].base;\n\t\ts->seg[i].limit = cpu->seg[i].limit;\n\t\tconst u32 fl = cpu->seg[i].flags;\n\t\tif (i < SEG_LDT && v86) {\n\t\t\ts->seg[i].base = (cpu->seg[i].sel & 0xffff) << 4;\n\t\t\ts->seg[i].limit = 0xffff;\n\t\t\ts->seg[i].ar = 0xf3;\n\t\t} else if (i < SEG_LDT && !pm) {\n\t\t\t/* a real CPU keeps the cached limit on a real-mode load */\n\t\t\tif (wyse_import_limit[i] > s->seg[i].limit)\n\t\t\t\ts->seg[i].limit = wyse_import_limit[i];\n\t\t\t/* keep the hidden G and D/B bits (big real mode); VT-x wants G\n\t\t\t * set for a limit over 1 MB, and a page-granular limit with G */\n\t\t\tu32 cached = wyse_import_ar[i] & 0xc000;\n\t\t\tif (wyse_real_loaded & (1u << i))\n\t\t\t\tcached &= ~0x4000u;\n\t\t\tu32 ar = (i == SEG_CS ? 0x9b : 0x93) | cached;\n\t\t\tif (s->seg[i].limit > 0xfffff) {\n\t\t\t\tar |= 0x8000;\n\t\t\t\ts->seg[i].limit |= 0xfff;\n\t\t\t} else if ((ar & 0x8000) && (s->seg[i].limit & 0xfff) != 0xfff) {\n\t\t\t\tar &= ~0x8000u;\n",
+ [
+  5159,
+  5159
+ ],
+ "\t\t\ts->seg[i].ar = ar;\n\t\t} else if (i < SEG_LDT && cpu->seg[i].lo > cpu->seg[i].hi) {\n\t\t\ts->seg[i].ar = 0x10000;     /* null selector: unusable */\n\t\t} else if (i == SEG_LDT) {\n\t\t\ts->seg[i].ar = (cpu->seg[i].sel & ~3) ? ((fl & 0xf0ff) | 0x80) : 0x10000;\n\t\t} else if (i == SEG_TR) {\n\t\t\ts->seg[i].ar = (fl & 0xf0f0) | (((fl & 0xf) == 1 || (fl & 0xf) == 3) ? 3 : 11) | 0x80;\n",
+ [
+  5088,
+  5088
+ ],
+ "\t\t\ts->seg[i].ar = (fl & 0xf0ff) | ((fl & 0x10) ? 1 : 0);  /* code/data: accessed */\n",
+ [
+  5114,
+  5115
+ ],
+ [
+  5119,
+  5120
+ ],
+ "#if defined(WYSE_BUILD)\nint cpui386_burst(CPUI386 *cpu, int max, int quiet_max)\n",
+ [
+  5122,
+  5122
+ ],
+ "\tcpu->burst = 0;\n\tcpu->burst_quiet = 0;\n\tcpu->burst_quiet_max = quiet_max;\n\tcpu->burst_mmio_seen = cpu->burst_mmio;\n\tcpui386_step(cpu, max);\n\tint n = cpu->burst;\n\tcpu->burst = 0;\n\treturn n;\n",
+ [
+  5119,
+  5119
+ ],
+ [
+  5302,
+  5302
+ ],
+ [
+  5302,
+  5302
+ ]
+]

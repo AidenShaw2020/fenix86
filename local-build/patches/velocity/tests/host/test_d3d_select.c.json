@@ -1,0 +1,21 @@
+[
+ [
+  1,
+  165
+ ],
+ "        /* The wyseDOS channel: CAP_D3D selects the Gen8 engine. */\n        { 1, V9X_DD_ENGINE_TYPE_WYSE_GEN8, 0ul, V9X_D3D_SELECT_NONE },\n        { 1, V9X_DD_ENGINE_TYPE_WYSE_GEN8, V9X_DD_ENGINE_CAP_D3D,\n          V9X_D3D_SELECT_GEN8 },\n        { 0, V9X_DD_ENGINE_TYPE_WYSE_GEN8, V9X_DD_ENGINE_CAP_D3D,\n",
+ [
+  163,
+  163
+ ],
+ "        { 1, V9X_DD_ENGINE_TYPE_WYSE_GEN8, V9X_DD_ENGINE_CAP_D3D_SOFTWARE,\n",
+ [
+  165,
+  165
+ ],
+ "        { 1, 16ul, V9X_DD_ENGINE_CAP_D3D, V9X_D3D_SELECT_NONE },\n",
+ [
+  167,
+  208
+ ]
+]

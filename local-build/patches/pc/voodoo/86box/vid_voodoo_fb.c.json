@@ -1,0 +1,78 @@
+[
+ [
+  1,
+  20
+ ],
+ [
+  22,
+  23
+ ],
+ "#include \"../voodoo_port.h\"\n",
+ [
+  36,
+  119
+ ],
+ "    if (read_addr > voodoo->fb_mask - (sizeof(temp) - 1))\n",
+ [
+  121,
+  171
+ ],
+ "    if (read_addr > voodoo->fb_mask - (sizeof(temp) - 1))\n",
+ [
+  173,
+  460
+ ],
+ "static bool lfb_stipple_pass(voodoo_params_t *params, unsigned x, unsigned y)\n",
+ [
+  463,
+  463
+ ],
+ "    const bool enabled = params->fbzMode & FBZ_STIPPLE;\n    const uint32_t mask = params->stipple;\n    if (params->fbzMode & FBZ_STIPPLE_PATT) {\n        const unsigned bit = ((y & 3u) << 3) | (~x & 7u);\n        return !enabled || (mask & (1u << bit));\n",
+ [
+  456,
+  456
+ ],
+ "    params->stipple = voodoo_stipple_rotate(mask, 1);\n    return !enabled || (mask & 0x80000000u);\n",
+ [
+  459,
+  560
+ ],
+ "    const unsigned raster_y = y;\n",
+ [
+  561,
+  580
+ ],
+ "    voodoo_port_vram_written(voodoo, write_addr, 4);\n    voodoo_port_vram_written(voodoo, write_addr_aux, 4);\n",
+ [
+  581,
+  590
+ ],
+ "            if (!lfb_stipple_pass(&voodoo->params, x >> 1, raster_y))\n",
+ [
+  611,
+  612
+ ],
+ [
+  604,
+  779
+ ],
+ "    const unsigned raster_y = y;\n",
+ [
+  780,
+  801
+ ],
+ "    voodoo_port_vram_written(voodoo, write_addr, 4);\n    voodoo_port_vram_written(voodoo, write_addr_aux, 4);\n",
+ [
+  802,
+  811
+ ],
+ "            if (!lfb_stipple_pass(&voodoo->params, (x >> 1) + c, raster_y))\n",
+ [
+  832,
+  833
+ ],
+ [
+  825,
+  901
+ ]
+]

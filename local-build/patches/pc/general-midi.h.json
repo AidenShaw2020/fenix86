@@ -1,0 +1,21 @@
+[
+ [
+  1,
+  50
+ ],
+ "static const gm_envelope_t gm_envelopes[128] = {\n",
+ [
+  52,
+  91
+ ],
+ "static const uint16_t  pitch_bend_table[25] = {\n",
+ [
+  93,
+  97
+ ],
+ "static const int32_t note_frequencies_m_100[128] = {\n",
+ [
+  99,
+  173
+ ]
+]

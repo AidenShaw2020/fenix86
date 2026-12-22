@@ -1,0 +1,411 @@
+[
+ [
+  1,
+  23
+ ],
+ "#include \"i386.h\"\n",
+ [
+  24,
+  24
+ ],
+ "#include <pico/time.h>\n#include \"audiodiag.h\"\n",
+ [
+  25,
+  30
+ ],
+ [
+  32,
+  34
+ ],
+ [
+  39,
+  79
+ ],
+ "    frank_diag_ev(FRANK_EV_DMA_IO, (uint8_t)(nport & 0xff), 0x80, (uint32_t)data);\n",
+ [
+  80,
+  92
+ ],
+ "    frank_diag_ev(FRANK_EV_DMA_IO, (uint8_t)(nport & 0xff), 0x480, (uint32_t)data);\n",
+ [
+  93,
+  160
+ ],
+ "    if (nreg) {\n        int now = r->now[COUNT];\n#if I8257_COUNT_IS_PLAY_POS\n        /*\n         * Report where playback is, not where the transfer is.\n         *\n         * now[COUNT] advances when a chunk is handed to the device, and the\n         * device then sits on it: the Sound Blaster keeps up to\n         * sb16_lead_bytes() queued ahead of the DAC.  A guest that reads\n         * this register to find the play cursor is therefore told that more\n         * has been played than really has, by the whole lead.\n         *\n         * Teenagent's mixer at CS:04e2 does exactly that: it reads the count\n         * into BX, refuses to mix when BX <= 100 so as not to overwrite what\n         * the card is about to clock out, and otherwise writes into the live\n         * DMA region.  Measured on the board, this count advances in steps of\n         * 20 to 88 bytes and the lead is 88 - so the error very nearly\n         * cancels the 100-byte guard the guest relies on, and it mixes over\n         * audio we have already queued.  That lands mid-sound as a click, and\n         * only while the guest is actually mixing, which is why one music\n         * track crackles and a sparser one does not.\n         *\n         * Subtracting what the owner still holds hands the guest the cursor\n         * it thinks it is reading, and makes its own guard mean what it says.\n         */\n        if (r->queued_handler) {\n            int queued = r->queued_handler(r->opaque,\n                                           ichan + (d->dshift ? 4 : 0));\n            if (queued > 0) {\n                now -= queued;\n                if (now < 0) now = 0;\n",
+ [
+  239,
+  239
+ ],
+ [
+  243,
+  243
+ ],
+ [
+  240,
+  240
+ ],
+ "        val = (r->base[COUNT] << d->dshift) - now;\n",
+ [
+  184,
+  184
+ ],
+ [
+  164,
+  164
+ ],
+ [
+  186,
+  186
+ ],
+ [
+  188,
+  188
+ ],
+ [
+  166,
+  172
+ ],
+ "    frank_diag_ev(FRANK_EV_DMA_IO, (uint8_t)(nport & 0xff), 0x0, (uint32_t)data);\n",
+ [
+  173,
+  191
+ ],
+ "    frank_diag_ev(FRANK_EV_DMA_IO, (uint8_t)(nport & 0xff), 0x8, (uint32_t)data);\n",
+ [
+  192,
+  278
+ ],
+ [
+  1,
+  1
+ ],
+ " * The DMA controller's side of the Sound Blaster handshake, in PSRAM.\n",
+ [
+  3,
+  3
+ ],
+ " * Sierra's SNDBLAST.DRV does not hook an interrupt to decide whether the\n * card is real: it programs channel 1, sends the DSP a one-byte block,\n * waits about four milliseconds and reads the status register at 0x08\n * looking for channel 1's terminal-count bit.  Whether that bit is set at\n * the moment of that read is the whole test, and it is invisible from\n * outside - hence these slots, on the same page as the SB diagnostics.\n",
+ [
+  23,
+  23
+ ],
+ [
+  1,
+  1
+ ],
+ " * Ordinary memory, not a fixed address - see the same note in i386.c.\n * The DMA engine and the status-register reader both wrote here on every\n * transfer, into whatever a Raspberry Pi happens to keep at 0x110aa000.\n",
+ [
+  23,
+  23
+ ],
+ "#define DMA_DIAG_WORDS 352u\nstatic volatile uint32_t dma_diag_block[DMA_DIAG_WORDS];\n#define DMA_DIAG dma_diag_block\n#define DMA_DIAG_STATRD 136   /* reads of the status register */\n#define DMA_DIAG_STATV  137   /* 137..144: the last eight values returned */\n#define DMA_DIAG_TC     145   /* terminal counts recorded */\n#define DMA_DIAG_RUN    146   /* channel runs */\n#define DMA_DIAG_LASTN  147   /* what the handler last returned */\n#define DMA_DIAG_LASTL  148   /* the length it was measured against */\n#define DMA_DIAG_MASK   149   /* channel mask at the last status read */\n#define DMA_DIAG_TCUS   150   /* when the terminal count was last set */\n#define DMA_DIAG_SRING  160   /* 160..223: 32 x (time_us, value) */\n#define DMA_DIAG_SRING_N 32u\n#define DMA_DIAG_RRING  224   /* 224..319: 32 x (cs, ip, value) */\n#define DMA_DIAG_IRING  320   /* 320..351: which controller instance */\n",
+ [
+  32,
+  32
+ ],
+ "/* Called from the machine's port decoder, which is where the CPU state is\n * reachable; see the note at the status register above. */\nvoid i8257_diag_note_reader(uint32_t cs, uint32_t ip, uint32_t val)\n",
+ [
+  79,
+  79
+ ],
+ "    const uint32_t k = DMA_DIAG[DMA_DIAG_STATRD];\n    const uint32_t i = DMA_DIAG_RRING + 3u * ((k - 1u) % DMA_DIAG_SRING_N);\n    DMA_DIAG[i] = cs;\n    DMA_DIAG[i + 1u] = ip;\n    DMA_DIAG[i + 2u] = 0x100u | (val & 0xffu);\n",
+ [
+  89,
+  90
+ ],
+ [
+  279,
+  287
+ ],
+ [
+  227,
+  227
+ ],
+ "            const uint32_t k = DMA_DIAG[DMA_DIAG_STATRD];\n            DMA_DIAG[DMA_DIAG_STATV + (k & 7u)] = 0x100u | (uint32_t)val;\n            DMA_DIAG[DMA_DIAG_SRING + 2u * (k % DMA_DIAG_SRING_N)] =\n                time_us_32();\n            DMA_DIAG[DMA_DIAG_SRING + 2u * (k % DMA_DIAG_SRING_N) + 1u] =\n                0x100u | (uint32_t)val;\n            DMA_DIAG[DMA_DIAG_IRING + (k % DMA_DIAG_SRING_N)] =\n                (uint32_t)(uintptr_t)d;\n            DMA_DIAG[DMA_DIAG_STATRD] = k + 1u;\n",
+ [
+  213,
+  213
+ ],
+ "        DMA_DIAG[DMA_DIAG_MASK] = d->mask;\n",
+ [
+  288,
+  309
+ ],
+ "void i8257_dma_hold_DREQ(IsaDma *obj, int nchan)\n",
+ [
+  311,
+  316
+ ],
+ "void i8257_dma_release_DREQ(IsaDma *obj, int nchan)\n",
+ [
+  318,
+  323
+ ],
+ [
+  514,
+  514
+ ],
+ [
+  517,
+  518
+ ],
+ "static void i8257_channel_run(I8257State *d, int ichan)\n",
+ [
+  520,
+  520
+ ],
+ [
+  329,
+  349
+ ],
+ "    DMA_DIAG[DMA_DIAG_RUN]++;\n    DMA_DIAG[DMA_DIAG_LASTN] = (uint32_t)n;\n    DMA_DIAG[DMA_DIAG_LASTL] = (uint32_t)((r->base[COUNT] + 1) << ncont);\n",
+ [
+  350,
+  352
+ ],
+ "        DMA_DIAG[DMA_DIAG_TC]++;\n        DMA_DIAG[DMA_DIAG_TCUS] = time_us_32();\n        /* 8237 auto-initialization reloads both current registers at TC,\n         * even if the peripheral deasserted DREQ (single-cycle SB DSP).\n         * Leaving now[COUNT] at length exposes FFFF until the next refill;\n         * drivers such as Teenagent use that count to mix into live DMA RAM.\n         */\n        if (r->mode & 0x10) {\n            i8257_init_chan(d, ichan);\n",
+ [
+  377,
+  378
+ ],
+ [
+  386,
+  387
+ ],
+ "void i8257_dma_run(void *opaque)\n",
+ [
+  391,
+  391
+ ],
+ [
+  358,
+  399
+ ],
+ "    r->queued_handler = NULL;\n",
+ [
+  400,
+  402
+ ],
+ "/* Optional: let a channel's owner say how much it is still holding, so the\n * count register can report the play position.  See i8257_read_chan(). */\nvoid i8257_dma_set_queued_handler(IsaDma *obj, int nchan,\n                                  IsaDmaQueuedHandler queued_handler)\n",
+ [
+  404,
+  404
+ ],
+ [
+  410,
+  410
+ ],
+ "    d->regs[nchan & 3].queued_handler = queued_handler;\n",
+ [
+  406,
+  407
+ ],
+ [
+  403,
+  407
+ ],
+ "int i8257_dma_read_memory(IsaDma *obj, int nchan, void *buf, int pos,\n                          int len)\n",
+ [
+  409,
+  413
+ ],
+ "    if (i8257_is_verify_transfer(r)) {\n",
+ [
+  415,
+  415
+ ],
+ [
+  424,
+  425
+ ],
+ [
+  417,
+  418
+ ],
+ "        /* Decrement mode: guest address runs backwards */\n        hwaddr base = addr - pos - len;\n        for (hwaddr i = 0; base + i < d->phys_mem_size && i < (hwaddr)len; i++) {\n            uint32_t a = (uint32_t)(base + i);\n            p[i] =\n#if EMULATE_LTEMS\n            ems_in_window(a) ? *ems_host_ptr(a) :\n",
+ [
+  461,
+  461
+ ],
+ "             d->phys_mem[a];\n",
+ [
+  377,
+  377
+ ],
+ "        //cpu_physical_memory_read (d->phys_mem + addr - pos - len, buf, len);\n        /* What about 16bit transfers? */\n        for (int i = 0; i < len >> 1; i++) {\n            uint8_t b = p[len - i - 1];\n            p[i] = b;\n",
+ [
+  377,
+  377
+ ],
+ [
+  365,
+  365
+ ],
+ "        /* Normal (increment) mode */\n        hwaddr base = addr + pos;\n        for (hwaddr i = 0; base + i < d->phys_mem_size && i < (hwaddr)len; i++) {\n            uint32_t a = (uint32_t)(base + i);\n            p[i] =\n#if EMULATE_LTEMS\n             ems_in_window(a) ? *ems_host_ptr(a) :\n",
+ [
+  344,
+  344
+ ],
+ "             d->phys_mem[a];\n",
+ [
+  377,
+  377
+ ],
+ "        //cpu_physical_memory_read (addr + pos, buf, len);\n",
+ [
+  378,
+  379
+ ],
+ [
+  426,
+  428
+ ],
+ [
+  1,
+  1
+ ],
+ " * Account for a DMA cycle that was performed outside a transfer handler.\n",
+ [
+  3,
+  3
+ ],
+ " * The 8237 advances the channel on every cycle it runs, so a guest can watch\n * the current-count register move and learn which channel a card is wired to.\n * i8257_dma_write_memory() moves the bytes but leaves the channel untouched,\n * which is right for the floppy and for Sound Blaster playback: both are\n * called from inside a transfer handler, and i8257_channel_run() writes\n * now[COUNT] from the handler's return value afterwards.\n",
+ [
+  3,
+  3
+ ],
+ " * DSP command 0xe2 is the exception.  It performs exactly one DMA cycle on\n * its own, and a driver identifies the card's DMA channel by issuing it and\n * then reading the count back.  With the channel frozen there is nothing to\n * see, and Supaplex's BLASTER.SND spins on the count register - measured at\n * forty thousand reads of port 0x13, the 8237 alias of the channel 1 count -\n * before giving up, masking the channel, uninstalling its interrupt handler\n * and restarting the application.\n",
+ [
+  23,
+  23
+ ],
+ "void i8257_dma_advance(IsaDma *obj, int nchan, int len)\n",
+ [
+  79,
+  79
+ ],
+ "    I8257State *s = I8257(obj);\n    I8257Regs *r = &s->regs[nchan & 3];\n",
+ [
+  82,
+  82
+ ],
+ "    r->now[COUNT] += len;\n",
+ [
+  89,
+  90
+ ],
+ [
+  1,
+  1
+ ],
+ " * How far this channel has already been transferred.\n",
+ [
+  3,
+  3
+ ],
+ " * The memory helpers take the position within the transfer as `pos` and add\n * it to now[ADDR]; a transfer handler passes the absolute position it was\n * given, so the two agree.  A caller doing a single cycle of its own has\n * nothing to pass, and passing 0 makes every such cycle land on the same\n * byte - which is what let two DSP 0xe2 identification writes both hit\n * Supaplex's dispatch table entry instead of two consecutive scratch bytes.\n",
+ [
+  23,
+  23
+ ],
+ "uint32_t i8257_dma_get_pos(IsaDma *obj, int nchan)\n",
+ [
+  79,
+  79
+ ],
+ "    I8257State *s = I8257(obj);\n",
+ [
+  82,
+  82
+ ],
+ "    return s->regs[nchan & 3].now[COUNT];\n",
+ [
+  89,
+  90
+ ],
+ "void i8257_set_cpu(I8257State *d, struct CPUI386 *cpu) { if (d) d->cpu = cpu; }\n",
+ [
+  90,
+  90
+ ],
+ "int i8257_dma_write_memory(IsaDma *obj, int nchan, void *buf, int pos,\n                           int len)\n",
+ [
+  92,
+  92
+ ],
+ "    I8257State *s = I8257(obj);\n    I8257Regs *r = &s->regs[nchan & 3];\n",
+ [
+  412,
+  413
+ ],
+ "    /* This reaches guest memory without passing through the store path,\n     * so nothing else would notice code arriving here. */\n    cpu_prefetch_invalidate(s->cpu);\n",
+ [
+  413,
+  413
+ ],
+ "    if (i8257_is_verify_transfer(r)) {\n",
+ [
+  415,
+  415
+ ],
+ [
+  424,
+  425
+ ],
+ [
+  417,
+  418
+ ],
+ "        /* Decrement mode */\n        hwaddr base = addr - pos - len;\n        for (hwaddr i = 0; base + i < s->phys_mem_size && i < (hwaddr)len; i++) {\n            uint32_t a = (uint32_t)(base + i);\n#if EMULATE_LTEMS\n            if (ems_in_window(a))\n                *ems_host_ptr(a) = p[i];\n            else\n",
+ [
+  461,
+  461
+ ],
+ "                s->phys_mem[a] = p[i];\n            /* Marked 0xDA00 so a hit is unmistakably a bus-master write and\n             * not a store by the emulated CPU. */\n            frank_diag_wp(a, p[i], 0xda00u, (uint32_t)nchan);\n",
+ [
+  377,
+  377
+ ],
+ "        cpu_watch_bus_write(s->cpu, (uint32_t)base, (uint32_t)len, 0xda00u | nchan);\n        //cpu_physical_memory_write (addr - pos - len, buf, len);\n        /* What about 16bit transfers? */\n        for (int i = 0; i < len; i++) {\n            uint8_t b = p[len - i - 1];\n            p[i] = b;\n",
+ [
+  377,
+  377
+ ],
+ [
+  365,
+  365
+ ],
+ "        /* Normal (increment) mode */\n        hwaddr base = addr + pos;\n        for (hwaddr i = 0; base + i < s->phys_mem_size && i < (hwaddr)len; i++) {\n            uint32_t a = (uint32_t)(base + i);\n#if EMULATE_LTEMS\n            if (ems_in_window(a))\n                *ems_host_ptr(a) = p[i];\n            else\n",
+ [
+  344,
+  344
+ ],
+ "                s->phys_mem[a] = p[i];\n            /* Marked 0xDA00 so a hit is unmistakably a bus-master write and\n             * not a store by the emulated CPU. */\n            frank_diag_wp(a, p[i], 0xda00u, (uint32_t)nchan);\n",
+ [
+  377,
+  377
+ ],
+ "        cpu_watch_bus_write(s->cpu, (uint32_t)base, (uint32_t)len, 0xda00u | nchan);\n        //cpu_physical_memory_write (addr + pos, buf, len);\n",
+ [
+  378,
+  379
+ ],
+ [
+  426,
+  428
+ ],
+ [
+  450,
+  545
+ ],
+ "        d->regs[i].queued_handler = NULL;\n",
+ [
+  546,
+  658
+ ],
+ "        d->regs[i].queued_handler = NULL;\n",
+ [
+  659,
+  663
+ ]
+]

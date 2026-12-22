@@ -1,0 +1,11 @@
+[
+ [
+  1,
+  46
+ ],
+ "/* Gen8 through the wyseDOS render channel (d3d_gen8.c). */\n#define V9X_D3D_SELECT_GEN8      18ul\n",
+ [
+  47,
+  57
+ ]
+]

@@ -1,0 +1,33 @@
+[
+ [
+  1,
+  90
+ ],
+ "#ifdef V9X_WGPU_ROUTE\n",
+ [
+  79,
+  79
+ ],
+ "     * The wyseDOS render channel: with no Direct3D key at all, its Gen8\n     * engine rather than this family's software default, which exists for\n     * cards with no engine. An explicit key, software included, still\n     * wins; a machine without the channel never gets here with the type.\n",
+ [
+  86,
+  86
+ ],
+ "    if (engine_type == V9X_DD_ENGINE_TYPE_WYSE_GEN8 &&\n        (engine_caps & V9X_DD_ENGINE_CAP_D3D) != 0ul &&\n        GetPrivateProfileInt(V9X_SETTINGS_SECTION, V9X_D3D_SETTING_KEY, -1,\n                             V9X_SETTINGS_INI) == -1) {\n        requested = V9X_D3D_REQUEST_HARDWARE;\n",
+ [
+  77,
+  77
+ ],
+ [
+  136,
+  136
+ ],
+ [
+  142,
+  142
+ ],
+ [
+  92,
+  1875
+ ]
+]

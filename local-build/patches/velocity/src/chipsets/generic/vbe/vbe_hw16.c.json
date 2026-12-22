@@ -1,0 +1,104 @@
+[
+ [
+  1,
+  41
+ ],
+ "#ifdef V9X_WGPU_ROUTE\n#include \"velocity9x/engine_abi.h\"\n",
+ [
+  41,
+  41
+ ],
+ "/* runtime.asm. PASCAL, so the first argument is the farthest on the stack. */\nextern unsigned short __far __pascal V9xWgpuOpen(\n    unsigned long __far *regs, unsigned long __far *aperture,\n    unsigned long __far *bytes, unsigned long __far *gfx,\n    unsigned long __far *lfb_gfx);\n",
+ [
+  41,
+  41
+ ],
+ [
+  53,
+  53
+ ],
+ " * V9X_HW16_DEVICE.fill_engine_descriptor on a Wyse running wyseDOS: the\n * render channel beside this std-vga (include\\velocity9x\\wyse_wgpu.h). On\n * any other machine there is no channel, V9xWgpuOpen answers 0 having\n * touched nothing past one PCI BIOS lookup, and the descriptor says NONE,\n * which is exactly what a NULL hook said before.\n",
+ [
+  56,
+  56
+ ],
+ " * The 32-bit side gets the register page as the control window and the\n * aperture as the ring; reserve_offset, below, is the aperture's graphics\n * address. Rendering is Direct3D (d3d\\d3d_gen8.c); page flips use the\n * companion std-vga's DISPI display start. The HAL's engine declines\n * DirectDraw blits, which a Gen8 render ring cannot take as XY_* commands\n * (docs\\plans\\wyse-wgpu-gen8.md).\n",
+ [
+  62,
+  62
+ ],
+ "static unsigned long v9x_vbe_wgpu_gfx = 0ul;\n",
+ [
+  69,
+  69
+ ],
+ "static void v9x_vbe_wgpu_fill_engine(unsigned long framebuffer_linear_base,\n                                     unsigned long *control_linear_base,\n                                     unsigned long *mapped_aperture_bytes,\n                                     unsigned long *engine_type,\n                                     unsigned long *engine_caps,\n                                     unsigned long *gtt_linear_base,\n                                     unsigned long *ring_linear_base,\n                                     unsigned long *ring_bytes)\n",
+ [
+  142,
+  142
+ ],
+ "    unsigned long regs = 0ul;\n    unsigned long aperture = 0ul;\n    unsigned long bytes = 0ul;\n    unsigned long gfx = 0ul;\n    unsigned long lfb_gfx = 0ul;\n",
+ [
+  146,
+  146
+ ],
+ "    (void)framebuffer_linear_base;\n    *control_linear_base = 0ul;\n    *mapped_aperture_bytes = 0ul;\n    *engine_type = V9X_DD_ENGINE_TYPE_NONE;\n    *engine_caps = 0ul;\n    *gtt_linear_base = 0ul;\n    *ring_linear_base = 0ul;\n    *ring_bytes = 0ul;\n    v9x_vbe_wgpu_gfx = 0ul;\n    if (V9xWgpuOpen(&regs, &aperture, &bytes, &gfx, &lfb_gfx) == 0u) {\n",
+ [
+  233,
+  234
+ ],
+ "    (void)lfb_gfx;\n    *control_linear_base = regs;\n    *mapped_aperture_bytes = 0x1000ul;\n    *ring_linear_base = aperture;\n    *ring_bytes = bytes;\n    *engine_type = V9X_DD_ENGINE_TYPE_WYSE_GEN8;\n    /* Direct3D on the Gen8 engine (d3d\\d3d_gen8.c, Phase G3a). Still\n     * gated by the [Velocity9x] Direct3D request, which this family\n     * defaults to the software rasterizer. */\n    *engine_caps = V9X_DD_ENGINE_CAP_D3D | V9X_DD_ENGINE_CAP_FLIP;\n    v9x_vbe_wgpu_gfx = gfx;\n",
+ [
+  241,
+  242
+ ],
+ "static unsigned long v9x_vbe_wgpu_reserve_offset(void)\n",
+ [
+  263,
+  263
+ ],
+ "    return v9x_vbe_wgpu_gfx;\n",
+ [
+  265,
+  265
+ ],
+ "#endif\n",
+ [
+  266,
+  266
+ ],
+ [
+  42,
+  91
+ ],
+ "#ifdef V9X_WGPU_ROUTE\n    v9x_vbe_wgpu_fill_engine,\n#else\n",
+ [
+  92,
+  92
+ ],
+ "#endif\n",
+ [
+  93,
+  95
+ ],
+ "#ifdef V9X_WGPU_ROUTE\n    v9x_vbe_wgpu_reserve_offset,\n#else\n",
+ [
+  96,
+  96
+ ],
+ "#endif\n",
+ [
+  97,
+  305
+ ],
+ "#ifdef V9X_WGPU_ROUTE\n    /* The virtual VGA's static manifest has no engine. The separately\n     * discovered render channel is the capability used by this boot. */\n    if (v9x_vbe_wgpu_gfx != 0ul) {\n        write(\"RenderChannel\", \"hardware-wyse-gen8\");\n",
+ [
+  311,
+  311
+ ],
+ "#endif\n",
+ [
+  306,
+  355
+ ]
+]

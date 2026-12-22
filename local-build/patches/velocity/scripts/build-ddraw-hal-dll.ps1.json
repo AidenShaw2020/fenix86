@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  188
+ ],
+ "    # The wyseDOS render channel (Gen8 behind the QEMU std-vga).\n    \"src\\display32\\engines\\eng_wgpu.c\",\n",
+ [
+  189,
+  190
+ ],
+ "    # Gen8 encoding of those kernels, for the wyseDOS render channel.\n    \"src\\chipsets\\intel\\gen8_eu.c\",\n    \"src\\chipsets\\intel\\gen8_3d.c\",\n    \"src\\display32\\d3d\\d3d_gen8.c\",\n",
+ [
+  191,
+  496
+ ]
+]

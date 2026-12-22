@@ -1,0 +1,55 @@
+[
+ [
+  1,
+  26
+ ],
+ "#include <stdbool.h>\n",
+ [
+  27,
+  31
+ ],
+ "/* Complete asynchronous ATA data-out processing between CPU slices. */\nvoid ide_poll(IDEIFState *s);\nextern uint32_t g_ide_pio_write_blocks;\nextern uint64_t g_ide_pio_write_wait_us;\n",
+ [
+  32,
+  37
+ ],
+ "struct BlockDev;\nint ide_attach_ata(IDEIFState *s, int drive, struct BlockDev *dev,\n",
+ [
+  39,
+  39
+ ],
+ "void ide_sync_ata(IDEIFState *s, int drive, struct BlockDev *dev,\n                  int cylinders, int heads, int sectors);\n",
+ [
+  40,
+  45
+ ],
+ "int ide_prepare_media(IDEIFState *s,int drive,int discard);\nvoid ide_sync_cd(IDEIFState *s,int drive,struct BlockDev *dev);\n",
+ [
+  46,
+  46
+ ],
+ "/* Hot-swap the disc: the drive's block source on insert, NULL to eject.\n * That source may be a file or a real drive; see blockdev.h. */\nvoid ide_change_cd(IDEIFState *sif, int drive, struct BlockDev *dev,\n                   int was_present);\n",
+ [
+  46,
+  46
+ ],
+ [
+  50,
+  53
+ ],
+ "int      ide_data_write_string(void *opaque, uint8_t *buf, int size, int count);\nint      ide_data_read_string(void *opaque, uint8_t *buf, int size, int count);\n",
+ [
+  56,
+  61
+ ],
+ "/* Sectors the host would not write, and reads that came up short.  Both are\n * silent corruption from the guest's point of view; see ide.c. */\nextern uint32_t g_ide_write_lost, g_ide_read_short;\n/* Which ATA commands the disk has been given, indexed by opcode. */\nextern uint32_t g_ide_cmd_hist[256];\n/* Every command any drive has been given: the front panel's disk light. */\nextern uint32_t g_ide_activity, g_ide_dma_completed;\nextern uint32_t g_ide_tf_unselected, g_ide_cmd_errors;\n/* One line per recent disk command, oldest first; 0 past the last. */\nint ide_trace_line(int i, char *buf, int size);\n/* Flush drives written since the last flush once the disk has been quiet\n * for a while, or at once with force; see ide.c. */\nvoid ide_sync_idle(int force);\nbool ide_poweroff_ready(IDEIFState *bus);\n",
+ [
+  61,
+  63
+ ],
+ "void ide_bmdma_init(PCIDevice *pci, IDEIFState *primary, IDEIFState *secondary,\n                    uint8_t *ram, const long *ram_size);\nvoid ide_bmdma_reset(IDEIFState *bus);\nbool ide_bmdma_io(IDEIFState *primary, unsigned port, unsigned size, bool write,\n                  uint32_t *value);\n",
+ [
+  64,
+  68
+ ]
+]

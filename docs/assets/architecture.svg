@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="586" viewBox="0 0 1000 586" role="img" aria-labelledby="title desc">
+  <title id="title">How Fenix86 runs a virtual PC</title>
+  <desc id="desc">The PC firmware starts Fenix86. SeaBIOS starts the guest. The runtime connects CPU execution, graphics and emulated peripherals to the physical PC. The two on-screen menus manage settings and media.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#160e0a"/><stop offset="1" stop-color="#21110b"/></linearGradient>
+    <linearGradient id="line"><stop stop-color="#ff941e"/><stop offset="1" stop-color="#ff6535"/></linearGradient>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#ffc16b"/></marker>
+    <style>
+      text {font-family:Arial,Helvetica,sans-serif;fill:#fff2de}
+      .step {font-size:23px;font-weight:bold}
+      .hint {font-size:19px;fill:#e9d2bd}
+      .key {font-size:17px;font-weight:bold;letter-spacing:2px;fill:#ffc16b}
+      .box {fill:#281b15;stroke:#936044;stroke-width:1.5}
+      .flow {stroke:#ffc16b;fill:none;stroke-width:2.5;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1000" height="586" rx="18" fill="url(#bg)"/>
+  <text x="32" y="40" class="key">BOOT SEQUENCE</text>
+  <path d="M225 34H967" stroke="url(#line)" stroke-width="2"/>
+  <g text-anchor="middle">
+    <rect class="box" x="30" y="65" width="190" height="84" rx="10"/>
+    <text class="step" x="125" y="100">BIOS or UEFI</text><text class="hint" x="125" y="127">PC firmware</text>
+    <rect class="box" x="263" y="65" width="190" height="84" rx="10"/>
+    <text class="step" x="358" y="100">Fenix<tspan fill="#ff8446">86</tspan></text><text class="hint" x="358" y="127">Virtual PC</text>
+    <rect class="box" x="496" y="65" width="190" height="84" rx="10"/>
+    <text class="step" x="591" y="100">SeaBIOS</text><text class="hint" x="591" y="127">Guest firmware</text>
+    <rect class="box" x="729" y="65" width="241" height="84" rx="10"/>
+    <text class="step" x="849" y="100">DOS or Windows</text><text class="hint" x="849" y="127">9x, 2000 or XP</text>
+    <path d="M222 107H255" class="flow"/>
+    <path d="M455 107H488" class="flow"/>
+    <path d="M688 107H721" class="flow"/>
+  </g>
+  <text x="32" y="198" class="key">INSIDE FENIX86</text>
+  <text x="966" y="198" class="hint" text-anchor="end">Win+F11  Settings      /      Win+F12  Disk Manager</text>
+  <g text-anchor="middle">
+    <rect x="30" y="222" width="940" height="57" rx="10" fill="#382620"/>
+    <text class="step" x="500" y="259">Guest applications and drivers</text>
+    <path d="M178 280V311" class="flow"/>
+    <path d="M500 280V311" class="flow"/>
+    <path d="M822 280V311" class="flow"/>
+    <rect class="box" x="30" y="320" width="296" height="137" rx="10"/>
+    <rect class="box" x="352" y="320" width="296" height="137" rx="10"/>
+    <rect class="box" x="674" y="320" width="296" height="137" rx="10"/>
+    <text class="key" x="178" y="354">CPU</text>
+    <text class="step" x="178" y="393">Intel VT-x / AMD-V</text>
+    <text class="hint" x="178" y="426">or software emulation</text>
+    <text class="key" x="500" y="354">GRAPHICS</text>
+    <text class="step" x="500" y="393">VGA, VESA, 3D</text>
+    <text class="hint" x="500" y="426">GPU or software rendering</text>
+    <text class="key" x="822" y="354">PERIPHERALS</text>
+    <text class="step" x="822" y="393">Virtual devices</text>
+    <text class="hint" x="822" y="426">Storage, audio, input, LAN</text>
+    <path d="M178 458V491" class="flow"/>
+    <path d="M500 458V491" class="flow"/>
+    <path d="M822 458V491" class="flow"/>
+    <rect x="30" y="500" width="940" height="57" rx="10" fill="#3c190f" stroke="url(#line)" stroke-width="2"/>
+    <text class="step" x="500" y="536">Physical x86 PC and native hardware drivers</text>
+  </g>
+</svg>

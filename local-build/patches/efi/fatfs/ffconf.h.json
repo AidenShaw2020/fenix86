@@ -1,0 +1,139 @@
+[
+ [
+  1,
+  1
+ ],
+ "/  FatFs configuration for wyseDOS\n",
+ [
+  20,
+  20
+ ],
+ "/  Every volume is one partition (or a whole floppy-like medium) that\n/  fatvol.c maps onto a UEFI Block IO device, so FatFs itself never sees a\n/  partition table: no GPT logic, no 64-bit LBA and no exFAT are needed.\n",
+ [
+  9,
+  10
+ ],
+ "#define FFCONF_DEF\t80286\t/* Revision ID */\n",
+ [
+  10,
+  11
+ ],
+ [
+  18,
+  18
+ ],
+ [
+  28,
+  28
+ ],
+ "#define FF_USE_MKFS\t\t1\t/* the installer formats the eMMC */\n#define FF_USE_FASTSEEK\t1\t/* disk images: cluster link maps */\n#define FF_USE_EXPAND\t1\t/* disk images are created contiguous */\n",
+ [
+  45,
+  45
+ ],
+ "#define FF_USE_LABEL\t1\n",
+ [
+  55,
+  55
+ ],
+ [
+  59,
+  62
+ ],
+ [
+  58,
+  58
+ ],
+ "#define FF_CODE_PAGE\t437\n",
+ [
+  58,
+  58
+ ],
+ "#define FF_USE_LFN\t\t1\t/* static working buffer: one caller at a time */\n",
+ [
+  117,
+  117
+ ],
+ [
+  136,
+  136
+ ],
+ [
+  148,
+  149
+ ],
+ [
+  156,
+  156
+ ],
+ [
+  155,
+  155
+ ],
+ "#define FF_VOLUMES\t\t9\t/* 0..3 runtime/installer, 4..7 USB images, 8 Extras */\n",
+ [
+  173,
+  174
+ ],
+ [
+  187,
+  187
+ ],
+ [
+  186,
+  186
+ ],
+ [
+  196,
+  196
+ ],
+ "#ifndef FF_MAX_SS\n",
+ [
+  197,
+  197
+ ],
+ "#endif\n",
+ [
+  206,
+  206
+ ],
+ [
+  211,
+  211
+ ],
+ [
+  216,
+  216
+ ],
+ [
+  215,
+  215
+ ],
+ [
+  227,
+  227
+ ],
+ [
+  234,
+  234
+ ],
+ "#define FF_FS_NORTC\t\t0\t/* get_fattime() from the Wyse's clock */\n",
+ [
+  241,
+  242
+ ],
+ "#define FF_NORTC_YEAR\t2026\n",
+ [
+  254,
+  254
+ ],
+ [
+  253,
+  253
+ ],
+ "#define FF_FS_LOCK\t\t16\t/* refuse conflicting opens of the same writable image */\n",
+ [
+  279,
+  280
+ ]
+]

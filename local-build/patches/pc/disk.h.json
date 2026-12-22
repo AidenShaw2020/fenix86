@@ -1,0 +1,36 @@
+[
+ [
+  1,
+  8
+ ],
+ "#ifdef CIRCLE_BUILD\n#include \"ff.h\"\n#endif\n",
+ [
+  9,
+  13
+ ],
+ "uint8_t ejectdisk(uint8_t drivenum, bool is_fdd);\n/* Physical removal: old writes cannot be completed and must not reach a new medium. */\nvoid disk_eject_removed(uint8_t drivenum);\nvoid disk_set_ata_callbacks(int (*prepare)(int drive, int discard),\n                            void (*changed)(int drive));\n",
+ [
+  15,
+  29
+ ],
+ "void disk_set_cdrom(uint8_t drivenum, uint8_t iscdrom);\n",
+ [
+  30,
+  38
+ ],
+ "#ifndef CIRCLE_BUILD\n",
+ [
+  39,
+  39
+ ],
+ "#endif\n",
+ [
+  40,
+  41
+ ],
+ "/* Where a drive's sectors come from; see blockdev.h.  The controllers use\n * these rather than the file handles above, so that a drive can be a real\n * one. */\nstruct BlockDev;\nstruct BlockDev* fdd_get_dev(uint8_t drivenum);\nstruct BlockDev* ata_get_dev(uint8_t drivenum);\n",
+ [
+  42,
+  46
+ ]
+]

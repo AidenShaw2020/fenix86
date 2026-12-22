@@ -1,0 +1,113 @@
+[
+ [
+  1,
+  15
+ ],
+ "#include \"ne2000.h\"\n",
+ [
+  16,
+  18
+ ],
+ "#include \"covox_gate.h\"\n",
+ [
+  19,
+  22
+ ],
+ "#include \"uhci.h\"\n#include \"voodoo2.h\"\n#include \"wgpu.h\"\n#ifdef FENIX86_LAPTOP_ACPI\n#include \"acpi_power.h\"\n",
+ [
+  35,
+  36
+ ],
+ [
+  24,
+  38
+ ],
+ "typedef struct PC {\n",
+ [
+  40,
+  47
+ ],
+ "#if defined(WYSE_BUILD) || defined(FENIX86_BUILD)\n    uint32_t pci_vga_edid_addr;\n",
+ [
+  35,
+  35
+ ],
+ "\t/* What was actually allocated.  The machine is built with room for the\n\t * largest memory the settings offer, so that changing the size later is\n\t * a matter of telling it a different number rather than finding a new\n\t * buffer - which is what makes a restart from the menu possible without\n\t * taking the machine apart. */\n\tlong phys_mem_capacity;\n",
+ [
+  48,
+  49
+ ],
+ "\t/* The same arrangement as phys_mem_capacity above, for the same reason:\n\t * the card's memory is allocated at the largest size the menu offers, so\n\t * fitting more of it is a number the VGA is told rather than a buffer that\n\t * has to be found again underneath a running machine. */\n\tint vga_mem_capacity;\n",
+ [
+  50,
+  59
+ ],
+ "\t/* An NE2000 on the ISA bus at 0x300, IRQ 3, bridged to whatever Ethernet\n\t * the host has; null when the host has none.  See ne2000.h. */\n\tNE2000State *ne2000;\n",
+ [
+  60,
+  61
+ ],
+ "#ifdef FENIX86_LAPTOP_ACPI\n\tAcpiPower acpi_power;\n\tbool acpi_power_sampled;\n\tuint8_t acpi_lid_state;  /* Bit 0 present, bit 1 open. Retained on guest reset. */\n",
+ [
+  35,
+  35
+ ],
+ "\tuint8_t floppy_drives;   /* Configured drives, independent of inserted media. */\n",
+ [
+  36,
+  36
+ ],
+ [
+  63,
+  73
+ ],
+ "\t// Covox Speech Thing - ignore LPT2 printer detection traffic\n",
+ [
+  75,
+  75
+ ],
+ "\tCovoxGate covox_gate;\n\tuint8_t covox_first_write;          /* firmware may probe LPT2 at POST */\n",
+ [
+  76,
+  89
+ ],
+ "\tUHCIState *uhci;\n",
+ [
+  90,
+  95
+ ],
+ "\tVoodoo2State *voodoo2;\n\tWgpuState *wgpu;     /* the Intel GPU render channel (wyseDOS) */\n",
+ [
+  96,
+  100
+ ],
+ "\tu8 poweroff_s5;  /* Guest PM1 S5, distinct from the legacy shutdown string. */\n\tuint32_t apm_writer; /* Same SeaBIOS OUT instruction for the entire APM request. */\n\tuint32_t apm_exit_ip; /* Transient native I/O exit location, zero when interpreted. */\n",
+ [
+  101,
+  131
+ ],
+ "\tint usb_storage;\n\tint ide_bus_master;\n\tint voodoo2;\n\tint voodoo2_mem;      /* MB on the board: 8 or 12 */\n\tint wgpu_mb;          /* render channel aperture in MB; 0: no channel */\n",
+ [
+  132,
+  138
+ ],
+ "#if defined(CIRCLE_BUILD)\n/* The display on core 2: pc_step() asks for a redraw, core 2 runs\n * pc_vga_core_run() for ever, and pc_vga_hold(1) waits until it is idle and\n * keeps it so until pc_vga_hold(0). */\nvoid pc_vga_request(int full);\nvoid pc_vga_hold(int on);\nvoid pc_vga_core_run(void);\n",
+ [
+  35,
+  36
+ ],
+ "/*\n * Change what the machine is, between instructions.  The caller resets the\n * guest afterwards; nothing here is safe to change under a running one.\n */\nvoid pc_set_machine(PC *pc, long mem_size, long vga_mem_size,\n\t\t   int cpu_gen, int fpu);\n#define PC_MAX_MEM_SIZE (256L * 1024 * 1024)\n#define PC_MAX_VGA_MEM_SIZE (8 * 1024 * 1024)\nstatic inline void pc_request_poweroff(PC *pc)\n{\n    pc->shutdown_state = 8;\n#ifdef FENIX86_BUILD\n    pc->cpu->halt = true;\n",
+ [
+  35,
+  35
+ ],
+ "}\n",
+ [
+  36,
+  36
+ ],
+ [
+  139,
+  147
+ ]
+]

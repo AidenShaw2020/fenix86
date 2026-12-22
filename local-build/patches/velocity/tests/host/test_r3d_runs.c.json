@@ -1,0 +1,26 @@
+[
+ [
+  1,
+  7
+ ],
+ "#include \"../../src/display32/r3d/r3d_indexed_fast.h\"\n",
+ [
+  8,
+  78
+ ],
+ "    V9X_R3D_VERTEX pool[4], out[9];\n    v9x_u16 indices[6] = {0u, 1u, 2u, 3u, 0u, 1u};\n    unsigned int i;\n    union { v9x_u32 bits; float f; } special;\n",
+ [
+  79,
+  79
+ ],
+ "    for (i = 0u; i < 4u; ++i) {\n        pool[i].sx = (float)i;\n        pool[i].sy = (float)i;\n        pool[i].sz = 0.25f;\n        pool[i].rhw = 2.0f;\n        pool[i].color = 0xff000000ul + i;\n        pool[i].specular = i;\n        pool[i].tu = (float)i;\n        pool[i].tv = (float)i + 1.0f;\n",
+ [
+  87,
+  87
+ ],
+ "    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 4ul,\n                                1, 64.0f, 64.0f, 0.5f) == 2ul);\n    /* Odd strip triangle swaps first two vertices, preserves all payload. */\n    RCHECK(out[3].color == pool[2].color && out[4].color == pool[1].color &&\n           out[5].color == pool[3].color && out[5].sx == 3.5f &&\n           out[5].tv == 4.0f && out[5].rhw == 2.0f);\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 6ul,\n                                0, 64.0f, 64.0f, 0.0f) == 2ul);\n    RCHECK(out[3].color == pool[3].color && out[4].color == pool[0].color);\n    out[0].color = 0x12345678ul;\n    indices[5] = 4u;\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 6ul,\n                                0, 64.0f, 64.0f, 0.0f) == 0ul);\n    RCHECK(out[0].color == 0x12345678ul); /* validate before any write */\n    indices[5] = 1u;\n    RCHECK(v9x_r3d_indexed_fast(out, 5ul, pool, 4ul, indices, 6ul,\n                                0, 64.0f, 64.0f, 0.0f) == 0ul);\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 4ul,\n                                0, 64.0f, 64.0f, 0.0f) == 0ul);\n    pool[1].sx = -0.25f;\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 3ul,\n                                0, 64.0f, 64.0f, 0.0f) == 0ul);\n    pool[1].sx = 64.0f;\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 3ul,\n                                0, 64.0f, 64.0f, 0.0f) == 1ul);\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 3ul,\n                                0, 64.0f, 64.0f, 0.5f) == 0ul);\n    special.bits = 0x7fc00000ul; pool[1].sx = special.f;\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 3ul,\n                                0, 64.0f, 64.0f, 0.0f) == 0ul);\n    special.bits = 0x7f800000ul; pool[1].sx = special.f;\n    RCHECK(v9x_r3d_indexed_fast(out, 9ul, pool, 4ul, indices, 3ul,\n                                0, 64.0f, 64.0f, 0.0f) == 0ul);\n",
+ [
+  80,
+  89
+ ]
+]

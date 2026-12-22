@@ -1,0 +1,16 @@
+[
+ [
+  1,
+  113
+ ],
+ "    case V9X_DD_ENGINE_TYPE_WYSE_GEN8:\n        /* The wyseDOS channel: vbe_hw16.c stamps CAP_D3D when it opened. */\n",
+ [
+  110,
+  112
+ ],
+ "        return V9X_D3D_SELECT_GEN8;\n",
+ [
+  114,
+  117
+ ]
+]

@@ -1,0 +1,119 @@
+[
+ [
+  1,
+  12
+ ],
+ [
+  11,
+  11
+ ],
+ "/* DAC writes kept per display period (wyseDOS: palettes changed mid-frame) */\n#define VGA_PAL_LOG 1024\nVGAState *vga_init(char *vga_ram, int vga_ram_size, int vga_ram_capacity,\n",
+ [
+  14,
+  14
+ ],
+ "/* How much of that buffer the card admits to.  Never larger than the capacity\n * vga_init was given, and always a power of two; see pc_set_machine(). */\nvoid vga_set_ram_size(VGAState *s, int vga_ram_size);\n",
+ [
+  15,
+  17
+ ],
+ "/* The input status register alone; see the note on its definition. */\nuint32_t vga_status1_read(VGAState *s);\n",
+ [
+  16,
+  16
+ ],
+ [
+  18,
+  24
+ ],
+ "void vga_reset_display(VGAState *s);\n",
+ [
+  25,
+  27
+ ],
+ "/* Emulated VGA-window and framebuffer writes increment this counter. Native\n * mappings bypass it and must set direct_vram so refresh compares memory. */\nextern uint32_t g_vram_writes;\nextern uint32_t g_vga_refresh_skips;\n",
+ [
+  28,
+  50
+ ],
+ "/* The card's registers and what the renderer makes of them, as text lines\n * separated by '\\n', for a diagnostic dump; returns the length. */\nint vga_dump_state(VGAState *s, char *buf, int size);\n/* The i-th newest register write (0 = newest) as a text line; 0 past the end. */\nint vga_reg_ring_line(int i, char *buf, int size);\n/* wyseDOS: the plane a CPU byte at A0000 goes to unchanged right now, or -1 (vga.c) */\nint vga_simple_plane(VGAState *s, uint32_t *base);\n/* wyseDOS: whether the Bochs VBE extensions are on (no hardware VGA then) */\nint vga_vbe_on(VGAState *s);\n/* wyseDOS: mode 13h with no write mode, logic or masks in the way (vga.c) */\nint vga_chain4_simple(VGAState *s);\n/* Native VGA bitmap safety, including a wide virtual row behind a small viewport. */\nint vga_native_planar_needs_software(const VGAState *s);\n/* wyseDOS, hwvga.c: a register write passed on to the real VGA, and its memory\n * fetched into vga_ram for the display */\nvoid hwvga_reg(uint16_t port, uint8_t index, uint8_t val);\nvoid hwvga_fetch(VGAState *s);\n",
+ [
+  51,
+  79
+ ],
+ "/* wyseDOS extension used by the local SeaVGABIOS DPMS interface. Kept\n * separate from VGA sequencer blanking: Windows restores VGA registers\n * after asking the BIOS to power down the display. */\n#define VBE_DISPI_INDEX_DPMS            0xb\n#define VBE_DISPI_INDEX_NB              0xc\n",
+ [
+  81,
+  100
+ ],
+ [
+  113,
+  118
+ ],
+ "    /* Zero keeps a fixed-size backend's current dimensions as its limits. */\n    int max_width, max_height;\n",
+ [
+  119,
+  123
+ ],
+ "#if defined(FENIX86_BUILD)\n    uint32_t planar_start, planar_palette;\n    bool planar_pending;\n",
+ [
+  111,
+  111
+ ],
+ [
+  124,
+  127
+ ],
+ "    /* Set when the retrace state machine enters vertical retrace, cleared by\n     * vga_step().  It has to be latched because the state is now advanced\n     * from the status-register read as well, which happens far more often\n     * than the step and must not swallow the frame event. */\n    int retrace_pending;\n    /* What the CRT controller shows in the next frame, as the hardware takes\n     * it: the start address latched as vertical retrace begins, the pixel\n     * panning as it ends.  wyseDOS draws the frame at the end of the retrace,\n     * so a game that sets the start address in the display period and the\n     * panning in the retrace - every smooth scroller - gets both together. */\n    uint16_t lat_start;\n    uint8_t lat_pan;\n    uint8_t lat_valid;\n    /* Native scanout request: start[15:0], pan[23:16], valid[24]. Publish\n     * together so the display core cannot combine two different frames. */\n    uint32_t rend_frame;\n    /* Disjoint front/back pages: wait for the new front page's pan latch. */\n    uint8_t native_page_pending;\n    /* wyseDOS: A0000 is the Atom's own VGA (hwvga.c); register writes go there too\n     * and the display reads its memory into vga_ram */\n    uint8_t hw_mem;\n    /* A native CPU can write the linear framebuffer without a model callback.\n     * The renderer must compare rows even if g_vram_writes did not change. */\n    bool direct_vram;\n#ifdef FENIX86_BUILD\n    bool setup_display;\n",
+ [
+  111,
+  111
+ ],
+ "    /* wyseDOS: the DAC writes of a display period, each with the time since\n     * that period began (the end of the vertical retrace), and the palette at\n     * its start: a palette changed part-way down the screen - Lemmings swaps\n     * its status bar's colours in sixty lines after the retrace - is drawn\n     * from that line on instead of over the whole frame. The renderer takes\n     * the last complete period's (pal_prev_*), guarded by pal_seq. */\n    uint32_t pal_frame_t0;\n    uint16_t pal_n, pal_prev_n;\n    uint8_t pal_overflow, pal_prev_overflow;\n    volatile uint32_t pal_seq;\n    uint8_t pal_start[768], pal_prev_start[768];\n    struct vga_pal_write { uint16_t t; uint8_t i, r, g, b; } pal_log[VGA_PAL_LOG], pal_prev_log[VGA_PAL_LOG];\n",
+ [
+  128,
+  131
+ ],
+ "    int vga_ram_capacity;\n",
+ [
+  132,
+  153
+ ],
+ "    /* Bumped alongside palette_dirty and never cleared.  The display ISR\n     * reads it once per scanline to notice a mid-frame palette change\n     * cheaply; see FRANK_HDMI_RASTER_SPLIT in drivers/hdmi/hdmi.c. */\n    uint32_t palette_gen;\n",
+ [
+  154,
+  159
+ ],
+ "    /* When the current scanline's horizontal blanking ends, in get_uticks()\n     * microseconds.  Written by the display ISR once per line so that the\n     * Display Enable bit of port 0x3DA is in phase with the real scanout;\n     * see the 0x3BA/0x3DA case in vga_ioport_read(). */\n",
+ [
+  155,
+  155
+ ],
+ [
+  160,
+  162
+ ],
+ "    /* The rectangle the renderer last drew.  When it shrinks - a game at\n     * 640x480 gives way to one at 640x400, or a mode is centred differently\n     * - whatever was outside is still on the screen, because nothing writes\n     * there any more.  Remembered so that it can be cleared once. */\n    int last_draw_x, last_draw_y, last_draw_w, last_draw_h;\n    /* The VRAM behind each VBE row as last drawn; see vga_graphic_refresh(). */\n    uint8_t *vbe_shadow;\n    size_t   vbe_shadow_cap;\n    uint32_t vbe_shadow_palgen;\n    /* What the shadow was taken from: g_vram_writes at the time, and the\n     * layout it was read with.  If neither has moved, nothing can differ. */\n    uint32_t vbe_shadow_writes;\n    uint32_t vbe_shadow_key[5];\n",
+ [
+  163,
+  175
+ ],
+ "#ifdef FENIX86_BUILD\n    uint32_t vbe_page_seq;\n",
+ [
+  180,
+  180
+ ],
+ [
+  184,
+  184
+ ],
+ [
+  177,
+  186
+ ],
+ "/* Horizontal blanking, in microseconds: 160 of the 800 pixel times of a\n * 640x480x60 line, which is 6.4 us of its 31.75 us. */\n#define VGA_HBLANK_US   6u\n",
+ [
+  187,
+  188
+ ]
+]

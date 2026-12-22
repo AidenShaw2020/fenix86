@@ -1,0 +1,122 @@
+[
+ [
+  1,
+  1
+ ],
+ "/* Unicode Handling Functions for FatFs R0.13 and Later                   */\n",
+ [
+  1,
+  1
+ ],
+ "/* This module will occupy a huge memory in the .rodata section when the  */\n/* FatFs is configured for LFN with DBCS. If the system has a Unicode     */\n/* library for the code conversion, this module should be modified to use */\n/* it to avoid silly memory consumption.                                  */\n",
+ [
+  1,
+  1
+ ],
+ [
+  9,
+  9
+ ],
+ "/ Copyright (C) 2022, ChaN, all right reserved.\n",
+ [
+  11,
+  27
+ ],
+ "#if FF_USE_LFN != 0\t/* This module will be blanked if in non-LFN configuration */\n",
+ [
+  27,
+  27
+ ],
+ [
+  30,
+  15216
+ ],
+ "/* OEM <==> Unicode Conversions for Static Code Page Configuration with   */\n/* SBCS Fixed Code Page                                                   */\n",
+ [
+  15216,
+  15216
+ ],
+ [
+  15215,
+  15215
+ ],
+ [
+  15221,
+  15227
+ ],
+ "\tconst WCHAR* p = CVTBL(uc, FF_CODE_PAGE);\n",
+ [
+  15229,
+  15249
+ ],
+ "\tconst WCHAR* p = CVTBL(uc, FF_CODE_PAGE);\n",
+ [
+  15251,
+  15269
+ ],
+ "/* OEM <==> Unicode Conversions for Static Code Page Configuration with   */\n/* DBCS Fixed Code Page                                                   */\n",
+ [
+  15269,
+  15269
+ ],
+ [
+  15268,
+  15268
+ ],
+ [
+  15274,
+  15279
+ ],
+ "\tconst WCHAR* p;\n",
+ [
+  15281,
+  15315
+ ],
+ "\tconst WCHAR* p;\n",
+ [
+  15317,
+  15348
+ ],
+ "/* OEM <==> Unicode Conversions for Dynamic Code Page Configuration       */\n",
+ [
+  15348,
+  15348
+ ],
+ [
+  15347,
+  15347
+ ],
+ [
+  15352,
+  15362
+ ],
+ "\tconst WCHAR* p;\n",
+ [
+  15364,
+  15414
+ ],
+ "\tconst WCHAR* p;\n",
+ [
+  15416,
+  15460
+ ],
+ "/* Unicode Up-case Conversion                                             */\n",
+ [
+  15460,
+  15460
+ ],
+ [
+  15459,
+  15459
+ ],
+ [
+  15464,
+  15467
+ ],
+ "\tconst WORD* p;\n",
+ [
+  15469,
+  15592
+ ],
+ "#endif /* #if FF_USE_LFN != 0 */\n"
+]

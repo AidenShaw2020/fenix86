@@ -1,0 +1,201 @@
+[
+ [
+  1,
+  36
+ ],
+ "#include <stddef.h>\n",
+ [
+  37,
+  37
+ ],
+ "_Static_assert(offsetof(opl3_chip, rateratio) == (offsetof(opl3_chip, rm_tc_bit5) + 4u) / 4u * 4u,\n               \"live key count must fit in the original alignment padding\");\n",
+ [
+  37,
+  37
+ ],
+ [
+  37,
+  535
+ ],
+ "    if (!slot->key && type)\n",
+ [
+  529,
+  529
+ ],
+ "        ++slot->chip->keyed_slots;\n",
+ [
+  531,
+  531
+ ],
+ [
+  536,
+  540
+ ],
+ "    uint8_t prior = slot->key;\n",
+ [
+  541,
+  541
+ ],
+ "    if (prior && !slot->key)\n",
+ [
+  529,
+  529
+ ],
+ "        --slot->chip->keyed_slots;\n",
+ [
+  531,
+  533
+ ],
+ [
+  544,
+  1097
+ ],
+ "static void OPL3_ProcessSlotDormant(opl3_slot *slot)\n",
+ [
+  1099,
+  1099
+ ],
+ "    if (!slot->key && slot->eg_rout == 0x1ff && slot->eg_gen == envelope_gen_num_release)\n",
+ [
+  1084,
+  1084
+ ],
+ "        OPL3_SlotCalcFB(slot);\n        opl3_chip *chip = slot->chip;\n        /* An unkeyed release at max attenuation keeps both envelope state\n         * and level. The effective level and phase reset still update. */\n        slot->eg_out = 0x1ff + (slot->reg_tl << 2)\n                     + (slot->eg_ksl >> kslshift[slot->reg_ksl]) + *slot->trem;\n        slot->pg_reset = 0;\n        if (!slot->pg_phase && !slot->channel->f_num && !slot->reg_vib)\n",
+ [
+  1067,
+  1067
+ ],
+ "            slot->pg_phase_out = 0;\n            if (slot->slot_num == 13)\n",
+ [
+  1359,
+  1359
+ ],
+ "                chip->rm_hh_bit2 = chip->rm_hh_bit3 = chip->rm_hh_bit7 = chip->rm_hh_bit8 = 0;\n",
+ [
+  1369,
+  1369
+ ],
+ "            const uint32_t noise = chip->noise;\n            chip->noise = (noise >> 1) | (((noise >> 14) ^ noise) & 1u) << 22;\n",
+ [
+  1370,
+  1372
+ ],
+ "            OPL3_PhaseGenerate(slot);\n",
+ [
+  1370,
+  1370
+ ],
+ "        /* The exponent shift forces a zero magnitude. Its signed representation\n         * can still be -1, which remains visible to feedback and modulation. */\n        static const uint8_t negative_quadrants[8] = {0xc, 0, 0, 0, 0x2, 0, 0xc, 0xc};\n        const uint16_t phase = slot->pg_phase_out + *slot->mod;\n        slot->out = -(int)((negative_quadrants[slot->reg_wf] >> ((phase >> 8) & 3u)) & 1u);\n",
+ [
+  882,
+  883
+ ],
+ "    OPL3_ProcessSlot(slot);\n",
+ [
+  855,
+  856
+ ],
+ "static void OPL3_ProcessSlots(opl3_chip *chip, unsigned first, unsigned end)\n",
+ [
+  858,
+  858
+ ],
+ "    if ((chip->rhy & 0x20) || chip->keyed_slots >= 12)\n",
+ [
+  860,
+  860
+ ],
+ "        for (unsigned index = first; index < end; ++index)\n",
+ [
+  862,
+  862
+ ],
+ "            OPL3_ProcessSlot(&chip->slot[index]);\n",
+ [
+  866,
+  866
+ ],
+ [
+  879,
+  879
+ ],
+ [
+  934,
+  935
+ ],
+ "        for (unsigned index = first; index < end; ++index)\n",
+ [
+  937,
+  937
+ ],
+ "            OPL3_ProcessSlotDormant(&chip->slot[index]);\n",
+ [
+  932,
+  933
+ ],
+ [
+  956,
+  957
+ ],
+ [
+  1098,
+  1107
+ ],
+ [
+  1143,
+  1146
+ ],
+ "    OPL3_ProcessSlots(chip, 0, 15);\n",
+ [
+  1161,
+  1161
+ ],
+ "    OPL3_ProcessSlots(chip, 0, 36);\n",
+ [
+  1151,
+  1162
+ ],
+ [
+  1174,
+  1174
+ ],
+ [
+  1164,
+  1169
+ ],
+ "    OPL3_ProcessSlots(chip, 15, 18);\n",
+ [
+  1174,
+  1175
+ ],
+ [
+  1108,
+  1111
+ ],
+ "    OPL3_ProcessSlots(chip, 18, 33);\n",
+ [
+  1115,
+  1115
+ ],
+ [
+  1119,
+  1129
+ ],
+ [
+  1163,
+  1163
+ ],
+ [
+  1131,
+  1136
+ ],
+ "    OPL3_ProcessSlots(chip, 33, 36);\n",
+ [
+  1141,
+  1142
+ ],
+ [
+  1176,
+  1517
+ ]
+]

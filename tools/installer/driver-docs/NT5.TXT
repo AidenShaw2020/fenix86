@@ -1,0 +1,25 @@
+Fenix86 NT5 graphics preview
+===========================
+
+For 32-bit Windows 2000 SP4 and Windows XP SP3 under Fenix86.
+Install Windows from your own media. Enable Windows 3D in Fenix86,
+mount the Fenix86 driver CD and open NT5.
+
+From an Administrator command prompt in this directory run:
+
+  NTINST.EXE --install
+  NTINST.EXE --display
+
+If the F86GCU bridge is already current, continue with --display. Confirm
+the unsigned-driver prompt if your Windows driver policy presents it
+and reboot Windows when requested. The driver also supports Device
+Manager's Have Disk path using F86GCUNT.INF for the F86GCU bridge and
+F86GCUDS.INF for the display adapter. Keep this set of binaries together.
+For recovery, use VGA Mode and roll back the display adapter.
+
+The display driver supplies 2D acceleration and legacy Direct3D.
+WGGLNT.DLL provides the OpenGL 1.1 ICD. This is a preview with
+limited API and game coverage. NT Glide is outside this package.
+
+DISPSRC.ZIP contains corresponding sources and licence notices, including
+WINVBE and Velocity9x. Windows and game files are not included.

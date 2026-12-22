@@ -1,0 +1,25 @@
+[
+ [
+  1,
+  2140
+ ],
+ "static int v9x_glp_lit(GLint width, GLint height)\n",
+ [
+  2142,
+  2266
+ ],
+ "    return matched == total;\n",
+ [
+  2267,
+  3889
+ ],
+ "            if (!v9x_glp_lit(client.right - client.left,\n                              client.bottom - client.top)) {\n                ok = 0;\n",
+ [
+  3908,
+  3908
+ ],
+ [
+  3892,
+  3918
+ ]
+]

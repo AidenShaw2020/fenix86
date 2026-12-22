@@ -1,0 +1,21 @@
+[
+ [
+  1,
+  58
+ ],
+ "        'src\\chipsets\\intel\\gen8_eu.c',\n        'src\\chipsets\\intel\\gen8_3d.c',\n",
+ [
+  59,
+  300
+ ],
+ "        'tests\\host\\test_wgpu_dirty.c',\n",
+ [
+  301,
+  337
+ ],
+ "        'tests\\host\\test_intel_gen8_eu.c',\n        'tests\\host\\test_intel_gen8_3d.c',\n",
+ [
+  338,
+  396
+ ]
+]

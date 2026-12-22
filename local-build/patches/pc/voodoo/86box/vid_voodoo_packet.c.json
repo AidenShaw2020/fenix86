@@ -1,0 +1,196 @@
+[
+ [
+  1,
+  14
+ ],
+ "#include \"../voodoo_port.h\"\n",
+ [
+  35,
+  35
+ ],
+ [
+  41,
+  41
+ ],
+ [
+  37,
+  37
+ ],
+ [
+  43,
+  43
+ ],
+ [
+  38,
+  38
+ ],
+ "#define voodoo_fifo_log(...)\n",
+ [
+  489,
+  500
+ ],
+ "void voodoo_port_packet(voodoo_t *voodoo, uint32_t header)\n",
+ [
+  504,
+  504
+ ],
+ "    uint32_t addr, mask;\n    int smode, num, num_verticies, v_num;\n",
+ [
+  529,
+  569
+ ],
+ "                            voodoo->cmdfifo_rp     = ((header >> 4) & 0x1fffffc) | (voodoo_port_fifo_word(voodoo) << 25);\n",
+ [
+  571,
+  589
+ ],
+ "                        uint32_t val = voodoo_port_fifo_word(voodoo);\n",
+ [
+  591,
+  599
+ ],
+ "                            voodoo_port_fifo_2d(voodoo, addr, val);\n",
+ [
+  601,
+  606
+ ],
+ "                            voodoo_port_fifo_reg(voodoo, addr, val);\n",
+ [
+  608,
+  623
+ ],
+ "                            uint32_t val = voodoo_port_fifo_word(voodoo);\n",
+ [
+  625,
+  626
+ ],
+ "                                voodoo_port_fifo_2d(voodoo, addr, val);\n",
+ [
+  628,
+  628
+ ],
+ "                                voodoo_port_fifo_reg(voodoo, addr, val);\n",
+ [
+  630,
+  640
+ ],
+ "                    voodoo_port_fifo_reg(voodoo, SST_sSetupMode, ((header >> 10) & 0xff) | (smode << 16));\n",
+ [
+  642,
+  651
+ ],
+ "                        voodoo->verts[3].sVx = voodoo_port_fifo_float(voodoo);\n                        voodoo->verts[3].sVy = voodoo_port_fifo_float(voodoo);\n",
+ [
+  654,
+  657
+ ],
+ "                                uint32_t val            = voodoo_port_fifo_word(voodoo);\n",
+ [
+  659,
+  663
+ ],
+ "                                voodoo->verts[3].sRed   = voodoo_port_fifo_float(voodoo);\n                                voodoo->verts[3].sGreen = voodoo_port_fifo_float(voodoo);\n                                voodoo->verts[3].sBlue  = voodoo_port_fifo_float(voodoo);\n",
+ [
+  667,
+  669
+ ],
+ "                            voodoo->verts[3].sAlpha = voodoo_port_fifo_float(voodoo);\n",
+ [
+  671,
+  671
+ ],
+ "                            voodoo->verts[3].sVz = voodoo_port_fifo_float(voodoo);\n",
+ [
+  673,
+  673
+ ],
+ "                            voodoo->verts[3].sWb = voodoo_port_fifo_float(voodoo);\n",
+ [
+  675,
+  675
+ ],
+ "                            voodoo->verts[3].sW0 = voodoo_port_fifo_float(voodoo);\n",
+ [
+  677,
+  677
+ ],
+ "                            voodoo->verts[3].sS0 = voodoo_port_fifo_float(voodoo);\n                            voodoo->verts[3].sT0 = voodoo_port_fifo_float(voodoo);\n",
+ [
+  680,
+  681
+ ],
+ "                            voodoo->verts[3].sW1 = voodoo_port_fifo_float(voodoo);\n",
+ [
+  683,
+  683
+ ],
+ "                            voodoo->verts[3].sS1 = voodoo_port_fifo_float(voodoo);\n                            voodoo->verts[3].sT1 = voodoo_port_fifo_float(voodoo);\n",
+ [
+  686,
+  687
+ ],
+ "                            voodoo_port_fifo_reg(voodoo, SST_sDrawTriCMD, 0);\n",
+ [
+  689,
+  689
+ ],
+ "                            voodoo_port_fifo_reg(voodoo, SST_sBeginTriCMD, 0);\n",
+ [
+  691,
+  695
+ ],
+ "                        voodoo_port_fifo_word(voodoo);\n",
+ [
+  697,
+  707
+ ],
+ "                            uint32_t val = voodoo_port_fifo_word(voodoo);\n",
+ [
+  709,
+  716
+ ],
+ "                                voodoo_port_fifo_2d(voodoo, addr, val);\n",
+ [
+  718,
+  723
+ ],
+ "                                voodoo_port_fifo_reg(voodoo, addr, val);\n",
+ [
+  725,
+  731
+ ],
+ "                        voodoo_port_fifo_word(voodoo);\n",
+ [
+  733,
+  740
+ ],
+ "                    addr = voodoo_port_fifo_word(voodoo) & 0xffffff;\n",
+ [
+  742,
+  762
+ ],
+ "                                uint32_t val = voodoo_port_fifo_word(voodoo);\n                                if (addr <= voodoo->fb_mask - 3)\n                                    voodoo_port_fifo_raw(voodoo, addr, val);\n",
+ [
+  766,
+  770
+ ],
+ "                                uint32_t val = voodoo_port_fifo_word(voodoo);\n",
+ [
+  772,
+  777
+ ],
+ "                                uint32_t val = voodoo_port_fifo_word(voodoo);\n",
+ [
+  779,
+  795
+ ],
+ "                        banshee_cmd_write(voodoo->priv, 0x04, voodoo_port_fifo_word(voodoo)); /* agpHostAddressLow */\n                        banshee_cmd_write(voodoo->priv, 0x08, voodoo_port_fifo_word(voodoo)); /* agpHostAddressHigh */\n                        banshee_cmd_write(voodoo->priv, 0x0c, voodoo_port_fifo_word(voodoo)); /* agpGraphicsAddress */\n                        banshee_cmd_write(voodoo->priv, 0x10, voodoo_port_fifo_word(voodoo)); /* agpGraphicsStride */\n",
+ [
+  800,
+  810
+ ],
+ [
+  1114,
+  1114
+ ]
+]

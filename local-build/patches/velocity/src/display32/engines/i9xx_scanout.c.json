@@ -1,0 +1,73 @@
+[
+ [
+  1,
+  35
+ ],
+ "#include \"velocity9x/vbe_dispi.h\"\n",
+ [
+  36,
+  1592
+ ],
+ "/* The WGPU render channel leaves scanout on QEMU std-vga, whose enabled\n * DISPI mode ignores the VGA CRTC start registers. See pc/vga.c,\n * vbe_fixup_regs and the DISPI X/Y_OFFSET register write handlers. */\nstatic int v9x_wgpu_scanout_active(void)\n",
+ [
+  1594,
+  1594
+ ],
+ "    return v9x_hal != 0 &&\n        (v9x_hal->engine.flags & V9X_DD_ENGINE_VALID) != 0ul &&\n        v9x_hal->engine.engine_type == V9X_DD_ENGINE_TYPE_WYSE_GEN8 &&\n        (v9x_hal->engine.engine_caps & V9X_DD_ENGINE_CAP_FLIP) != 0ul;\n",
+ [
+  1591,
+  1592
+ ],
+ "static unsigned short v9x_wgpu_dispi_read(unsigned short index)\n",
+ [
+  1594,
+  1594
+ ],
+ "    v9x_outpw(V9X_DISPI_INDEX_PORT, index);\n    return v9x_inpw(V9X_DISPI_DATA_PORT);\n",
+ [
+  1591,
+  1592
+ ],
+ "static int v9x_wgpu_set_display_start(DWORD byte_offset)\n",
+ [
+  1594,
+  1594
+ ],
+ "    unsigned short saved = v9x_inpw(V9X_DISPI_INDEX_PORT);\n    unsigned short enabled = v9x_wgpu_dispi_read(V9X_DISPI_ENABLE);\n    unsigned short width = v9x_wgpu_dispi_read(V9X_DISPI_XRES);\n    unsigned short height = v9x_wgpu_dispi_read(V9X_DISPI_YRES);\n    unsigned short bpp = v9x_wgpu_dispi_read(V9X_DISPI_BPP);\n    unsigned short virtual_width = v9x_wgpu_dispi_read(V9X_DISPI_VIRT_WIDTH);\n    v9x_u16 line;\n",
+ [
+  1592,
+  1592
+ ],
+ "    v9x_outpw(V9X_DISPI_INDEX_PORT, saved);\n    if ((enabled & V9X_DISPI_LFB_ON) != V9X_DISPI_LFB_ON ||\n        width != v9x_hal->fb.width || height != v9x_hal->fb.height ||\n        bpp != v9x_hal->fb.bits_per_pixel ||\n        (DWORD)virtual_width * ((DWORD)bpp / 8ul) != v9x_hal->fb.pitch ||\n        v9x_vbe_dispi_start_line(width, height, bpp, v9x_hal->fb.pitch,\n            v9x_hal->fb.vram_bytes, byte_offset, &line) != V9X_TRUE) {\n",
+ [
+  1435,
+  1436
+ ],
+ "    v9x_outpw(V9X_DISPI_INDEX_PORT, V9X_DISPI_X_OFFSET);\n    v9x_outpw(V9X_DISPI_DATA_PORT, 0u);\n    v9x_outpw(V9X_DISPI_INDEX_PORT, V9X_DISPI_Y_OFFSET);\n    v9x_outpw(V9X_DISPI_DATA_PORT, line);\n    v9x_outpw(V9X_DISPI_INDEX_PORT, saved);\n",
+ [
+  1493,
+  1495
+ ],
+ [
+  1593,
+  1594
+ ],
+ "    if (v9x_wgpu_scanout_active()) {\n        return v9x_wgpu_set_display_start(byte_offset);\n",
+ [
+  1597,
+  1597
+ ],
+ [
+  1595,
+  1905
+ ],
+ "    /* DISPI updates the emulated start immediately. Hold the retiring page\n     * until the existing VGA blank-completion state machine releases it. */\n    if (v9x_wgpu_scanout_active()) {\n",
+ [
+  1899,
+  1900
+ ],
+ [
+  1906,
+  1963
+ ]
+]
