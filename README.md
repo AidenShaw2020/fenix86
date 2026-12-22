@@ -136,28 +136,38 @@ Follow [the local build guide](BUILD.md). Keep the generated files on your own P
 
 ## Boot media
 
-The following files are generated in the output directory under `work/`.
+Choose a **full build** in the [builder](BUILD.md). You can write either image
+to a USB drive in the wizard or find it in the output folder under `work/`.
+Firmware-only builds skip these images.
 
 | Image | Purpose |
 |---|---|
-| `fenix86-installer-universal.img` | Install from BIOS or UEFI. The installer chooses the layout for 512-byte or native 4Kn target disks. |
-| `fenix86-live-usb.img` | Start Fenix86 from USB without installing it. |
+| `fenix86-installer-universal.img` | Install Fenix86 and a persistent guest disk on one target drive. BIOS supports 512-byte logical sectors (including 512e). UEFI also supports native 4Kn and chooses the layout automatically. |
+| `fenix86-live-usb.img` | Run from USB with a blank 16 MiB guest disk in RAM. Its contents are lost when the host restarts. |
 
-The installer uses one target disk. The Live USB image starts with a blank
-16 MiB guest disk in RAM. Use Disk Manager to attach your own bootable
-media. Changes to the RAM disk disappear on restart.
+Supply your own guest OS. For a quick test, press **Win+F12** to open Disk Manager
+and [attach bootable media](#try-a-dos-program-without-installing-to-an-internal-disk).
+Generated images and GPU firmware bundles stay outside Git.
 
-To build boot media with your own inline guest image, follow the
-[build guide](native/README.md#build) to create `dos.pak`, then run
+<details>
+<summary>Advanced: build a Live USB with your own guest disk in RAM</summary>
+
+After a full build, run these two commands from the generated project folder
+containing `native/`, `efi/` and `work/`. Replace `path/to/guest.img` with a raw
+hard disk image and `path/to/llvm/bin` with the directory containing Clang.
+Use `python3` on Debian. Choose unused output names. The image builder refuses
+to overwrite an existing image.
 
 ```sh
-python native/install-image.py work/fenix86-live-usb.img --payload efi/build/native-laptop/dos.pak
-python native/install-image.py work/fenix86-installer-universal.img --payload efi/build/native-laptop/dos.pak --installer
+python native/payload.py work/custom.pak --hdd "path/to/guest.img" --audio --usb-audio --display-audio --ethernet --usb-keyboard --usb-mouse --voodoo2 --native-display-mode --experimental-gen8 --wgpu-memory-mib 64 --ram-mib 128
+python native/install-image.py work/custom-live.img --payload work/custom.pak --gpu-fw-dir work --llvm "path/to/llvm/bin"
 ```
 
-Supply your own guest media. Generated disk images and the external GPU
-firmware bundles stay outside Git. See [firmware inputs](docs/testing.md#firmware-inputs)
-before preparing media for a physical GPU.
+This loads the entire guest disk into RAM. Use the standard installer for
+persistent storage. See the [payload guide](native/README.md#build) and
+[local media recipe](local_images.py) for other profiles.
+
+</details>
 
 ## Hardware and testing
 
