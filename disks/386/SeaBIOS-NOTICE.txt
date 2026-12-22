@@ -1,7 +1,7 @@
 SeaBIOS and SeaVGABIOS notices
 =============================
 
-The BIOS ROMs in this directory are based on SeaBIOS / SeaVGABIOS.
+The BIOS ROMs used by the local build are based on SeaBIOS / SeaVGABIOS.
 Copyright belongs to the upstream authors, including Kevin O'Connor,
 Julian Pidancet, the LGPL VGABios developers Team and other contributors.
 Individual source files retain their respective copyright notices.
@@ -14,7 +14,7 @@ Both complete, unmodified licence texts accompany these ROMs:
   SeaBIOS-COPYING.txt
   SeaBIOS-COPYING.LESSER.txt
 
-The wyseDOS project licence does not remove upstream notices or rights.
+The project licence does not remove upstream notices or rights.
 
 Upstream revision identified in both original ROM version strings:
 106549a4362f6b499da522f8f8f5ed9f98388f87
@@ -23,7 +23,7 @@ https://github.com/coreboot/seabios/tree/106549a4362f6b499da522f8f8f5ed9f98388f8
 Embedded build identifier:
 rel-1.17.0-7-g106549a4-dirty-20260327_011027-T001d08132
 
-Distributed ROM SHA-256:
+Reference ROM SHA-256:
 bios.bin:
 54999d10d5460ac5c8df105ab73d812e80841245a629f510a72feec9623cb8d2
 vgabios.bin:
@@ -34,7 +34,7 @@ wyseDOS VGA modification
 The repository's tools/vgabios/patch.py and vbe_pm.S add a VBE 2.0 protected-
 mode interface, VBE/DPMS display-power control, and legacy text-mode cache
 reconciliation to the preserved original SeaVGABIOS ROM. Reapplying these
-sources reproduces the distributed vgabios.bin byte for byte (verified
+sources reproduces the reference vgabios.bin byte for byte (verified
 2026-11-19). These local modifications are under the project's GPLv3 terms.
 
 Preserved original VGA ROM SHA-256:

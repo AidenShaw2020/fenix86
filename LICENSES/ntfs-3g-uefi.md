@@ -2,7 +2,7 @@
 
 The installer carries the unmodified x64 read/write driver from release 1.9
 of Pete Batard's NTFS-3G UEFI port. NTFS-3G is copyright its upstream authors.
-The wyseDOS local build saves the corresponding source archive beside the installer. No prebuilt driver is shipped with either builder. It includes the upstream copyright and licence notices and
+The upstream source archive includes the upstream copyright and licence notices and
 the build workflows. Individual source files declare their applicable terms,
 including GPL-2.0-or-later and GPL-3.0-or-later.
 

@@ -1,6 +1,6 @@
 # SeaBIOS / SeaVGABIOS
 
-The bundled ROMs are separate upstream firmware works. The checked source
+The locally fetched ROMs are separate upstream firmware works. The checked source
 entry points at revision `106549a4362f6b499da522f8f8f5ed9f98388f87` state
 LGPLv3. The upstream distribution supplies both complete licence texts:
 
@@ -9,9 +9,7 @@ LGPLv3. The upstream distribution supplies both complete licence texts:
   `COPYING.LESSER`, which incorporates GPLv3 terms.
 - [ROM notices, authors, hashes and source-provenance status](../disks/386/SeaBIOS-NOTICE.txt).
 
-These files are copied with the ROMs into the installation image and the
-installed firmware partition. A separate `wysedos-licenses.zip` release
-asset provides these texts alongside the project and other recorded licences.
+The builder includes these notices for offline reading. The ROMs are fetched locally.
 
 The texts were retrieved unchanged from that pinned upstream revision.
 Their SHA-256 values are:
