@@ -6,7 +6,7 @@ The builder is free software under the GNU GPL version 3. You may copy, modify a
 Corresponding source and packaging scripts
 https://github.com/AidenShaw2020/fenix86/tree/builder-v1.2.0
 
-The download includes the wizard, USB writer, artwork, build instructions and notices. Windows also includes a VBE build adapter. No guest drivers, installation images, toolchains, game files or GPU firmware are distributed in the launcher. Downloaded components keep their own terms. A successful build grants no additional redistribution rights.
+The download includes the wizard, USB writer, artwork, build instructions and notices. Both Windows and Debian build the Windows 98 VBE driver locally in the full build. The Windows EXE includes the VBE build adapter. Debian uses the adapter from the selected project sources. No guest drivers, installation images, toolchains, game files or GPU firmware are distributed in the launcher. Downloaded components keep their own terms. A successful build grants no additional redistribution rights.
 
 Select Firmware, Components or Tools to read individual notices offline. See the upstream distributions for file-specific terms.
 
