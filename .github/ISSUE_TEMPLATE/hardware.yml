@@ -15,12 +15,30 @@ body:
     validations:
       required: true
   - type: input
+    id: host_cpu
+    attributes:
+      label: Host CPU model
+      description: Copy Host processor from Debug > Computer Info if available. Leave blank if unknown.
+      placeholder: Intel Core i7-8700
+  - type: input
+    id: host_gpu
+    attributes:
+      label: Host GPU models and PCI IDs
+      description: Include integrated and discrete graphics from Debug > Computer Info. Indicate which output you connected if known.
+      placeholder: Intel UHD Graphics 630 (8086:3e92) and NVIDIA GeForce GTX 1050 Ti (10de:1c82)
+  - type: input
     id: build
     attributes:
-      label: Fenix86 release or commit
-      placeholder: v0.1.0-alpha.3
+      label: Fenix86 source commit
+      description: 'Copy the SHA after "Using verified sources at" in the Builder log, or run git rev-parse HEAD in your source checkout. Mention local changes. If unavailable, enter "Unknown".'
+      placeholder: "e.g. 03f9cc372d2d"
     validations:
       required: true
+  - type: input
+    id: image_sha256
+    attributes:
+      label: Image SHA-256 (optional)
+      description: Hash of the uncompressed image you tested. Paste only the 64 hexadecimal characters.
   - type: dropdown
     id: result
     attributes:
@@ -61,7 +79,7 @@ body:
     id: hardware
     attributes:
       label: System details
-      description: Include firmware version, CPU, RAM, GPU, storage controller and other relevant devices. Debug → Computer Info can help.
+      description: Include firmware version, RAM, storage controller and other relevant devices. Debug → Computer Info can help.
   - type: textarea
     id: tests
     attributes:

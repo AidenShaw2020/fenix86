@@ -1,5 +1,7 @@
 # HP EliteBook 840 G3
 
+**Source commit** &middot; Legacy build. The exact revision is unavailable.
+
 [Tested devices](../) · [Hardware test guide](../../hardware-testing.md) · [Documentation](../../index.md)
 
 This docked laptop ran DOS, Windows 98 and Windows 2000. Fenix86 started over UEFI PXE.

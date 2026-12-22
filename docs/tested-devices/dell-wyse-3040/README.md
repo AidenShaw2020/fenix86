@@ -1,5 +1,7 @@
 # Dell Wyse 3040
 
+**Source commit** &middot; Legacy build. The exact revision is unavailable.
+
 [Tested devices](../) · [Hardware test guide](../../hardware-testing.md) · [Documentation](../../index.md)
 
 Fenix86 booted over the network and ran DOS, Windows 98 and Windows 2000 with VT-x. Quake exceeded the

@@ -1,5 +1,7 @@
 # ASUS Eee PC 1005HA
 
+**Source commit** &middot; Legacy build. The exact revision is unavailable.
+
 [Tested devices](../) · [Hardware test guide](../../hardware-testing.md) · [Documentation](../../index.md)
 
 **Verdict.** Fenix86 boots and runs DOS on this single-core Atom. With

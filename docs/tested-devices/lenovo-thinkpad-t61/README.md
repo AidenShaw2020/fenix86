@@ -1,5 +1,7 @@
 # Lenovo ThinkPad T61
 
+**Source commit** &middot; Legacy build. The exact revision is unavailable.
+
 [Tested devices](../) · [Hardware test guide](../../hardware-testing.md) · [Documentation](../../index.md)
 
 > [!WARNING]

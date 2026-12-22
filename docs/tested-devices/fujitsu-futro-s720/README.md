@@ -1,5 +1,7 @@
 # Fujitsu Futro S720
 
+**Source commit** &middot; Legacy build. The exact revision is unavailable.
+
 [Tested devices](../) · [Hardware test guide](../../hardware-testing.md) · [Documentation](../../index.md)
 
 This thin client ran DOS, Windows 98 and Windows 2000 over BIOS PXE. Doom and Quake ran well in DOS. Need for Speed III used the Radeon GPU, but the picture still stuttered, especially in Windows 2000.

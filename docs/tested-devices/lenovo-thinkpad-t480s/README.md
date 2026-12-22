@@ -1,5 +1,7 @@
 # Lenovo ThinkPad T480s
 
+**Source commit** &middot; Not reported
+
 [Tested devices](../) &middot; [Hardware test guide](../../hardware-testing.md) &middot; [Original report and photo](https://github.com/AidenShaw2020/fenix86/issues/5)
 
 **Host CPU and GPU** &middot; Not reported

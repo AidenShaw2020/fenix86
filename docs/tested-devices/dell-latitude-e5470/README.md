@@ -1,5 +1,7 @@
 # Dell Latitude E5470
 
+**Source commit** &middot; Legacy build. The exact revision is unavailable.
+
 [Tested devices](../) · [Hardware test guide](../../hardware-testing.md) · [Documentation](../../index.md)
 
 This docked Latitude ran DOS, Windows 98 and Windows 2000. Fenix86 booted over UEFI IPv4 PXE. The Windows images loaded from USB into RAM.

@@ -4,7 +4,21 @@ The first hardware pass starts from Live USB. Keep personal disks, existing
 installations and guest images backed up. Use a disposable test disk for an
 installation and remove unrelated writable drives where practical.
 
-1. Record the machine model, CPU, RAM, firmware mode and version, storage
+## Identify the tested build
+
+Copy the full Fenix86 source commit from the Builder log after `Using verified sources at`.
+For a source checkout, run `git rev-parse HEAD` and note any local changes.
+The Builder version identifies the wizard only. Record the SHA-256 of the
+uncompressed image separately when available.
+
+On each device page and in the index, link the first 12 characters to the full
+commit on GitHub. For tests from several builds, use **Multiple** in the index
+and link each measurement to its own commit. Mark unknown commits explicitly.
+
+## Test checklist
+
+1. Open **Debug > Computer Info**. Copy **Host processor** and every **Host GPU** model into the device page and the Tested devices index. Record cores and threads when available. Record the active renderer separately for each test. Keep results for different CPUs or GPUs separate, even when the PC model is identical. If the CPU is unknown, say so.
+   Record the machine model, RAM, firmware mode and version, storage
    controller, GPU PCI vendor and device IDs, and the image SHA-256.
 2. Start Live USB. Check display output, keyboard input, the boot log and the
    reported host devices. Confirm the selected graphics path and any fallback.
