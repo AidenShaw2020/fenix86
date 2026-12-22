@@ -13,8 +13,8 @@ Select a device for its test configuration, recordings and measurements. The GPU
 
 ## User testing
 
-| Device | Processor | GPU | Release | Reported results |
-|---|---|---|---|---|
-| [Lenovo ThinkPad T480s](lenovo-thinkpad-t480s/) | Not reported | Not reported | alpha.5 | Live USB booted in Legacy, UEFI with CSM and pure UEFI. Ten Hardware Test checks passed. |
+| Device | Processor | GPU | Reported results |
+|---|---|---|---|
+| [Lenovo ThinkPad T480s](lenovo-thinkpad-t480s/) | Not reported | Not reported | Live USB booted in Legacy, UEFI with CSM and pure UEFI. Ten Hardware Test checks passed. |
 
 [Hardware test guide](../hardware-testing.md) · [Documentation](../index.md)
