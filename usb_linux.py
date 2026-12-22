@@ -30,6 +30,7 @@ def targets(size):
 
 def copy_verified(src,dst,size,report):
     if size<512 or size%512:raise ValueError('Invalid image size')
+    report('Writing',0,size)
     sha=hashlib.sha256()
     left=size
     while left:

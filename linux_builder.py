@@ -18,6 +18,8 @@ font='DejaVu Sans'
 class Wizard:
     def __init__(self,root):
         self.root=root
+        import usb_page
+        usb_page.style_fields(root,bg,card,fg,accent,dim)
         root.title(brand+' Builder for Linux')
         root.configure(bg=bg)
         root.geometry('910x610')
@@ -150,6 +152,7 @@ class Wizard:
         if self.choice.mode=='Offline':cmd.append('--offline')
         self.running=True
         self.show(3)
+        versions.stop_button(self)
         threading.Thread(target=self.worker,args=(cmd,self.choice.sha()),daemon=True).start()
 
     def refresh(self):
@@ -157,6 +160,7 @@ class Wizard:
         self.show(0)
 
     def worker(self,cmd,sha):
+        versions._local.control=self.control
         try:
             offline='--offline' in cmd
             if not sha:raise ValueError('No verified project is cached. Use Latest first.')
@@ -165,7 +169,7 @@ class Wizard:
                 versions.obtain(sha,offline,source,lambda line:self.events.put(line+'\n'))
                 cmd[2]=str(source/'build_local.py')
                 def run(args):
-                    with subprocess.Popen(args,cwd=source,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as p:
+                    with self.control.child(args,cwd=source,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace') as p:
                         for line in p.stdout:self.events.put(line)
                         return p.wait()
                 self.events.put(versions.build_output(cmd,3,self.plan,run,self.events.put))
@@ -181,9 +185,11 @@ class Wizard:
             if isinstance(line,int):
                 self.running=False
                 self.bar.set(0 if line else 100)
-                self.title.configure(text='Build failed' if line else 'Firmware ready')
+                stopped=line and getattr(getattr(self,'control',None),'stopped',False)
+                self.back.configure(text='Back',state='disabled')
+                self.title.configure(text='Build stopped' if stopped else 'Build failed' if line else 'Firmware ready')
                 self.next.configure(state='normal')
-                if line:self.back.configure(state='normal',command=lambda:self.show(0))
+                if line:self.back.configure(text='Retry',state='normal',command=lambda:self.show(1))
                 elif self.media.get():
                     import usb_page
                     images=[Path(self.out.get())/'work'/('fenix86-'+s+'.img') for s in ('installer-universal','live-usb')]
@@ -191,6 +197,10 @@ class Wizard:
                     if all(p.is_file() for p in images):
                         self.title.configure(text='USB images ready' if fire else 'USB installer ready')
                         usb_page.attach(self,images,False,panel,fg,accent,font)
+                else:
+                    import usb_page
+                    folder=Path(self.out.get())/('efi/build/native-laptop' if fire else 'efi/build')
+                    usb_page.output_button(self,False,folder)
                 continue
             self.log.configure(state='normal')
             self.log.insert('end',line)

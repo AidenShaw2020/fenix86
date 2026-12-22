@@ -17,14 +17,15 @@ MESSAGES={
     'Finishing':'Checksum matched. Closing the USB drive...'}
 LABELS={'Hashing':'Checking image SHA-256','Writing':'Writing to USB','Verifying':'Reading back and verifying SHA-256'}
 
-def windows_write(helper,image,disk,report):
+def windows_write(helper,image,disk,report,cancel=None):
     import mmap, secrets
     ident=secrets.token_hex(16)
     size=image.stat().st_size
-    with mmap.mmap(-1,8,tagname='Local\\UsbProgress-'+ident) as channel:
+    with mmap.mmap(-1,9,tagname='Local\\UsbProgress-'+ident) as channel:
         with subprocess.Popen([helper,'--write',image,disk,ident],creationflags=subprocess.CREATE_NO_WINDOW) as child:
             previous=None
             while True:
+                if cancel and cancel.is_set():channel[8]=1
                 value=int.from_bytes(channel[:8],'little')
                 phase,n=divmod(value,1<<56)
                 if value!=previous and phase<len(PHASES) and n<=size:
@@ -101,6 +102,35 @@ def windows_helper():
                     '/out:'+str(exe),ROOT/'UsbWriter.cs'],check=True,creationflags=subprocess.CREATE_NO_WINDOW)
     return exe
 
+def output_button(w,windows,folder):
+    def open_folder():
+        try:
+            if windows:os.startfile(str(folder))
+            else:subprocess.Popen(['xdg-open',str(folder)])
+        except OSError as exc:messagebox.showerror('Open build folder',str(exc),parent=w.app if windows else w.root)
+    button=w.button(w.back.master,'Open build folder',open_folder,False)
+    button.pack(side='left',after=w.back,padx=10)
+    return button
+
+def style_fields(root,bg,card,fg,accent,muted):
+    style=ttk.Style(root)
+    style.theme_use('clam')
+    style.configure('TCombobox',padding=5,arrowsize=15,background=card,fieldbackground=bg,
+        foreground=fg,bordercolor=card,lightcolor=card,darkcolor=card,arrowcolor=accent,
+        selectbackground=accent,selectforeground=bg)
+    style.map('TCombobox',fieldbackground=[('disabled',card),('readonly',bg)],
+        foreground=[('disabled',muted),('readonly',fg)],
+        bordercolor=[('focus',accent),('active',accent)],
+        background=[('active',card),('readonly',card)],
+        selectbackground=[('disabled',card),('focus',accent),('!focus',bg)],
+        selectforeground=[('disabled',muted),('focus',bg),('!focus',fg)])
+    for key,value in [('background',bg),('foreground',fg),('selectBackground',accent),
+                      ('selectForeground',bg),('highlightThickness',0),('borderWidth',0)]:
+        root.option_add('*TCombobox*Listbox.'+key,value)
+    style.configure('Vertical.TScrollbar',troughcolor=bg,background=card,
+        arrowcolor=accent,bordercolor=bg,lightcolor=card,darkcolor=card)
+    style.map('Vertical.TScrollbar',background=[('active',accent)])
+
 def attach(w,images,windows,bg,fg,accent,font):
     parent=w.body if windows else w.content
     root=w.app if windows else w.root
@@ -155,16 +185,9 @@ def attach(w,images,windows,bg,fg,accent,font):
             dest.configure(values=[label for _,label in disks])
             status.configure(text='Select a disk to continue.' if disks else 'No eligible USB drive found. Connect a removable drive and refresh.')
         except Exception as exc:status.configure(text='Could not list USB drives: '+str(exc))
-    def open_images():
-        folder=images[0].resolve().parent
-        try:
-            if windows:os.startfile(str(folder))
-            else:subprocess.Popen(['xdg-open',str(folder)])
-        except OSError as exc:messagebox.showerror('Open image folder',str(exc),parent=root)
-    folder_button=w.button(w.back.master,'Open image folder',open_images,False)
+    folder_button=output_button(w,windows,images[0].resolve().parent)
     def show_folder():
         folder_button.pack(side='left',after=w.back,padx=10)
-    show_folder()
     def restore():
         show_folder()
         page.pack_forget()
@@ -189,7 +212,19 @@ def attach(w,images,windows,bg,fg,accent,font):
         setattr(w,busy,True)
         for ctrl in (choice,dest,rescan,w.next,w.back):ctrl.configure(state='disabled')
         hint.configure(text='Leave the USB drive connected until verification is complete.')
+        cancel=threading.Event()
+        stopped='USB operation stopped. Image not verified. Rewrite the drive before using it.'
+        def stop():
+            if messagebox.askyesno('Stop USB operation?',
+                'Stopping during a write leaves an incomplete USB image. Stop and leave the drive connected until it is released?',
+                parent=root,default='no',icon='warning') and getattr(w,busy):
+                cancel.set()
+                w.back.configure(state='disabled')
+                status.configure(text='Stopping safely. Close any authorization prompt and keep the drive connected.')
+        w.back.configure(text='Stop writing',state='normal',command=stop)
         def progress(phase,n,total):
+            if cancel.is_set():return
+            w.back.configure(text='Stop verification' if phase=='Verifying' else 'Stop writing')
             bar.stop()
             if phase in LABELS:
                 percent=n*100//total
@@ -200,6 +235,7 @@ def attach(w,images,windows,bg,fg,accent,font):
                 bar.start()
                 status.configure(text=MESSAGES[phase])
         def report(phase,n,total):
+            if cancel.is_set() and not windows:raise InterruptedError(stopped)
             root.after(0,progress,phase,n,total)
         progress('Checking',0,0)
         def done(msg,success=False):
@@ -211,18 +247,20 @@ def attach(w,images,windows,bg,fg,accent,font):
             dest.configure(state='readonly')
             rescan.configure(state='normal')
             dest.set('')
-            w.back.configure(state='normal')
+            w.back.configure(text='Back',state='normal',command=restore)
             status.configure(text=msg)
         def worker():
             try:
                 if windows:
-                    rc=windows_write(helper[0],image,disk,report)
+                    rc=windows_write(helper[0],image,disk,report,cancel)
+                    if rc==4:return root.after(0,done,stopped)
                     if rc==3:return root.after(0,done,'Canceled. No data written.')
                     if rc:raise IOError('Check disk identity, access and the image. Refresh before retrying.')
                 else:
                     import usb_linux
                     usb_linux.write(image,disk,image.stat().st_size,report)
                 msg='USB written and SHA-256 verified. You can safely eject it.'
+            except InterruptedError:return root.after(0,done,stopped)
             except Exception as exc:return root.after(0,done,'USB not verified. Do not boot from this drive. '+str(exc))
             root.after(0,done,msg,True)
         threading.Thread(target=worker).start()

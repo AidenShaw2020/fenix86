@@ -69,6 +69,7 @@ def image_choices(out):
 class Wizard:
     def __init__(self, app):
         self.app = app
+        usb_page.style_fields(app,BG,CARD,TEXT,ACCENT,MUTED)
         app.title(BRAND+'  |  Local build')
         app.configure(bg=BG)
         app.minsize(790,600)
@@ -325,9 +326,11 @@ class Wizard:
             data={k:self.values[k].get() for k in ['out','cache']+self.keys()}
             self.busy=True
             self.show(4)
+            versions.stop_button(self)
             threading.Thread(target=self.worker,args=(data,self.full.get(),self.auto.get(),self.choice.mode=='Offline',self.revision()),daemon=True).start()
 
     def worker(self,data,full,auto,offline,sha):
+        versions._local.control=self.control
         try:
             with tempfile.TemporaryDirectory() as work:
                 source=Path(work)/'project'
@@ -354,7 +357,7 @@ class Wizard:
                 if not v:
                     if (offline or not auto) and not valid(k,tools(cache,k)):
                         raise ValueError('Automatic download disabled')
-                    v=tools(cache,k) if offline or not auto else prepare(cache,k,lambda msg:self.events.put(msg+'\n'))
+                    v=tools(cache,k) if offline or not auto else prepare(cache,k,lambda msg:self.events.put(msg+'\n'),self.control.run)
                 if k=='pwsh':
                     if not valid(k,v):raise ValueError('Incomplete PowerShell folder')
                     env['PATH']=str(Path(v).resolve())+os.pathsep+env.get('PATH','')
@@ -363,7 +366,7 @@ class Wizard:
                     continue
                 cmd.extend(['--'+k,str(v)])
             def run(args):
-                with subprocess.Popen(args,cwd=source,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                with self.control.child(args,cwd=source,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                       text=True,errors='replace',creationflags=subprocess.CREATE_NO_WINDOW) as proc:
                     for line in proc.stdout:self.events.put(line)
                     return proc.wait()
@@ -382,15 +385,20 @@ class Wizard:
             elif isinstance(value,int):
                 self.busy=False
                 self.bar.set(0 if value else 100)
-                self.title.configure(text='Build failed' if value else 'Build complete')
+                stopped=value and getattr(getattr(self,'control',None),'stopped',False)
+                self.back.configure(text='Back',state='disabled')
+                self.title.configure(text='Build stopped' if stopped else 'Build failed' if value else 'Build complete')
                 self.next.configure(text='Open output',state='disabled' if value else 'normal')
-                if value:self.back.configure(state='normal',command=lambda:self.retry())
+                if value:self.back.configure(text='Retry',state='normal',command=self.retry)
                 elif self.full.get():
                     try:
                         images=image_choices(self.values['out'].get())
                         if images:usb_page.attach(self,images,True,PANEL,TEXT,ACCENT,FONT)
                     except OSError as exc:messagebox.showerror(BRAND,str(exc))
-                self.info.set('Check the log and retry in a fresh folder.' if value else '')
+                else:
+                    folder=Path(self.values['out'].get()).resolve()/('efi/build/native-laptop' if FIRE else 'efi/build')
+                    usb_page.output_button(self,True,folder)
+                self.info.set('Check the log. Retry uses a clean working folder.' if value else '')
             else:
                 self.log.configure(state='normal')
                 self.log.insert('end',value)
@@ -399,7 +407,7 @@ class Wizard:
         self.app.after(100,self.poll)
 
     def retry(self):
-        self.back.configure(command=lambda:self.show(self.step-1))
+        self.back.configure(text='Back',command=lambda:self.show(self.step-1))
         self.show(1)
 
     def close(self):

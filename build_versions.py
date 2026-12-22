@@ -8,6 +8,98 @@ import subprocess
 import tempfile
 import zipfile
 
+import threading
+from contextlib import contextmanager
+
+_local=threading.local()
+
+class BuildStopped(Exception):
+    pass
+
+class Control:
+    def __init__(self):
+        self.lock=threading.Lock()
+        self.stopped=False
+        self.committing=False
+        self.kill=None
+
+    def stop(self):
+        with self.lock:
+            if self.committing:return False
+            self.stopped=True
+            if self.kill:self.kill()
+            return True
+
+    def check(self):
+        if self.stopped:raise BuildStopped('Build stopped.')
+
+    def finish(self):
+        with self.lock:
+            self.check()
+            self.committing=True
+
+    @contextmanager
+    def child(self,args,**kw):
+        import signal
+        with self.lock:
+            self.check()
+            job=None
+            if os.name=='nt':
+                import ctypes as c
+                k=c.WinDLL('kernel32',use_last_error=True)
+                k.CreateJobObjectW.restype=c.c_void_p
+                job=c.c_void_p(k.CreateJobObjectW(None,None))
+                if not job.value:raise c.WinError(c.get_last_error())
+            else:kw['start_new_session']=True
+            try:
+                p=subprocess.Popen(args,**kw)
+                if job:
+                    if not k.AssignProcessToJobObject(job,c.c_void_p(int(p._handle))) and p.poll() is None:
+                        error=c.WinError(c.get_last_error())
+                        p.kill()
+                        p.wait()
+                        raise error
+                    self.kill=lambda:k.TerminateJobObject(job,1)
+                else:
+                    def kill():
+                        if p.poll() is None:
+                            try:os.killpg(p.pid,signal.SIGKILL)
+                            except ProcessLookupError:pass
+                    self.kill=kill
+            except Exception:
+                if job:k.CloseHandle(job)
+                raise
+        try:
+            with p:
+                try:yield p
+                except BaseException:
+                    self.kill()
+                    raise
+        finally:
+            with self.lock:
+                self.kill=None
+                if job:k.CloseHandle(job)
+            self.check()
+
+    def run(self,args,timeout=None,check=False,**kw):
+        with self.child(args,**kw) as proc:
+            out,err=proc.communicate(timeout=timeout)
+            result=subprocess.CompletedProcess(args,proc.returncode,out,err)
+        if check:result.check_returncode()
+        return result
+
+def run_git(*args,**kw):
+    control=getattr(_local,'control',None)
+    return (control.run if control else subprocess.run)(*args,**kw)
+
+def stop_button(w):
+    w.control=Control()
+    def stop():
+        if w.control.stop():
+            w.back.configure(text='Stopping...',state='disabled')
+            w.events.put('Stopping build and cleaning the temporary output...\n')
+    w.back.configure(text='Stop build',command=stop,state='normal')
+
 def previous_output(path):
     """Recognize wizard output, including pre-marker builds. Never replace a checkout."""
     raw=Path(path).expanduser().absolute()
@@ -54,9 +146,19 @@ def build_output(cmd,index,plan,run,log):
         if not rc:
             (target/'.builder-output').write_bytes(NAME.encode('ascii'))
         return rc
+    control=getattr(_local,'control',None)
     if not plan:
         if previous_output(out):raise ValueError('Output changed. Confirm the previous build first.')
-        return build(out)
+        out.parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='.b-',dir=out.parent) as tmp:
+            stage=Path(tmp)/'new'
+            rc=build(stage)
+            if rc:return rc
+            if control:control.finish()
+            if out.exists():out.rmdir()  # only succeeds for an empty directory
+            stage.rename(out)
+            log('Build ready in '+str(out)+'\n')
+            return 0
     previous,backup=plan
     if previous_output(out)!=previous:raise ValueError('Output changed. Select it again.')
     with tempfile.TemporaryDirectory(prefix='.b-',dir=out.parent) as tmp:
@@ -66,6 +168,7 @@ def build_output(cmd,index,plan,run,log):
         if rc:return rc
         if previous_output(out)!=previous or os.path.lexists(backup):
             raise ValueError('Output or backup changed. Previous build retained.')
+        if control:control.finish()
         out.rename(backup)
         try:
             if os.path.lexists(out):raise FileExistsError(out)
@@ -92,7 +195,7 @@ POINTER = STORE/'verified.json'
 def git(cwd,*args,timeout=180):
     env = {k:v for k,v in os.environ.items() if not k.startswith('GIT_')}
     env.update(GIT_TERMINAL_PROMPT='0', GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
-    result = subprocess.run(['git','-c','credential.interactive=false','-c','fetch.fsckObjects=true',
+    result = run_git(['git','-c','credential.interactive=false','-c','fetch.fsckObjects=true',
                              '-c','protocol.allow=never','-c','protocol.https.allow=always',*args],
                             cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                             creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),timeout=timeout)

@@ -32,7 +32,7 @@ def tools(cache, key):
     _, _, digest, sub = PACKAGES[key]
     return cache/'tools'/(key+'-'+digest[:12])/sub
 
-def prepare(cache, key, log=print):
+def prepare(cache, key, log=print, runner=subprocess.run):
     label, url, digest, sub = PACKAGES[key]
     directory = cache/'tools'
     directory.mkdir(parents=True, exist_ok=True)
@@ -44,7 +44,7 @@ def prepare(cache, key, log=print):
     with tempfile.TemporaryDirectory(dir=directory) as tmp:
         package = Path(tmp)/url.split('/')[-1]
         log('Downloading '+label+' from '+url)
-        subprocess.run(['curl.exe','--proto','=https','--proto-redir','=https','-fsSL',
+        runner(['curl.exe','--proto','=https','--proto-redir','=https','-fsSL',
                         '--retry','2','--max-time','3600','-o',str(package),url],check=True,creationflags=subprocess.CREATE_NO_WINDOW)
         with package.open('rb') as f:
             if hashlib.file_digest(f,'sha256').hexdigest()!=digest:
@@ -57,7 +57,7 @@ def prepare(cache, key, log=print):
                 z.extractall(root)
         else:
             tar = Path(os.environ['SystemRoot'])/'System32/tar.exe'
-            subprocess.run([tar,'-xf',package,'-C',root],check=True,creationflags=subprocess.CREATE_NO_WINDOW)
+            runner([tar,'-xf',package,'-C',root],check=True,creationflags=subprocess.CREATE_NO_WINDOW)
         if not valid(key,root/sub):
             raise ValueError('Unexpected archive layout for '+label)
         root.rename(target)

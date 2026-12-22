@@ -71,10 +71,12 @@ class UsbWriter {
             yield return d;
         }
     }
-    // A session-local, one-way counter. Never open a progress file as administrator.
+    // Session-local progress counter and cancellation byte. Never open a progress file as administrator.
     static MemoryMappedViewAccessor progress;
     static void Report(int phase,long bytes) {
-        if(progress!=null)progress.Write(0,((long)phase<<56)|bytes);
+        if(progress==null)return;
+        progress.Write(0,((long)phase<<56)|bytes);
+        if(phase<9 && progress.ReadByte(8)!=0)throw new OperationCanceledException();
     }
     static byte[] Hash(Stream s,long count,Action<int> show,int phase) {
         using(var sha=SHA256.Create()){
@@ -102,6 +104,7 @@ class UsbWriter {
         while(input.Position<size){
             int n=input.Read(b,0,(int)Math.Min(size-input.Position,b.Length));
             if(n<=0)throw new EndOfStreamException();
+            Report(6,input.Position-n);
             target.Write(b,0,n);Report(6,input.Position);show((int)(50*input.Position/size));
         }
         Report(7,0);
@@ -144,7 +147,7 @@ class UsbWriter {
             if(args.Length!=4 || (args[0]!="--write" && args[0]!="--elevated") ||
                !System.Text.RegularExpressions.Regex.IsMatch(args[3],@"\A[0-9a-f]{32}\z") || !System.Text.RegularExpressions.Regex.IsMatch(args[2],"^[0-9A-F]{64}$"))return 2;
             using(var channel=MemoryMappedFile.OpenExisting(@"Local\UsbProgress-"+args[3],MemoryMappedFileRights.ReadWrite))
-            using(progress=channel.CreateViewAccessor(0,8,MemoryMappedFileAccess.ReadWrite)){
+            using(progress=channel.CreateViewAccessor(0,9,MemoryMappedFileAccess.ReadWrite)){
             Report(1,0);
             var image=new FileInfo(args[1]);
             if(image.Extension.ToLowerInvariant()!=".img"||image.Length<512||image.Length%512!=0)
@@ -168,7 +171,8 @@ class UsbWriter {
             Report(9,0);
             return 0;
             }
-        }catch(Win32Exception ex){
+        }catch(OperationCanceledException){return 4;}
+        catch(Win32Exception ex){
             if(ex.NativeErrorCode==1223)return 3;
             if(args.Length>0 && args[0]=="--elevated")MessageBox.Show(ex.Message,"USB writer");
             return 1;
