@@ -10,7 +10,13 @@ import re,subprocess,os,shutil
 def port(v):
     hdr=v/'scripts/validator_types.h'
     hdr.write_text((v/'include/velocity9x/types.h').read_text().replace('signed long','signed int'))
-    for p in (v/'scripts').rglob('*'):
+    scripts=v/'scripts'
+    # Limit host edits to the VBE build and its shared recipes.
+    recipes={'build-active-package.ps1','build-shared-components.ps1'}
+    for manifest in tuple(recipes):
+        recipes.update(re.findall(r'build-[a-zA-Z0-9-]+[.]ps1',(scripts/manifest).read_text('utf-8-sig')))
+    for p in scripts.rglob('*'):
+        if p.name.startswith('build-') and p.name not in recipes:continue
         if p.suffix.lower() not in ('.ps1','.psm1'):continue
         s=p.read_text('utf-8-sig')
         s=re.sub(r'binnt(?:64)?[\\/](w\w+)\.exe',r'binl64/\1',s)

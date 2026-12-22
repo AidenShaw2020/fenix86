@@ -8,6 +8,8 @@ https://github.com/AidenShaw2020/fenix86/tree/builder-v1.2.0
 
 The download includes the wizard, USB writer, artwork, build instructions and notices. Windows also includes a VBE build adapter. No guest drivers, installation images, toolchains, game files or GPU firmware are distributed in the launcher. Downloaded components keep their own terms. A successful build grants no additional redistribution rights.
 
+Select Firmware, Components or Tools to read individual notices offline. See the upstream distributions for file-specific terms.
+
 Local build inputs
 - Python and Tcl/Tk, Pillow, pefile and pycdlib are runtime dependencies. The Windows launcher prepares a private runtime on request. Debian uses system packages.
 - Git, LLVM, Open Watcom, MinGW-w64 headers, PowerShell and JWasm are development tools. See their licenses in the installed or extracted tool directories. The Open Watcom distribution includes multiple host compilers.

@@ -5,9 +5,6 @@ import os
 import re
 import stat
 import subprocess
-import threading
-import tkinter as tk
-from tkinter import ttk,messagebox
 from pathlib import Path
 
 def eligible(rows,size):
@@ -72,64 +69,3 @@ def write(image,disk,size,report):
             if not stat.S_ISBLK(info.st_mode) or info.st_rdev!=os.stat(disk['path']).st_rdev or disk not in targets(size):
                 raise RuntimeError('USB device changed')
             copy_verified(src,dst,size,report)
-
-def dialog(app,images):
-    win=tk.Toplevel(app)
-    win.title('Write and verify USB')
-    win.transient(app)
-    win.grab_set()
-    box=ttk.Frame(win,padding=20)
-    box.pack()
-    ttk.Label(box,text='Image').pack(anchor='w')
-    choice=ttk.Combobox(box,width=62,state='readonly',values=[p.name for p in images])
-    choice.pack(pady=8)
-    choice.current(0)
-    ttk.Label(box,text='Removable USB disk   /   unmount its partitions first').pack(anchor='w')
-    dest=ttk.Combobox(box,width=62,state='readonly')
-    dest.pack(pady=8)
-    status=tk.StringVar()
-    ttk.Label(box,textvariable=status,wraplength=485).pack(pady=10)
-    devices=[]
-    def refresh(*args):
-        go.configure(state='disabled')
-        dest.configure(values=())
-        dest.set('')
-        devices.clear()
-        try:
-            devices.extend(targets(images[choice.current()].stat().st_size))
-            dest['values']=[f"{d['path']}    {d['model']}    {d['size']/2**30:.2f} GiB" for d in devices]
-            status.set('Select a target. All its data will be erased.' if devices else 'No eligible USB disk.')
-        except Exception as exc:status.set(str(exc))
-    def run():
-        if dest.current()<0 or dest.current()>=len(devices):return
-        image=images[choice.current()]
-        disk=devices[dest.current()]
-        if not messagebox.askyesno('Erase this disk?',f"Erase ALL data on {dest.get()} and write {image.name}?",parent=win,default='no',icon='warning'):return
-        for widget in (go,rescan,dest,choice):widget.configure(state='disabled')
-        old=app.protocol('WM_DELETE_WINDOW')
-        app.protocol('WM_DELETE_WINDOW',lambda:None)
-        win.protocol('WM_DELETE_WINDOW',lambda:None)
-        status.set('Requesting authorization from UDisks…')
-        def done(msg):
-            app.tk.call("wm","protocol",app._w,"WM_DELETE_WINDOW",old)
-            win.protocol('WM_DELETE_WINDOW',win.destroy)
-            status.set(msg)
-            go.configure(text='Close',command=win.destroy,state='normal')
-        def worker():
-            try:
-                write(image,disk,image.stat().st_size,lambda phase,n,total:win.after(0,status.set,f'{phase}   {n*100//total}%'))
-                msg='USB written and SHA-256 verified. Safely eject the disk.'
-            except Exception as exc:msg='Write failed: '+str(exc)
-            win.after(0,done,msg)
-        threading.Thread(target=worker).start()
-    rescan=ttk.Button(box,text='Refresh',command=refresh)
-    rescan.pack(side='left')
-    go=ttk.Button(box,text='Write to USB',command=run)
-    go.pack(side='right')
-    choice.bind('<<ComboboxSelected>>',refresh)
-    dest.bind('<<ComboboxSelected>>',lambda _:go.configure(state='normal' if 0<=dest.current()<len(devices) else 'disabled'))
-    refresh()
-    win.update_idletasks()
-    left=app.winfo_rootx()+(app.winfo_width()-win.winfo_reqwidth())//2
-    top=app.winfo_rooty()+(app.winfo_height()-win.winfo_reqheight())//2
-    win.geometry(f'+{max(0,left)}+{max(0,top)}')

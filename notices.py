@@ -7,8 +7,19 @@ from tkinter.scrolledtext import ScrolledText
 ROOT=Path(__file__).resolve().parent
 
 def files():
-    return [ROOT/name for name in ('BUILDER-LICENSES.md','LICENSE','BUILD-NOTICE.md')]+sorted(
+    names=['BUILDER-LICENSES.md','LICENSE','BUILD-NOTICE.md','disks/386/SeaBIOS-NOTICE.txt',
+           'disks/386/SeaBIOS-COPYING.txt','disks/386/SeaBIOS-COPYING.LESSER.txt',
+           'disks/386/gm.sf2.LICENSE.txt','efi/platform/igt/COPYING','pc/LICENSE-X86Pi','pc/nuked/LICENSE']
+    return [ROOT/name for name in names]+sorted(
         f for f in (ROOT/'LICENSES').rglob('*') if f.is_file() and f.suffix.lower() in ('.md','.txt'))
+
+def entry(p):
+    rel=p.relative_to(ROOT).as_posix()
+    if rel.startswith('LICENSES/'):
+        return rel[9:].rsplit('.',1)[0].replace('/','  /  ') if rel.startswith('LICENSES/Firmware/') else 'Components  /  '+rel[9:].rsplit('.',1)[0].replace('/','  /  ')
+    return {'BUILDER-LICENSES.md':'Builder and dependencies','LICENSE':'GNU GPL version 3','BUILD-NOTICE.md':'Disclaimer',
+            'disks/386/gm.sf2.LICENSE.txt':'Audio  /  GeneralUser GS','efi/platform/igt/COPYING':'Graphics  /  Intel IGT',
+            'pc/LICENSE-X86Pi':'PC  /  X86Pi','pc/nuked/LICENSE':'Audio  /  Nuked OPL3'}.get(rel,'Firmware  /  '+p.stem)
 
 def show(parent,bg,fg,accent,font):
     win=tk.Toplevel(parent)
@@ -18,7 +29,24 @@ def show(parent,bg,fg,accent,font):
     win.configure(bg=bg,padx=22,pady=18)
     tk.Label(win,text='Licenses and notices',bg=bg,fg=accent,font=(font,15,'bold')).pack(anchor='w')
     paths=files()
-    select=ttk.Combobox(win,state='readonly',values=[str(p.relative_to(ROOT)) for p in paths])
+    groups=['Overview','Firmware','Components','Tools']
+    buttons=tk.Frame(win,bg=bg)
+    buttons.pack(fill='x',pady=(10,0))
+    def section(p):
+        rel=p.relative_to(ROOT).as_posix()
+        if 'Firmware/' in rel or 'SeaBIOS' in rel:return 'Firmware'
+        if 'Tools/' in rel:return 'Tools'
+        return 'Overview' if p.parent==ROOT else 'Components'
+    def switch(group):
+        paths[:]=[p for p in files() if section(p)==group]
+        select.configure(values=[entry(p).replace('Components  /  ','').replace(group+'  /  ','') for p in paths])
+        select.current(0)
+        for btn in buttons.winfo_children():btn.configure(fg=accent if btn['text']==group else fg)
+        display()
+    for group in groups:
+        tk.Button(buttons,text=group,bg=bg,fg=fg,activebackground=bg,activeforeground=accent,font=(font,10,'bold'),relief='flat',bd=0,padx=10,
+                  command=lambda key=group:switch(key)).pack(side='left')
+    select=ttk.Combobox(win,state='readonly',height=16)
     select.pack(fill='x',pady=12)
     text=ScrolledText(win,wrap='word',font=(font,10),fg=fg,bg=bg,relief='flat',padx=8,pady=8)
     text.pack(fill='both',expand=True)
@@ -29,7 +57,6 @@ def show(parent,bg,fg,accent,font):
         text.configure(state='disabled')
         text.yview_moveto(0)
     select.bind('<<ComboboxSelected>>',display)
-    select.current(0)
-    display()
+    switch('Overview')
     win.bind('<Escape>',lambda e:win.destroy())
     win.grab_set()

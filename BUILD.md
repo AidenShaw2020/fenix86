@@ -64,7 +64,7 @@ GPU firmware comes from the kernel.org linux-firmware archive and Nouveau source
 
 ## Debian x86-64
 
-Install the release with `sudo apt install ./fenix86-builder_1.2.0_amd64.deb` and launch the builder from the applications menu as an ordinary user. Debian 12 with LLVM 19 is the tested environment. Local packaging uses `python3 make_deb.py`. Read [Licenses](BUILDER-LICENSES.md) before downloading dependencies.
+Install the release with `sudo apt install ./fenix86-builder_1.2.0_amd64.deb` and launch the builder from the applications menu as an ordinary user. Debian 12 with LLVM 19 is the tested environment. Local packaging uses `python3 make_deb.py`. Open **Licenses** for the project, firmware, component and tool terms. Read [Licenses](BUILDER-LICENSES.md) before downloading dependencies.
 
 Choose **Latest** for a verified checkout of main. **Offline** requires a previous download and the dependency cache used for a complete build. Use a new output directory on a filesystem that permits running build tools. Keep the tool paths short, without spaces. The desktop asks for authorization only when writing a USB drive.
 
@@ -72,4 +72,4 @@ Full builds prepare hash-checked PowerShell, Open Watcom, MinGW headers and JWas
 
 ## Writing a USB image
 
-After a complete Windows build, choose **Write to USB** and select the image. Windows prompts for administrator access for the writing step only. On Linux, build the media, unmount the USB partitions, and select **Write to USB**. The desktop authorizes access via UDisks2. Only removable USB disks with 512-byte logical sectors are offered. Check the disk model and capacity. Confirming erases the entire selected disk. Wait for SHA-256 verification before ejecting.
+After a full build, select **Write to USB** in the wizard. Choose an image and a removable drive. Check the drive number, label and capacity before proceeding. Windows prompts for administrator access for the writing step only. On Linux, build the media, unmount the USB partitions, and select **Write to USB**. The desktop authorizes access via UDisks2. Only removable USB disks with 512-byte logical sectors are offered. Check the disk model and capacity. Confirming erases the entire selected disk. Wait for SHA-256 verification before ejecting.

@@ -12,7 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 import tempfile
 import build_versions as versions
-import notices
+import notices, usb_page
 from build_versions import ROOT, NAME, NOTICE
 from build_tools import PACKAGES, valid, tools, prepare
 
@@ -63,33 +63,6 @@ def image_choices(out):
                 src.seek(510)
                 if src.read(2)==b'\x55\xaa':result.append(path)
     return result
-
-def write_usb(parent,images):
-    def launch(image):
-        try:
-            if image not in image_choices(folder):
-                raise ValueError('The selected image is no longer available.')
-            exe=ROOT/'UsbWriter.exe'
-            if not (ROOT/'wizard.json').is_file():
-                compiler=Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-                exe=Path(tempfile.mkdtemp(prefix='Build-USB-'))/'UsbWriter.exe'
-                subprocess.run([compiler,'/nologo','/target:winexe','/reference:System.Management.dll',
-                                '/out:'+str(exe),ROOT/'UsbWriter.cs'],check=True,creationflags=subprocess.CREATE_NO_WINDOW)
-            os.startfile(str(exe),'runas',subprocess.list2cmdline([str(image)]),str(exe.parent))
-            dialog.destroy()
-        except Exception as exc:
-            messagebox.showerror(BRAND,str(exc),parent=dialog)
-    folder=parent.values['out'].get()
-    dialog=tk.Toplevel(parent.app)
-    dialog.configure(bg=PANEL,padx=22,pady=20)
-    dialog.title(BRAND+'  /  USB image')
-    dialog.transient(parent.app)
-    dialog.grab_set()
-    parent.label(dialog,'Choose a USB image',15,True,TEXT).pack(anchor='w',pady=(0,12))
-    for image in images:
-        parent.button(dialog,image.name,lambda p=image:launch(p),True).pack(fill='x',pady=4)
-    parent.label(dialog,'Windows will ask for administrator access. Select and confirm a removable USB disk in the next window. All data on that disk will be erased.',10,False,MUTED,wraplength=390).pack(pady=12)
-    parent.button(dialog,'Cancel',dialog.destroy).pack(anchor='e')
 
 class Wizard:
     def __init__(self, app):
@@ -429,7 +402,7 @@ class Wizard:
                 elif self.full.get():
                     try:
                         images=image_choices(self.values['out'].get())
-                        if images:self.back.configure(state='normal',text='Write to USB',command=lambda:write_usb(self,images))
+                        if images:usb_page.attach(self,images,True,PANEL,TEXT,ACCENT,FONT)
                     except OSError as exc:messagebox.showerror(BRAND,str(exc))
                 self.info.set('Check the log and retry in a fresh folder.' if value else self.values['out'].get())
             else:

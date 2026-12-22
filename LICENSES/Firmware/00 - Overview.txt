@@ -1,0 +1,22 @@
+Firmware terms for locally generated images
+
+The launcher contains no firmware. Review the vendor agreements before building or using a local image. No right to redistribute firmware or resulting images is granted by the project license.
+GPU files and checksums are listed in gpu-inputs.json. Vendor texts come from the pinned linux-firmware archive. Nouveau uses the MIT notice from Linux 6.14, nouveau/nvkm/engine/gr/fuc/hub.fuc.
+Realtek r8152 (RTL8153) and r8169 (RTL8168) use separate licenses as listed in linux-firmware WHENCE. See the SeaBIOS notices for guest firmware.
+
+LICENCE.nvidia  (41 files)
+LICENSE.amdgpu  (170 files)
+LICENSE.i915  (5 files)
+LICENSE.xe  (4 files)
+LICENSES/LICENCE.nvidia  (51 files)
+LICENSES/LICENSE.nouveau-fuc-MIT  (33 files)
+LICENSES/LICENSE.radeon  (44 files)
+
+Additional files by vendor
+amdgpu/polaris10_me.bin
+amdgpu/polaris10_pfp.bin
+amdgpu/polaris10_ce.bin
+amdgpu/polaris10_sdma.bin
+nvidia/tu102/gsp/booter_load-570.144.bin
+nvidia/tu102/gsp/bootloader-570.144.bin
+nvidia/tu102/gsp/gsp-570.144.bin

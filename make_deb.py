@@ -8,7 +8,7 @@ def main():
     title='Fenix86' if NAME=='fenix86' else 'wyseDOS'
     version='1.2.0'
     dst=Path.cwd()/(pkg+'_'+version+'_amd64.deb')
-    files={'linux_builder.py','usb_linux.py','notices.py','build_versions.py','BUILD.md',
+    files={'linux_builder.py','usb_linux.py','usb_page.py','notices.py','build_versions.py','BUILD.md',
            'native/assets/fenix86-splash.png' if NAME=='fenix86' else 'docs/img/logo.png'}
     files.update(str(f.relative_to(ROOT)) for f in notices.files())
     with tempfile.TemporaryDirectory() as work:

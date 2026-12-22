@@ -164,12 +164,12 @@ class Wizard:
                 self.next.configure(state='normal')
                 if line:self.back.configure(state='normal',command=lambda:self.show(0))
                 elif self.media.get():
-                    import usb_linux
+                    import usb_page
                     images=[Path(self.out.get())/'work'/('fenix86-'+s+'.img') for s in ('installer-universal','live-usb')]
                     if not fire:images=[Path(self.out.get())/'tools/installer/out/wysedos-installer.img']
                     if all(p.is_file() for p in images):
                         self.title.configure(text='USB images ready' if fire else 'USB installer ready')
-                        self.back.configure(text='Write to USB',state='normal',command=lambda:usb_linux.dialog(self.root,images))
+                        usb_page.attach(self,images,False,panel,fg,accent,font)
                 continue
             self.log.configure(state='normal')
             self.log.insert('end',line)

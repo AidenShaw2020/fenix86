@@ -1,0 +1,45 @@
+COPYRIGHTED FREEWARE
+                               ════════════════════
+
+     The accompanying programs are authored by Bret Johnson with suggestions,
+     programming, documentation, and testing help from Richard Bonner
+     (http://www.chebucto.ns.ca/~ak621).
+
+     This section contains the license for all of the enclosed programs.  I'm
+     not going to inject a bunch of legal language in here that a smart
+     lawyer can find a loophole in.  I'm writing down the intent of how I
+     want the programs to be distributed and used in my own words, and hope
+     that the intent is clear, no matter how the literal words can be twisted
+     to mean different things (remember when President Bill Clinton, a
+     lawyer, claimed he didn't understand the meaning of "is" during the
+     Lewinsky hearings?).
+
+     All of these programs, as well as their documentation and source code,
+     are freely available to anyone who wants them.  You can use the programs
+     without restriction, but you cannot directly or indirectly use the
+     executable programs, documentation, or source code to create or
+     distribute new programs that are not also freely available.  You also
+     cannot distribute the programs, documentation, or source code and charge
+     (even indirectly) for their distribution.  You can charge someone enough
+     to cover your actual, direct costs for distribution (disks, shipping
+     materials, postage, etc.), but cannot charge for "handling".  This also
+     means that you cannot distribute the programs, documentation, or source
+     code directly from a web site that charges a "registration fee" in an
+     attempt to make a profit or to recover direct or indirect costs for
+     maintaining the web site.
+
+     If you distribute related or derivative programs, you must use
+     essentially the same license.  You must provide and distribute the
+     programs and documentation for free, and you must include the
+     documentation with the program.  You must give credit where it is due,
+     and must make the source code freely available to anyone who wants it.
+
+
+     Perhaps a good test of whether your program is adhering to the license
+     or not would be if you are willing to let me post the program,
+     documentation, and source code on my web site, to be downloaded by
+     anyone who wants it.  In fact, if you create any new related or
+     ancillary DOS USB programs, I would like the opportunity to distribute
+     them from my web site.  I won't guarantee that I will necessarily do it,
+     but would like the opportunity.  Distribution from my web site
+     (http://bretjohnson.us) is not required by the license.

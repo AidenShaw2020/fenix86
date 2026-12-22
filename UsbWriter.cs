@@ -100,7 +100,7 @@ class UsbWriter {
     }
     static void Write(string image,Disk selection,long size,Action<int> show){
         using(var src=new FileStream(image,FileMode.Open,FileAccess.Read,FileShare.Read)){
-            if(src.Length!=size)throw new IOException("Image size changed.");
+            if(src.Length!=size || src.Seek(510,SeekOrigin.Begin)!=510 || src.ReadByte()!=85 || src.ReadByte()!=170)throw new IOException("Image size changed.");
             if(new DriveInfo(Path.GetPathRoot(image)).DriveType!=DriveType.Fixed)throw new IOException("Build on a local fixed drive first.");
             using(var h=Open(@"\\.\PhysicalDrive"+selection.Id)){
                 var match=Targets(size).SingleOrDefault(d=>d.Id==selection.Id && d.Fingerprint==selection.Fingerprint);
@@ -118,47 +118,43 @@ class UsbWriter {
             }
         }
     }
-    [STAThread] static void Main(string[] args){
-        Application.EnableVisualStyles();
+    static string Token(Disk disk) {
+        using(var sha=SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(disk.Id+"|"+disk.Fingerprint))).Replace("-","");
+    }
+    [STAThread] static int Main(string[] args) {
         try {
-            if(args.Length!=1)throw new ArgumentException("Choose a built image.");
-            var image=new FileInfo(args[0]);
+            if(args.Length==2 && args[0]=="--list"){
+                long min=Int64.Parse(args[1]);
+                foreach(var d in Targets(min))Console.WriteLine(Token(d)+" "+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(d.Label)));
+                return 0;
+            }
+            if(args.Length!=3 || !System.Text.RegularExpressions.Regex.IsMatch(args[2],"^[0-9A-F]{64}$"))return 2;
+            var image=new FileInfo(args[1]);
             if(image.Extension.ToLowerInvariant()!=".img"||image.Length<512||image.Length%512!=0)
                 throw new InvalidDataException("Invalid image.");
-            long size=image.Length;
-            using(var f=new Form{Text="Write and verify USB",Width=640,Height=260,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterScreen}){
-                var title=new Label{Left=20,Top=15,Width=580,Height=38,Text=image.Name+"   /   "+size.ToString("N0")+" bytes\nSelect a USB disk. All existing partitions and files on it will be erased."};
-                var disks=new ComboBox{Left=20,Top=60,Width=575,DropDownStyle=ComboBoxStyle.DropDownList};
-                var refresh=new Button{Left=20,Top=163,Text="Refresh",Width=105,Height=32};
-                var go=new Button{Left=435,Top=163,Text="Write to USB",Width=160,Height=32,Enabled=false};
-                var bar=new ProgressBar{Left=20,Top=120,Width=575};
-                var state=new Label{Left=20,Top=93,Width=575};
-                bool busy=false;
-                f.FormClosing+=(s,e)=>{e.Cancel=busy;};
-                f.Controls.AddRange(new Control[]{title,disks,refresh,go,bar,state});
-                disks.SelectedIndexChanged+=(s,e)=>go.Enabled=disks.SelectedIndex>=0;
-                refresh.Click+=(s,e)=>{
-                    disks.Items.Clear();go.Enabled=false;
-                    try{
-                        foreach(var d in Targets(size))disks.Items.Add(d);
-                        state.Text=disks.Items.Count==0?"No eligible USB disk. Connect it and select Refresh.":"Select the target carefully.";
-                    }catch(Exception ex){state.Text=ex.Message;}
-                };
-                go.Click+=async(s,e)=>{
-                    var disk=disks.SelectedItem as Disk;
-                    if(disk==null||MessageBox.Show(f,"Erase ALL data on this disk?\n\n"+disk+"\n\nWrite "+image.Name+"?", "Confirm USB erase",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-                    busy=true;go.Enabled=refresh.Enabled=disks.Enabled=false;bar.Value=0;state.Text="Checking device and image...";
-                    try {
-                        await Task.Run(()=>Write(image.FullName,disk,size,n=>f.BeginInvoke((Action)(()=>{bar.Value=n;state.Text=n<50?"Writing image...":"Verifying SHA-256...";}))));
-                        busy=false;MessageBox.Show(f,"USB written and SHA-256 verified. Safely eject the drive.");f.Close();
-                    }catch(Exception ex){
-                        busy=false;refresh.Enabled=disks.Enabled=true;disks.SelectedIndex=-1;
-                        state.Text="Write failed. Do not boot from this drive.";MessageBox.Show(f,ex.Message);
-                    }
-                };
-                f.Shown+=(s,e)=>refresh.PerformClick();
-                f.ShowDialog();
+            var disk=Targets(image.Length).SingleOrDefault(d=>Token(d)==args[2]);
+            if(disk==null)throw new IOException("USB disk changed. Refresh the list.");
+            if(args[0]=="--write"){
+                var start=new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath,
+                    "--elevated \""+image.FullName+"\" "+args[2]){UseShellExecute=true,Verb="runas"};
+                using(var child=System.Diagnostics.Process.Start(start)){
+                    child.WaitForExit();
+                    return child.ExitCode;
+                }
             }
-        }catch(Exception e){MessageBox.Show(e.Message,"USB writer");}
+            if(args[0]!="--elevated")return 2;
+            Application.EnableVisualStyles();
+            if(MessageBox.Show("Erase ALL data on this disk?\n\n"+disk+"\n\nWrite "+image.Name+"?", "Confirm USB erase",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return 3;
+            Write(image.FullName,disk,image.Length,n=>{});
+            return 0;
+        }catch(Win32Exception ex){
+            if(ex.NativeErrorCode==1223)return 3;
+            if(args.Length>0 && args[0]=="--elevated")MessageBox.Show(ex.Message,"USB writer");
+            return 1;
+        }catch(Exception ex){
+            if(args.Length>0 && args[0]=="--elevated")MessageBox.Show(ex.Message,"USB writer");
+            return 1;
+        }
     }
 }

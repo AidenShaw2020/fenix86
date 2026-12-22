@@ -182,7 +182,7 @@ def build_cd(output, nt_media, velocity_output=None):
     if output.exists():
         raise FileExistsError(output)
     packages = driver_archives()
-    with tempfile.TemporaryDirectory(prefix='fenix86-driver-cd-', dir=output.parent,
+    with tempfile.TemporaryDirectory(prefix='fenix86-driver-cd-', dir=None if sys.platform.startswith('linux') else output.parent,
                                      ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
         hal = build_velocity(packages['VELOCITY'], work)

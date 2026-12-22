@@ -32,7 +32,7 @@ def main():
             for path in notices.files()+[ROOT/'notices.py']:
                 z.write(path,path.relative_to(ROOT))
             z.write(tmp/'UsbWriter.exe','UsbWriter.exe')
-            for name in ('build_gui.py','open_vbe.py','velocity-vbe.inc','build_tools.py','build_versions.py','BUILD.md',
+            for name in ('build_gui.py','usb_page.py','open_vbe.py','velocity-vbe.inc','build_tools.py','build_versions.py','BUILD.md',
                          'native/assets/fenix86-splash.png' if fenix else 'docs/img/logo.png'):
                 z.write(ROOT/name,name)
             z.writestr('wizard.json',json.dumps(dict(project=NAME,notice=NOTICE)))
