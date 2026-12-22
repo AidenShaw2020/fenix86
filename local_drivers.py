@@ -10,10 +10,14 @@ def build(out,cache,llvm,watcom,ddk,headers,offline):
     winvbe=cache/'winvbe-tree'
     revision='25ee72d97cc6129b79329b249cea337ae88a4e25'
     env=dict(os.environ,WATCOM=str(watcom),INCLUDE=f'{watcom}/h;{watcom}/h/nt',PATH=f'{watcom}/binnt64;{watcom}/binnt;'+os.environ['PATH'])
+    if os.name!='nt':
+        root=watcom.parent
+        env.update(PATH=f'{watcom}/binl64:{root}/tools/opt/microsoft/powershell/7:{llvm}:'+os.environ['PATH'],
+                   INCLUDE=f'{watcom}/h:{watcom}/h/nt',POWERSHELL_TELEMETRY_OPTOUT='1',DOTNET_CLI_TELEMETRY_OPTOUT='1')
     def run(*cmd,cwd=out):
         subprocess.run(cmd,cwd=cwd,check=True,env=env)
     def ps(script,*args,cwd=out):
-        run('pwsh.exe','-NoProfile','-NonInteractive','-File',script,*args,cwd=cwd)
+        run('pwsh.exe' if os.name=='nt' else 'pwsh','-NoProfile','-NonInteractive','-File',script,*args,cwd=cwd)
     if not winvbe.exists():
         if offline: raise FileNotFoundError(winvbe)
         run('git','-c','core.autocrlf=false','clone','--no-checkout','https://github.com/ages2001/WINVBE.git',winvbe)

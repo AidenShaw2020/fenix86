@@ -78,6 +78,42 @@ class Builder {
         }
     }
 
+    static bool AcceptSetup() {
+        using (var f=new Form())
+        using (var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("notice.txt"))) {
+            bool fire=reader.ReadLine()=="fenix86";
+            f.Text=fire?"Fenix86 Builder":"wyseDOS Builder";
+            f.BackColor=ColorTranslator.FromHtml(fire?"#291a14":"#142846");
+            f.ForeColor=ColorTranslator.FromHtml(fire?"#ffecd2":"#f2f7ff");
+            var accent=ColorTranslator.FromHtml(fire?"#ff921e":"#5accff");
+            f.Font=new Font("Segoe UI",10);
+            f.StartPosition=FormStartPosition.CenterScreen;
+            f.ClientSize=new Size(680,566);
+            f.FormBorderStyle=FormBorderStyle.FixedDialog;
+            f.MaximizeBox=false;
+            f.Controls.Add(new Label {Left=24,Top=18,Width=630,Height=42,Font=new Font("Segoe UI",18,FontStyle.Bold),Text="Disclaimer",ForeColor=accent});
+            f.Controls.Add(new TextBox {Left=24,Top=72,Width=632,Height=278,ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,
+                BackColor=f.BackColor,ForeColor=f.ForeColor,Text=reader.ReadToEnd().Replace("\n","\r\n")});
+            f.Controls.Add(new Label {Left=24,Top=366,Width=632,Height=80,Text="First launch requires a private copy of Python 3.13, Tcl/Tk, Pillow, pefile and pycdlib from python.org and PyPI (about 20 MB). Files are verified before extraction. Your system Python and PATH stay unchanged."});
+            var agree=new CheckBox {Left=24,Top=451,Width=630,Height=35,Text="I accept the risks and agree to download the runtime."};
+            var next=new Button {Left=464,Top=505,Width=190,Height=40,Text="Download and continue",Enabled=false,BackColor=accent,ForeColor=Color.Black,FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.OK};
+            agree.CheckedChanged+=delegate{next.Enabled=agree.Checked;};
+            var licenses=new Button {Left=24,Top=505,Width=130,Height=40,Text="Licenses",FlatStyle=FlatStyle.Flat};
+            licenses.Click+=delegate {
+                using(var info=new Form {Text="Licenses and notices",Width=780,Height=580,StartPosition=FormStartPosition.CenterParent})
+                using(var docs=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("licenses.txt"))) {
+                    info.Controls.Add(new TextBox {Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,
+                        BackColor=f.BackColor,ForeColor=f.ForeColor,Font=f.Font,Text=docs.ReadToEnd().Replace("\r\n","\n").Replace("\n","\r\n")});
+                    info.ShowDialog(f);
+                }
+            };
+            f.Controls.Add(licenses);
+            f.Controls.Add(agree);
+            f.Controls.Add(next);
+            return f.ShowDialog()==DialogResult.OK && agree.Checked;
+        }
+    }
+
     [STAThread]
     static int Main(string[] args) {
         bool unattended=args.Length==1 && args[0]=="--prepare-runtime";
@@ -88,10 +124,7 @@ class Builder {
             if (!Directory.Exists(Cache)) {
                 if (unattended) Prepare(delegate(string text){Console.WriteLine(text);});
                 else {
-                    if (MessageBox.Show("Prepare a private copy of Python 3.13 with Tcl/Tk, Pillow, pefile and pycdlib from python.org and PyPI?\n\n"+
-                        "About 20 MB to download. The files are verified before extraction. No change to your system Python or PATH.\n\n"+
-                        Cache+"\n\nUse only if you accept the applicable licenses and local build risks.",Name,
-                        MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return 0;
+                    if (!AcceptSetup()) return 0;
                     using (var dialog=new Form()) {
                         dialog.Text=Name;
                         dialog.ClientSize=new Size(520,115);

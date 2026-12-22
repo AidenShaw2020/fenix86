@@ -151,8 +151,9 @@ fi
 # Apply the Fenix86 host-lock integration to a build-local copy only.
 local_uacpi="$objdir/uacpi-local"
 mkdir -p "$local_uacpi"
-cp "$uacpi_dir/source/mutex.c" "$local_uacpi/mutex.c"
-git apply --unidiff-zero --directory "$local_uacpi" native/laptop/uacpi-fenix86-lock.patch
+tr -d '\r' < "$uacpi_dir/source/mutex.c" > "$local_uacpi/mutex.c"
+tr -d '\r' < native/laptop/uacpi-fenix86-lock.patch > "$objdir/uacpi-lock.patch"
+git apply --unidiff-zero --directory "$local_uacpi" "$objdir/uacpi-lock.patch"
 tr -d '\r' < "$uacpi_dir/source/default_handlers.c" > "$local_uacpi/default_handlers.c"
 git apply --directory "$local_uacpi" native/laptop/uacpi-fenix86-s5.patch
 for source in "$uacpi_dir"/source/*.c; do

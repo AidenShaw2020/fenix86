@@ -35,7 +35,7 @@ def build(args):
     llvm = args.llvm.resolve()
 
     def run(tool, *options):
-        result = subprocess.run([str(llvm / f"{tool}.exe"), *map(str, options)],
+        result = subprocess.run([str(llvm / (tool+".exe" if os.name=="nt" else tool)), *map(str, options)],
                                 cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True)
         return result.stdout
 

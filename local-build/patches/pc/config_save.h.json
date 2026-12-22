@@ -191,5 +191,5 @@
   9,
   9
  ],
- "/* Set from the ini at boot; the name is the key inside [wyseDOS]. */\nvoid config_set_from_ini(const char *name, const char *value);\n"
+ "/* Set from the ini at boot; the name is the key inside [Fenix86]. */\nvoid config_set_from_ini(const char *name, const char *value);\n"
 ]

@@ -315,7 +315,7 @@ uint32_t wyse_fat_time(void) {
 }
 
 //--------------------------------------------------------------------+
-// configuration ([pc] and [wyseDOS], with legacy [X86Pi] input support)
+// configuration ([pc] and [Fenix86], accepting legacy [wyseDOS] and [X86Pi])
 //--------------------------------------------------------------------+
 
 typedef struct {
@@ -378,7 +378,7 @@ static int cfg_handler(void *user, const char *section, const char *name, const 
     else if (!strcmp(name, "vga_mem")) copy_value(c->vga_mem, sizeof(c->vga_mem), value);
     else if (!strcmp(name, "cpu") || !strcmp(name, "gen")) c->cpu = atoi(value);
     else if (!strcmp(name, "fpu")) c->fpu = atoi(value) != 0;
-    else if (!strcmp(section, "X86Pi") || !strcmp(section, "wyseDOS")) config_set_from_ini(name, value);
+    else if (!strcmp(section, "Fenix86") || !strcmp(section, "X86Pi") || !strcmp(section, "wyseDOS")) config_set_from_ini(name, value);
     return 1;
 }
 

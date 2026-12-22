@@ -31,7 +31,7 @@ def fetch(cache,key,offline):
         with tempfile.NamedTemporaryFile(dir=cache,delete=False) as t:
             tmp=Path(t.name)
         try:
-            subprocess.run(['curl.exe','--proto','=https','--proto-redir','=https','--fail','--silent',
+            subprocess.run(['curl.exe' if os.name=='nt' else 'curl','--proto','=https','--proto-redir','=https','--fail','--silent',
                             '--show-error','--location','--retry','2','--max-time','1800','-o',str(tmp),info['url']],check=True)
             verify(tmp,info['sha256']).replace(target)
         finally:
@@ -108,20 +108,22 @@ def build(args):
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda key:fetch(cache,key,args.offline),LOCK['sources']))
     gitbin=Path(shutil.which('git') or 'C:/Program Files/Git/cmd/git.exe').resolve().parents[1]
-    bash=gitbin/'bin/bash.exe'
+    windows=os.name=='nt'
+    bash=gitbin/'bin/bash.exe' if windows else Path('/bin/bash')
     llvm=args.llvm.resolve()
-    for exe in [bash,llvm/'clang.exe',llvm/'lld-link.exe',llvm/'llvm-nm.exe',llvm/'llvm-objcopy.exe']:
+    for exe in [bash]+[llvm/(tool+('.exe' if windows else '')) for tool in ('clang','lld-link','llvm-nm','llvm-objcopy','ld.lld')]:
         if not exe.is_file():raise FileNotFoundError(exe)
     print('Creating isolated local tree',out,flush=True)
-    shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','.github','local-build','__pycache__','work','build','out','build_local.py'))
+    shutil.copytree(ROOT,out,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','.github','local-build','__pycache__','work','build','out','build_local.py','LEDGER.md','AGENTS.md'))
     restore(cache,out)
     env=dict(os.environ,SOURCE_DATE_EPOCH='1796256000',LLVM=str(llvm),CHERE_INVOKING='1',PYTHON=sys.executable)
+    env.pop('INCLUDE',None)
     for k in list(env):
         if k.startswith(('FENIX86_', 'WYSEDOS_')):del env[k]
     def run(*cmd,cwd=out):
         subprocess.run(cmd,check=True,cwd=cwd,env=env)
     if NAME=='fenix86':
-        pci=subprocess.check_output([gitbin/'usr/bin/gzip.exe','-9nc',cache/'pci.ids'])
+        pci=subprocess.check_output([gitbin/'usr/bin/gzip.exe' if windows else 'gzip','-9nc',cache/'pci.ids'])
         save(out/'native/setup/pci.ids.gz',pci[:4]+bytes.fromhex('2a511f6b')+pci[8:])
         shutil.copyfile(ROOT/'native/assets/fenix86-splash.rgb',out/'native/assets/fenix86-splash.rgb')
     run(sys.executable,'tools/vgabios/patch.py')
@@ -139,17 +141,26 @@ def build(args):
                 if args.offline:raise FileNotFoundError('Missing checkout '+repo)
                 run('git','clone','-q','--depth','1','--branch',ref,'https://github.com/'+repo+'.git',src)
             dest=out/'work'/dest
-            run('git','-c','core.autocrlf='+('true' if repo.startswith('uACPI/') else 'false'),'clone','--no-local','-q',src,dest)
+            run('git','-c','advice.detachedHead=false','-c','core.autocrlf='+('true' if windows and repo.startswith('uACPI/') else 'false'),'clone','--no-local','-q',src,dest)
             if subprocess.check_output(['git','-C',dest,'rev-parse','HEAD']).decode().strip()!=commit:
                 raise ValueError('Unexpected commit for '+repo)
-    env['LLVM']='/'+llvm.drive[0].lower()+llvm.as_posix()[2:]
+    env['LLVM']='/'+llvm.drive[0].lower()+llvm.as_posix()[2:] if windows else str(llvm)
     print('Compiling firmware',flush=True)
     run(bash,*(['native/build.sh','all'] if NAME=='fenix86' else ['efi/build.sh']))
     print('Firmware build complete',flush=True)
 
-    if args.firmware_only:return
+    if args.firmware_only and not args.linux_images:return
     import local_drivers
-    local_drivers.build(out,cache,llvm,args.watcom.resolve(),args.ddk.resolve(),args.headers.resolve(),args.offline)
+    if not windows:
+        if not getattr(args,'linux_images',False):
+            import linux_tools
+            local_drivers.build(out,cache,llvm,*linux_tools.prepare(cache,out,llvm,args.offline),args.offline)
+    else:
+        kit=args.ddk.resolve()
+        if args.open_vbe:
+            import open_vbe
+            kit=open_vbe.prepare(cache,out,args.watcom.resolve(),args.offline or args.cached_vbe_tools)
+        local_drivers.build(out,cache,llvm,args.watcom.resolve(),kit,args.headers.resolve(),args.offline)
     if NAME=='fenix86':
         from local_gpu import prepare_gpu
         gpu=prepare_gpu(cache,out)
@@ -170,15 +181,20 @@ if __name__=='__main__':
     parser.add_argument('--prepare-only',action='store_true')
     parser.add_argument('--watcom',type=Path,default=Path(os.environ.get('WATCOM','C:/WATCOM')))
     parser.add_argument('--headers',type=Path,default=Path('C:/msys64/ucrt64/include'))
+    parser.add_argument('--cached-vbe-tools',action='store_true',help='Never download optional VBE tools')
+    parser.add_argument('--open-vbe',action='store_true',help='Use JWasm and Watcom for the Windows 9x VBE driver without Microsoft DDK')
     parser.add_argument('--ddk',type=Path,default=Path('C:/98DDK'))
+    parser.add_argument('--linux-images',action='store_true',help='Linux firmware plus installer and live USB images, without Windows guest drivers')
     parser.add_argument('--firmware-only',action='store_true')
     parser.add_argument('--accept-local-risks',action='store_true',help='Acknowledge the local build notice')
     args=parser.parse_args()
+    if args.linux_images and (not sys.platform.startswith('linux') or not args.firmware_only or args.open_vbe or args.prepare_only):parser.error('--linux-images requires Linux and --firmware-only')
     print(NOTICE,flush=True)
     if not args.accept_local_risks:parser.error('Read the notice and use --accept-local-risks to proceed')
     if os.environ.get('GITHUB_ACTIONS'):parser.error('Local builds only')
     if not (args.prepare_only or args.firmware_only):
+        if os.name!='nt' and not sys.platform.startswith('linux'):parser.error('Unsupported build host')
         import pycdlib
-        for path in [args.watcom/'binnt64/wcc386.exe',args.headers/'windows.h',args.ddk]:
+        for path in [] if os.name!='nt' else [args.watcom/'binnt64/wcc386.exe',args.headers/'windows.h',*([] if args.open_vbe else [args.ddk])]:
             if not path.exists():parser.error('Missing local prerequisite '+str(path))
     build(args)

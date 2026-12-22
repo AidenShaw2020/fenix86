@@ -1120,3 +1120,10 @@ void diagnostic_main(void)
     hardware_tests();
     for (;;) __asm__ volatile("hlt");
 }
+
+/* Freestanding diagnostics can lower aggregate initialization to memset. */
+void *memset(void *dst, int value, __SIZE_TYPE__ count) {
+    volatile unsigned char *ptr = dst;
+    while (count--) *ptr++ = (unsigned char)value;
+    return dst;
+}

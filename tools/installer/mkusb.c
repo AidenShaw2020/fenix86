@@ -13,7 +13,50 @@
 #include <stdint.h>
 #include <time.h>
 #include <sys/stat.h>
+#ifdef _WIN32
 #include <io.h>
+#else
+#define DIR HostDir
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#define _fseeki64 fseeko
+#define _ftelli64 ftello
+#define _stat64 stat
+#define _S_IFDIR S_IFDIR
+#define _A_SUBDIR S_IFDIR
+struct __finddata64_t { char *name; mode_t attrib; off_t size; };
+static int _findnext64(intptr_t h, struct __finddata64_t *fd) {
+    DIR *dir = (DIR *)h;
+    errno = 0;
+    struct dirent *entry = readdir(dir);
+    if (!entry) {
+        if (errno) { perror("readdir"); exit(2); }
+        return -1;
+    }
+    struct stat st;
+    if (fstatat(dirfd(dir), entry->d_name, &st, AT_SYMLINK_NOFOLLOW) ||
+        (!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode))) {
+        fprintf(stderr, "Cannot package %s\n", entry->d_name);
+        exit(2);
+    }
+    fd->name = entry->d_name;
+    fd->attrib = st.st_mode;
+    fd->size = st.st_size;
+    return 0;
+}
+static intptr_t _findfirst64(char *pattern, struct __finddata64_t *fd) {
+    size_t n = strlen(pattern);
+    if (n < 2 || strcmp(pattern+n-2, "/*")) exit(2);
+    pattern[n-2] = 0;
+    DIR *dir = opendir(pattern);
+    if (!dir) { perror(pattern); exit(2); }
+    if (_findnext64((intptr_t)dir, fd)) { closedir(dir); return -1; }
+    return (intptr_t)dir;
+}
+static void _findclose(intptr_t h) { closedir((DIR *)h); }
+#undef DIR
+#endif
 #include "ff.h"
 #include "diskio.h"
 

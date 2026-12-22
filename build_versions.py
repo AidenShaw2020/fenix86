@@ -17,7 +17,7 @@ else:
 if NAME not in ('fenix86','wysedos'):
     raise ValueError('Unknown project')
 REMOTE = 'https://github.com/AidenShaw2020/'+NAME+'.git'
-STORE = Path(os.environ.get('LOCALAPPDATA',Path.home()))/'LocalBuildTools'/NAME
+STORE = (Path(os.environ.get('LOCALAPPDATA',Path.home()))/'LocalBuildTools'/NAME if os.name=='nt' else Path.home()/'.cache'/(NAME+'-builder')/'sources')
 POINTER = STORE/'verified.json'
 
 def git(cwd,*args,timeout=180):

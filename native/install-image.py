@@ -234,13 +234,13 @@ def diagnostics(work, llvm, marker=None):
     objects = []
     for src in ("native/setup/start.S", "native/setup/checks.c", "pc/font8x16.c"):
         obj = work / (Path(src).stem + ".o")
-        subprocess.run([llvm / "clang.exe", "--target=i386-unknown-none-elf", "-march=i386",
+        subprocess.run([llvm / ("clang.exe" if os.name=="nt" else "clang"), "--target=i386-unknown-none-elf", "-march=i386",
                         "-Oz", "-ffreestanding", "-fno-builtin", "-fno-pic", "-fno-stack-protector",
                         "-Wall", "-Wextra", "-Werror", "-I", ROOT / "pc", "-c", ROOT / src,
                         "-o", obj], check=True)
         objects.append(obj)
     floppy = work / "checks.img"
-    subprocess.run([llvm / "ld.lld.exe", "-m", "elf_i386", "-T", ROOT / "native/setup/floppy.ld",
+    subprocess.run([llvm / ("ld.lld.exe" if os.name=="nt" else "ld.lld"), "-m", "elf_i386", "-T", ROOT / "native/setup/floppy.ld",
                     "--oformat=binary", *objects, "-o", floppy], check=True)
     with floppy.open("r+b") as f:
         index = pci_index()
@@ -331,12 +331,12 @@ def main():
         mkusb = work / "mkusb.exe"
         mkusb4k = work / "mkusb4k.exe"
         fat_options = ["-DFF_MAX_SS=4096"] if uefi_only else []
-        subprocess.run([args.llvm / "clang.exe", "-O2", "-DFF_NO_WINDOWS_H",
+        subprocess.run([args.llvm / ("clang.exe" if os.name=="nt" else "clang"), "-O2", "-DFF_NO_WINDOWS_H",
                         "-D_CRT_SECURE_NO_WARNINGS", *fat_options, "-I", FATFS, "-Wno-everything",
                         ROOT / "tools" / "installer" / "mkusb.c",
                         FATFS / "ff.c", FATFS / "ffunicode.c", "-o", mkusb], check=True)
         if universal:
-            subprocess.run([args.llvm / "clang.exe", "-O2", "-DFF_NO_WINDOWS_H",
+            subprocess.run([args.llvm / ("clang.exe" if os.name=="nt" else "clang"), "-O2", "-DFF_NO_WINDOWS_H",
                             "-D_CRT_SECURE_NO_WARNINGS", "-DFF_MAX_SS=4096", "-I", FATFS, "-Wno-everything",
                             ROOT / "tools" / "installer" / "mkusb.c",
                             FATFS / "ff.c", FATFS / "ffunicode.c", "-o", mkusb4k], check=True)

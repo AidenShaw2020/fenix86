@@ -32,7 +32,7 @@
   18,
   18
  ],
- "/* Defaults match what pc_new() sets up, so a machine with no [wyseDOS]\n * section in its ini behaves exactly as it did before there was a menu. */\nstatic int cfg_volume       = 16;\nstatic int cfg_mem_mb       = 8;\nstatic int cfg_vga_kb       = 4096;\nstatic int cfg_cpu_gen      = 4;\nstatic int cfg_fpu          = 0;\nstatic int cfg_pcspeaker    = 1;\nstatic int cfg_adlib        = 1;\n",
+ "/* Defaults match what pc_new() sets up, so a machine with no [Fenix86]\n * section in its ini behaves exactly as it did before there was a menu. */\nstatic int cfg_volume       = 16;\nstatic int cfg_mem_mb       = 8;\nstatic int cfg_vga_kb       = 4096;\nstatic int cfg_cpu_gen      = 4;\nstatic int cfg_fpu          = 0;\nstatic int cfg_pcspeaker    = 1;\nstatic int cfg_adlib        = 1;\n",
  [
   28,
   28
@@ -304,7 +304,7 @@
   292,
   292
  ],
- "    /* Keys only the platform knows (wyseDOS: timezone, devctl), so a save\n     * from the menu keeps them. */\n    ok &= put(&fp, config_platform_lines());\n    ok &= put(&fp, \"\\n[wyseDOS]\\n\");\n    ok &= putf(&fp, \"volume\", cfg_volume);\n    for (int i = 0; i < MIX_COUNT; i++) ok &= putf(&fp, mix_keys[i], cfg_mix[i]);\n    ok &= putf(&fp, \"pcspeaker\", cfg_pcspeaker);\n    ok &= putf(&fp, \"adlib\", cfg_adlib);\n    ok &= putf(&fp, \"soundblaster\", cfg_soundblaster);\n    ok &= putf(&fp, \"mpu401\", cfg_mpu401);\n    ok &= putf(&fp, \"tandy\", cfg_tandy);\n    ok &= putf(&fp, \"covox\", cfg_covox);\n    ok &= putf(&fp, \"dss\", cfg_dss);\n    ok &= putf(&fp, \"mouse\", cfg_mouse);\n    ok &= putf(&fp, \"mouse_invert_y\", cfg_mouse_inv_y);\n    ok &= putf(&fp, \"mouse_speed\", cfg_mouse_speed);\n    ok &= putf(&fp, \"joystick\", cfg_joystick);\n    ok &= putf(&fp, \"power_restore\", cfg_power_restore);\n    ok &= putf(&fp, \"power_button\", cfg_power_button);\n    ok &= putf(&fp, \"picture\", cfg_picture);\n    ok &= putf(&fp, \"display_output\", cfg_display_output);\n    if (cfg_speed >= 0) ok &= putf(&fp, \"speed\", cfg_speed);\n",
+ "    /* Keys only the platform knows (wyseDOS: timezone, devctl), so a save\n     * from the menu keeps them. */\n    ok &= put(&fp, config_platform_lines());\n    ok &= put(&fp, \"\\n[Fenix86]\\n\");\n    ok &= putf(&fp, \"volume\", cfg_volume);\n    for (int i = 0; i < MIX_COUNT; i++) ok &= putf(&fp, mix_keys[i], cfg_mix[i]);\n    ok &= putf(&fp, \"pcspeaker\", cfg_pcspeaker);\n    ok &= putf(&fp, \"adlib\", cfg_adlib);\n    ok &= putf(&fp, \"soundblaster\", cfg_soundblaster);\n    ok &= putf(&fp, \"mpu401\", cfg_mpu401);\n    ok &= putf(&fp, \"tandy\", cfg_tandy);\n    ok &= putf(&fp, \"covox\", cfg_covox);\n    ok &= putf(&fp, \"dss\", cfg_dss);\n    ok &= putf(&fp, \"mouse\", cfg_mouse);\n    ok &= putf(&fp, \"mouse_invert_y\", cfg_mouse_inv_y);\n    ok &= putf(&fp, \"mouse_speed\", cfg_mouse_speed);\n    ok &= putf(&fp, \"joystick\", cfg_joystick);\n    ok &= putf(&fp, \"power_restore\", cfg_power_restore);\n    ok &= putf(&fp, \"power_button\", cfg_power_button);\n    ok &= putf(&fp, \"picture\", cfg_picture);\n    ok &= putf(&fp, \"display_output\", cfg_display_output);\n    if (cfg_speed >= 0) ok &= putf(&fp, \"speed\", cfg_speed);\n",
  [
   292,
   292

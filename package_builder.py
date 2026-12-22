@@ -8,6 +8,7 @@ import zipfile
 from PIL import Image
 import json
 from build_local import ROOT, NAME, NOTICE
+import notices
 
 def main():
     if len(sys.argv)!=2 or os.environ.get('GITHUB_ACTIONS'):
@@ -23,8 +24,15 @@ def main():
     compiler=Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     with tempfile.TemporaryDirectory() as tmp:
         tmp=Path(tmp)
+        subprocess.run([compiler,'/nologo','/target:winexe','/reference:System.Management.dll',
+                        '/out:'+str(tmp/'UsbWriter.exe'),ROOT/'UsbWriter.cs'],cwd=tmp,check=True)
+        (tmp/'notice.txt').write_text(NAME+'\n'+NOTICE,encoding='utf8',newline='\n')
+        (tmp/'licenses.txt').write_text('\n\n'.join(f.read_text('utf-8-sig',errors='replace') for f in notices.files()),encoding='utf8')
         with zipfile.ZipFile(tmp/'project.zip','w',zipfile.ZIP_DEFLATED) as z:
-            for name in ('build_gui.py','build_tools.py','build_versions.py','BUILD.md',
+            for path in notices.files()+[ROOT/'notices.py']:
+                z.write(path,path.relative_to(ROOT))
+            z.write(tmp/'UsbWriter.exe','UsbWriter.exe')
+            for name in ('build_gui.py','open_vbe.py','velocity-vbe.inc','build_tools.py','build_versions.py','BUILD.md',
                          'native/assets/fenix86-splash.png' if fenix else 'docs/img/logo.png'):
                 z.write(ROOT/name,name)
             z.writestr('wizard.json',json.dumps(dict(project=NAME,notice=NOTICE)))
@@ -34,7 +42,7 @@ def main():
             icon.paste(img,((256-img.width)//2,(256-img.height)//2))
             icon.save(tmp/'icon.ico')
         subprocess.run([compiler,'/nologo','/target:winexe','/optimize+','/win32icon:icon.ico',
-                        '/resource:project.zip,project.zip','/reference:System.IO.Compression.dll',
+                        '/resource:project.zip,project.zip','/resource:notice.txt,notice.txt','/resource:licenses.txt,licenses.txt','/reference:System.IO.Compression.dll',
                         '/reference:System.IO.Compression.FileSystem.dll','/out:'+str(exe),
                         ROOT/'Builder.cs'],cwd=tmp,check=True)
     print(exe)
