@@ -2,7 +2,9 @@
 
 [Tested devices](../) &middot; [Hardware test guide](../../hardware-testing.md) &middot; [Documentation](../../index.md)
 
-**Testing in progress.** A local development build booted DOS, Windows 98 and Windows 2000 over UEFI IPv4 PXE. Both Windows systems used USB-backed images with temporary writes in RAM. The internal drives were tested read-only. Windows 2000 powered off the PC with Intel graphics active. With the GTX active, choosing **Settings > Power > Power off computer** from DOS also powered off the PC.
+**USB boot passed.** The Fenix86 installer started from a 16 GB SanDisk Cruzer Blade in UEFI x64 mode. Both internal drives were tested read-only. Installation to either drive was not tested.
+
+**Network boot.** DOS, Windows 98 and Windows 2000 started over UEFI IPv4 PXE. Both Windows systems used USB-backed images with temporary writes in RAM. Windows 2000 powered off the PC with Intel graphics active. With the GTX active, choosing **Settings > Power > Power off computer** from DOS also powered off the PC.
 
 | Component | Tested configuration |
 |---|---|

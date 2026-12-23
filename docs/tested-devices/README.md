@@ -13,7 +13,7 @@ Gameplay examples are available for the [Dell Wyse 3040](dell-wyse-3040/) and [A
 | [Dell Wyse 3040](dell-wyse-3040/) | Intel Atom x5-Z8350 | Intel HD Graphics 400 | UEFI, x64 | Legacy | DOS benchmarks including Tomb Raider, plus Need for Speed III on Windows 98 and 2000. |
 | [Fujitsu Futro S720](fujitsu-futro-s720/) | AMD G-Series GX-222GC | AMD Radeon R5E | BIOS, x64 | Legacy | DOS games, Radeon 3D tests and three Windows race measurements. Windows 3D performance remains limited. |
 | [HP EliteBook 840 G3](hp-elitebook-840-g3/) | Intel Core i5-6300U | Intel HD Graphics 520 | UEFI, x64 | Legacy | DOS and Windows benchmarks, dock display switching and audio tests. |
-| [HP ProDesk 400 G5 MT](hp-prodesk-400-g5-mt/) | Intel Core i7-8700 | Intel UHD Graphics 630 + GeForce GTX 1050 Ti | UEFI, x64 | [3139039](https://github.com/AidenShaw2020/fenix86/commit/3139039f7371239efb23759c3f269aedefc27b48) | In progress. DOS and read-only SATA and NVMe tests passed. Direct3D 5 tested on Windows 98 and 2000. CPU batches were faster than mixed GTX and CPU rendering. |
+| [HP ProDesk 400 G5 MT](hp-prodesk-400-g5-mt/) | Intel Core i7-8700 | Intel UHD Graphics 630 + GeForce GTX 1050 Ti | UEFI, x64 | [3139039](https://github.com/AidenShaw2020/fenix86/commit/3139039f7371239efb23759c3f269aedefc27b48) | UEFI USB installer boot, PXE boot and read-only SATA and NVMe checks passed. Direct3D 5 tested on Windows 98 and 2000. CPU batches were faster than mixed GTX and CPU rendering. |
 | [Lenovo ThinkPad T61](lenovo-thinkpad-t61/) | Core 2 Duo T8100 | Intel GMA X3100 | BIOS, x64 and IA-32 | Legacy | DOS games ran. Windows 98 3D was slow. **Windows 2000 is unstable.** |
 
 ## User testing
