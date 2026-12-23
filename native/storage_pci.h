@@ -7,6 +7,14 @@
 #define BARE_NVME_BYTES 8192u
 #define BARE_GUEST_DISK_MAX (UINT64_C(2) << 40) /* 2^32 guest sectors */
 
+/* PxSSTS.DET: no device (0) or PHY offline (4). Keep partial
+ * detection visible so a drive that fails to establish a link is reported. */
+static inline bool bare_ahci_probe_link(uint32_t status)
+{
+    unsigned det = status & 15u;
+    return det != 0u && det != 4u;
+}
+
 /* Older controllers such as ICH7-M expose
  * only 1 KiB and may share a 4 KiB page with unrelated PCI functions.
  * Keep the original register address, including bits 10 and 11. */

@@ -551,6 +551,9 @@ static void present_surface(const BareFramebuffer *fb, const uint32_t *pixels,
 
 static void present(void *opaque, int x, int y, int width, int height)
 {
+    if (g_bare_vga_worker && !guest_paused && !voodoo_w && display_vga &&
+        display_vga->last_draw_w == 640 && display_vga->last_draw_h == 480)
+        bare_display_intel_pace(opaque);
     present_surface(opaque, surface, x, y, width, height);
     __atomic_store_n(&vga_snapshot_dirty, 1, __ATOMIC_RELEASE);
 }
@@ -2213,13 +2216,6 @@ _Noreturn void bare_guest(const BareBoot *boot, const BareFramebuffer *framebuff
             (void)bare_gpu_driver_probe(NULL, 0u);
         }
         translate_voodoo = bare_gpu_voodoo_route(bare_gpu_driver_caps(), isolated_gen8);
-        if (translate_voodoo) {
-            voodoo2_set_textured_w_workaround(pc->voodoo2,
-                bare_gpu_needs_textured_w_workaround(bare_gpu_driver_caps()));
-            voodoo2_track_buffer(pc->voodoo2, bare_gpu_v2_buffer);
-            voodoo2_set_virgl_submit(pc->voodoo2, testing_pc ? test_triangle :
-                                     (Voodoo2VirglSubmitFn)bare_gpu_driver_triangle);
-        }
     }
     /* CPU choice is automatic, including for previously packaged guests. */
     const bool hardware_cpu = bare_auto_cpu(pc, boot->firmware == BARE_BIOS);
@@ -2228,10 +2224,40 @@ _Noreturn void bare_guest(const BareBoot *boot, const BareFramebuffer *framebuff
         pace_pending = false;
     else
         bare_serial("Fenix86: software CPU backend\n");
+    BareRenderPool *rows = NULL;
+    const BareGpuDriverCaps *caps = bare_gpu_driver_caps();
+    bool intel_batches = false;
+    if (caps && ((caps->backend == BARE_GPU_BACKEND_NVIDIA_NATIVE && caps->pci_device == 0x1c82) ||
+                 (caps->backend == BARE_GPU_BACKEND_INTEL_NATIVE && caps->pci_device == 0x3e92))) {
+        uint32_t brand[13] = {0}, ext[4];
+        cpuid(0x80000000u, 0, ext);
+        if (ext[0] >= 0x80000004u) {
+            for (unsigned i = 0; i < 3; ++i)
+                cpuid(0x80000002u + i, 0, brand + i * 4);
+            if (translate_voodoo)
+                translate_voodoo = !bare_v2_cpu_preferred(caps, (const char *)brand, hardware_cpu, testing_pc);
+#if defined(__x86_64__)
+            if (have_fb && wgpu_workspace_mib && !isolated_gen8) {
+                intel_batches = pc->wgpu && bare_uhd630_cpu_batches(caps, (const char *)brand,
+                                                                    hardware_cpu, testing_pc);
+                if (intel_batches || bare_gp107_i7_8700(caps, (const char *)brand, hardware_cpu, testing_pc))
+                    rows = bare_render_row_pool();
+            }
+#endif
+        }
+    }
+    if (translate_voodoo) {
+        voodoo2_set_textured_w_workaround(pc->voodoo2,
+            bare_gpu_needs_textured_w_workaround(bare_gpu_driver_caps()));
+        voodoo2_track_buffer(pc->voodoo2, bare_gpu_v2_buffer);
+        voodoo2_set_virgl_submit(pc->voodoo2, testing_pc ? test_triangle :
+                                 (Voodoo2VirglSubmitFn)bare_gpu_driver_triangle);
+    }
     bare_start_step("Starting audio");
     const uint32_t audio_flags = bare_settings_audio_flags();
     const BareHdaAnalogPreference hda_analog = bare_settings_hda_analog_get();
     const bool late_usb_audio = (audio_flags & BARE_HDA_AUDIO) && (boot->flags & BARE_USB_AUDIO);
+    bare_gpu_prepare_display_audio(boot);
     bool audio = bare_audio_setup(pc, boot, hda_analog);
     bare_start_step("Starting Ethernet");
     if (boot->flags & BARE_ETHERNET)
@@ -2263,7 +2289,9 @@ _Noreturn void bare_guest(const BareBoot *boot, const BareFramebuffer *framebuff
                                         have_fb ? pc_vga_core_run : NULL,
                                         (boot->flags & BARE_SMT_DISPLAY) != 0,
                                         wgpu_smp && isolated_gen8 ? bare_gen8_worker :
-                                        queue_voodoo ? voodoo_worker : NULL);
+                                        queue_voodoo ? voodoo_worker : NULL, rows);
+    if (intel_batches && rows && rows->assigned && !wgpu_select_cpu_batches(pc->wgpu))
+        rows->assigned = 0;
     if (wgpu_smp)
         bare_render_enable_helper((workers & BARE_WORKER_DISPLAY_PHYSICAL) != 0);
     const bool pace_at_wall_rate = bare_timer_fast();

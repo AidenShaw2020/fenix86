@@ -15,6 +15,8 @@ OUTPUT = ROOT / "efi/build" / "native-laptop"
 SECTOR = 512
 STAGE2_SECTORS = 16
 BIOS_IMAGE = 0x200000
+# Match BIOS_RUNTIME_MAX in bios.h. Actual usable RAM is checked via E820.
+BIOS_RUNTIME_MAX = 0xc0000000 - BIOS_IMAGE - 0x24000000 - 0x4061000
 IDE_CYLINDER = 16 * 63 * SECTOR
 
 
@@ -31,7 +33,7 @@ def flatten(runtime, bits):
     image_base = struct.unpack_from("<I" if bits == 32 else "<Q", runtime,
                                     optional + (28 if bits == 32 else 24))[0]
     size, headers = struct.unpack_from("<II", runtime, optional + 56)
-    if (image_base != BIOS_IMAGE or not 0 < size <= 16 << 20 or size % 4096
+    if (image_base != BIOS_IMAGE or not 0 < size <= BIOS_RUNTIME_MAX or size % 4096
             or headers > len(runtime) or headers > size or not headers <= entry < size):
         raise ValueError("runtime was not linked for the legacy BIOS loader")
 

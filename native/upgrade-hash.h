@@ -4,7 +4,8 @@
 #include <stdint.h>
 
 typedef struct {
-    uint32_t words[8], bytes;
+    uint32_t words[8];
+    uint64_t bytes; /* Both BIOS runtimes and their payloads share one digest. */
     uint8_t block[64];
 } UpgradeHash;
 

@@ -21,8 +21,19 @@ ESP_ALIGNMENT = 2048
 BIOS_STAGE2_SECTORS = 16
 BIOS_INSTALL_HEADER_LBA = 139264
 DIAGNOSTIC_STAGE = 65536
-UPDATE_STAGE = DIAGNOSTIC_STAGE - 32
-SPLASH = UPDATE_STAGE - 200
+
+
+def installer_layout(update_bytes, diagnostic_bytes):
+    """Keep legacy positions when possible, growing each region independently."""
+    def sectors(size):
+        return (size + SECTOR - 1) // SECTOR
+
+    # Four VGA planes of 50 sectors and a 32-sector updater precede diagnostics.
+    diag = max(DIAGNOSTIC_STAGE, sectors(update_bytes) + 232)
+    header = max(BIOS_INSTALL_HEADER_LBA, diag + sectors(diagnostic_bytes))
+    if header >= 0xffffffff:
+        raise ValueError("installer layout exceeds BIOS sector addressing")
+    return header, diag
 
 
 def vga_splash():
@@ -86,7 +97,7 @@ def installer_bundle(image, bundle, sector_bytes, local=False):
         destination.write(struct.pack("<8sII", magic, sectors, crc))
 
 
-def add_bios_installer(image, bundle, first, mbr_path, stage2_path, bundle4k=None, gpu_fw=None):
+def add_bios_installer(image, bundle, first, mbr_path, stage2_path, header_lba, diag_lba, bundle4k=None):
     mbr = mbr_path.read_bytes()
     stage2 = stage2_path.read_bytes()
     if (len(mbr) != SECTOR or mbr[510:] != b"\x55\xaa" or any(mbr[440:510]) or
@@ -101,7 +112,7 @@ def add_bios_installer(image, bundle, first, mbr_path, stage2_path, bundle4k=Non
         total_lbas = sectors
         header_sector = bytearray(SECTOR)
         header_sector[0:16] = header
-        lba4k = BIOS_INSTALL_HEADER_LBA + 1 + sectors
+        lba4k = header_lba + 1 + sectors
         if bundle4k is not None:
             with bundle4k.open("rb") as src4k:
                 header4k = src4k.read(16)
@@ -109,40 +120,37 @@ def add_bios_installer(image, bundle, first, mbr_path, stage2_path, bundle4k=Non
                 total_lbas += sectors4k * 8
                 header_sector[16:32] = header4k
                 struct.pack_into("<Q", header_sector, 32, lba4k)
-        if BIOS_INSTALL_HEADER_LBA + 1 + total_lbas > first:
+        if header_lba + 1 + total_lbas > first:
             raise ValueError("BIOS installer bundle overlaps the EFI partition")
         disk.seek(0)
         disk.write(mbr[:440])
         disk.seek(SECTOR)
-        disk.write(stage2)
+        if stage2[:6] != b"\xeb\x0cF86L":
+            raise ValueError("rebuild bios-install.bin with layout support")
+        disk.write(stage2[:6] + struct.pack("<II", header_lba, diag_lba) + stage2[14:])
         update_path = image.with_name("embedded-update.img")
-        pack_bios_updater(update_path, stage2_path.parent, standalone=False)
+        checks = image.with_name("diag-bios.img")
         update = update_path.read_bytes()
-        if len(update) > SPLASH * SECTOR:
+        if len(update) > (diag_lba - 232) * SECTOR:
             raise ValueError("update body overlaps VGA splash")
         # Preserve the standalone updater's original header and payload LBAs.
         disk.seek(33 * SECTOR)
         disk.write(update[33 * SECTOR:])
         palette, planes = vga_splash()
-        disk.seek(SPLASH * SECTOR)
+        disk.seek((diag_lba - 232) * SECTOR)
         disk.write(planes)
         loader = update[SECTOR:33 * SECTOR]
         disk.write(loader)
         struct.pack_into("<I48s", header_sector, 40, zlib.crc32(loader), palette)
-        checks = image.with_name("diag-bios.img")
-        subprocess.run([sys.executable, ROOT / "native/bios-image.py", "ia32", checks,
-                        "--payload", image.with_name("diagnostics.pak"),
-                        "--bios-dir", stage2_path.parent,
-                        *(["--gpu-fw", gpu_fw] if gpu_fw else [])], check=True)
-        if checks.stat().st_size > (BIOS_INSTALL_HEADER_LBA - DIAGNOSTIC_STAGE) * SECTOR:
+        if checks.stat().st_size > (header_lba - diag_lba) * SECTOR:
             raise ValueError("diagnostic runtime overlaps installation data")
         with checks.open("rb") as f:
             f.seek(SECTOR)
             struct.pack_into("<I", header_sector, 92, zlib.crc32(f.read(16 * SECTOR)))
             f.seek(0)
-            disk.seek(DIAGNOSTIC_STAGE * SECTOR)
+            disk.seek(diag_lba * SECTOR)
             shutil.copyfileobj(f, disk)
-        disk.seek(BIOS_INSTALL_HEADER_LBA * SECTOR)
+        disk.seek(header_lba * SECTOR)
         disk.write(header_sector)
         shutil.copyfileobj(source, disk)
         if bundle4k is not None:
@@ -419,15 +427,23 @@ def main():
             image = work / "installer.img"
             first = ESP_ALIGNMENT
             if not uefi_only:
+                update_path = image.with_name("embedded-update.img")
+                pack_bios_updater(update_path, build_dir, standalone=False)
+                checks = image.with_name("diag-bios.img")
+                subprocess.run([sys.executable, ROOT / "native/bios-image.py", "ia32", checks,
+                                "--payload", image.with_name("diagnostics.pak"),
+                                "--bios-dir", build_dir,
+                                *(["--gpu-fw", gpu_fw] if gpu_fw else [])], check=True)
+                header_lba, diag_lba = installer_layout(update_path.stat().st_size, checks.stat().st_size)
                 payload_lbas = (bundle.stat().st_size - 16) // SECTOR
                 if bundle4k is not None:
                     payload_lbas += (bundle4k.stat().st_size - 16) // SECTOR
-                first = ((BIOS_INSTALL_HEADER_LBA + 1 + payload_lbas + ESP_ALIGNMENT - 1) //
+                first = ((header_lba + 1 + payload_lbas + ESP_ALIGNMENT - 1) //
                          ESP_ALIGNMENT) * ESP_ALIGNMENT
             subprocess.run([mkusb, image, "--esp-start", str(first), *inst_entries], check=True)
             if not uefi_only:
                 add_bios_installer(image, bundle, first, build_dir / "bios-upgrade-mbr.bin",
-                                   build_dir / "bios-install.bin", bundle4k=bundle4k, gpu_fw=gpu_fw)
+                                   build_dir / "bios-install.bin", header_lba, diag_lba, bundle4k=bundle4k)
         # Publish the finished file without replacing a concurrent output.
         if os.name == "nt":
             image.rename(output)

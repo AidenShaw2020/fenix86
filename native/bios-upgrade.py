@@ -21,7 +21,7 @@ POINTER = struct.Struct("<4sIII")
 RECORD = struct.Struct("<8sII32s")
 MARKER = b"B86SLOT1"
 CHUNK = 65536
-MAX_SLOT_SECTORS = 2 * ((16 << 20) + 0x4060018) // SECTOR + 32
+MAX_SLOT_SECTORS = 2 * (BIOS["BIOS_RUNTIME_MAX"] + 0x4060018) // SECTOR + 32
 
 
 def read(disk, offset, size):
@@ -80,7 +80,7 @@ def original_payloads(disk, first_partition):
         alternate, = struct.unpack_from("<I", data, 60)
         base = BIOS["BIOS_IMAGE"]
         payload_at = (lba + 1) * SECTOR + size
-        if (magic != b"B8B0" or bits not in (32, 64) or not 0 < size <= 16 << 20 or size % 4096
+        if (magic != b"B8B0" or bits not in (32, 64) or not 0 < size <= BIOS["BIOS_RUNTIME_MAX"] or size % 4096
                 or not base <= entry < base + size or length > 0x4060018
                 or not 0x2400000 <= heap <= 0x24000000 or heap % 4096
                 or payload_at + length > first_partition * SECTOR):

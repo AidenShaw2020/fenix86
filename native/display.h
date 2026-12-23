@@ -51,6 +51,7 @@ typedef struct {
     unsigned amd_pin; /* Exact AMD HDA node when the GPU audio formatter is active. */
 } BareDisplayAudioRoute;
 BareDisplayAudioRoute bare_display_audio_route(void);
+void bare_display_intel_pace(const BareFramebuffer *fb);
 void bare_display_intel_bind(const BareBoot *boot, const BareFramebuffer *framebuffer);
 BareDisplayAudioRoute bare_display_intel_route(void);
 static inline bool bare_display_kabini(uint32_t pci_id)

@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "display.h"
+#include "edid.h"
+#include "pci_host.h"
 #include "mirror.h"
 #include "hda_display.h"
 #include "display_dp_aux.h"
@@ -36,6 +38,12 @@ static unsigned audio_fb_offset;
 static bool audio_link_seen;
 static uint8_t audio_aux[4];
 static uint8_t display_ddc[3];
+/* Some Coffee Lake VBTs assign the same DDC pin to DDI D and an internal
+ * panel. A single UEFI sink may supply the initial HDMI capability only
+ * while its original scanout and PCH port remain connected. */
+static uint8_t initial_edid[256];
+static bool initial_hdmi, pace_1080;
+static bool port_d_live(void);
 static uint64_t recovery_poll_at;
 
 typedef struct {
@@ -259,6 +267,18 @@ void bare_display_intel_bind(const BareBoot *boot, const BareFramebuffer *frameb
     for (unsigned i = 0; i < sizeof(display_ddc); ++i)
         display_ddc[i] = boot->display_ddc[i];
     bare_pair_bind(framebuffer);
+    pace_1080 = initial_hdmi = false;
+    if (boot->firmware == BARE_UEFI && boot->display_pci == 0x80001000u &&
+        bare_pci_read((BarePci){boot->display_pci}, 0) == 0x3e928086u &&
+        bare_pci_read((BarePci){0x8000f800u}, 0) == 0xa3088086u &&
+        boot->edid_bytes == 256 && boot->edid[126] == 1 && (boot->edid[20] & 128) &&
+        edid_valid_bytes(boot->edid, 256) == 256 && bare_hda_cta_stereo(boot->edid + 128)) {
+        const BareDisplayAudioRoute initial = bare_display_intel_route();
+        if (initial.link == BARE_DISPLAY_LINK_HDMI && initial.port == 3 && port_d_live()) {
+            memcpy(initial_edid, boot->edid, sizeof(initial_edid));
+            pace_1080 = initial_hdmi = true;
+        }
+    }
 }
 
 static bool pipe_uses_framebuffer(unsigned pipe)
@@ -277,6 +297,38 @@ static bool pipe_uses_framebuffer(unsigned pipe)
            !read32(PLANE_POS + regs) && !read32(PLANE_OFFSET + regs) &&
            (read32(PLANE_SURF + regs) & (SURFACE_MASK | 5u)) == audio_fb_offset &&
            (read32(PLANE_LIVE + regs) & SURFACE_MASK) == audio_fb_offset;
+}
+
+/* The firmware plane is single buffered. Begin the top-down copy near
+ * the end of active scanout, with a short margin before wraparound.
+ * Only the display worker waits. A stuck scanline disables pacing. */
+void bare_display_intel_pace(const BareFramebuffer *fb)
+{
+    static bool timed_out;
+    if (timed_out || !audio_regs || !pace_1080 || fb->span.base != audio_framebuffer.span.base ||
+        fb->width != 1920 || fb->height != 1080)
+        return;
+    unsigned pipe = 0;
+    while (pipe < 3 && !pipe_uses_framebuffer(pipe))
+        ++pipe;
+    if (pipe == 3)
+        return;
+    const unsigned regs = pipe * PIPE_STEP;
+    const uint32_t vtotal = read32(0x6000c + regs);
+    if ((vtotal & 0x1fff) != 1079 || ((vtotal >> 16) & 0x1fff) != 1124)
+        return;
+    const uint64_t start = bare_time_us();
+    for (;;) {
+        const unsigned line = read32(0x70000 + regs) & 0x1fff;
+        if (line >= 1125 || (line >= 1030 && line < 1115))
+            return;
+        if (bare_time_us() - start > 17500) {
+            timed_out = true;
+            return;
+        }
+        for (unsigned i = 0; i < 100; ++i)
+            __asm__ volatile ("pause");
+    }
 }
 
 static BareDisplayAudioRoute read_route_pipe(bool require_ready, unsigned *pipe_out)
@@ -347,9 +399,17 @@ static BareDisplayAudioRoute read_route(bool require_ready)
     return read_route_pipe(require_ready, NULL);
 }
 
+static bool port_d_live(void)
+{
+    const uint32_t status = read32(0xc4000); /* SDEISR, port D hotplug */
+    return status != UINT32_MAX && (status & (1u << 23));
+}
+
 BareDisplayAudioRoute bare_display_intel_route(void)
 {
     BareDisplayAudioRoute route = read_route(true);
+    if (initial_hdmi && (route.link != BARE_DISPLAY_LINK_HDMI || route.port != 3 || !port_d_live()))
+        initial_hdmi = false;
     if (route.link != BARE_DISPLAY_LINK_UNKNOWN)
         audio_link_seen = true;
     else if (audio_link_seen)
@@ -380,14 +440,19 @@ enum { DDI_AUD_PIN = 0x650c0, DDI_AUD_CFG = 0x65000, DDI_N_MASK = 0x3ff0fff0,
        DDI_N_MODE = 3u << 28, DDI_N_AUTO_DP = 1u << 29 };
 static struct {
     unsigned port, pipe;
-    uint32_t previous;
+    uint32_t previous, mask, mode;
+    bool hdmi;
 } ddi_pcm;
+static uint32_t ddi_clock_mux(unsigned port);
+static unsigned hdmi_tmds_rate(unsigned port, uint32_t mux, uint32_t dividers[2]);
 
 static bool pcm_route(unsigned port, unsigned pipe)
 {
     unsigned current = 3;
     const BareDisplayAudioRoute r = read_route_pipe(true, &current);
-    return r.link == BARE_DISPLAY_LINK_DP && r.port == port && current == pipe;
+    const BareDisplayLink expected = ddi_pcm.hdmi ? BARE_DISPLAY_LINK_HDMI : BARE_DISPLAY_LINK_DP;
+    return r.link == expected && r.port == port && current == pipe &&
+           (!ddi_pcm.hdmi || (initial_hdmi && port == 3 && port_d_live()));
 }
 
 bool bare_display_ddi_pcm_active(unsigned port)
@@ -397,7 +462,7 @@ bool bare_display_ddi_pcm_active(unsigned port)
     /* The hardware owns the N value in automatic mode. Check only
      * the mode bits, even while the clock generator is settling. */
     return ((read32(DDI_AUD_PIN) >> (4 * ddi_pcm.pipe)) & 7) == 4 &&
-           (read32(DDI_AUD_CFG + 0x100 * ddi_pcm.pipe) & DDI_N_MODE) == DDI_N_AUTO_DP;
+           (read32(DDI_AUD_CFG + 0x100 * ddi_pcm.pipe) & (ddi_pcm.hdmi ? ddi_pcm.mask : DDI_N_MODE)) == ddi_pcm.mode;
 }
 
 void bare_display_ddi_pcm_stop(unsigned port)
@@ -411,8 +476,8 @@ void bare_display_ddi_pcm_stop(unsigned port)
     if (((pins >> shift) & 7) != 4)
         return;
     write32(DDI_AUD_PIN, pins & ~(4u << shift));
-    if ((cfg & DDI_N_MODE) == DDI_N_AUTO_DP)
-        write32(reg, (cfg & ~DDI_N_MASK) | ddi_pcm.previous);
+    if ((cfg & (ddi_pcm.hdmi ? ddi_pcm.mask : DDI_N_MODE)) == ddi_pcm.mode)
+        write32(reg, (cfg & ~ddi_pcm.mask) | ddi_pcm.previous);
 }
 
 bool bare_display_ddi_pcm_start(unsigned port)
@@ -422,8 +487,32 @@ bool bare_display_ddi_pcm_start(unsigned port)
     unsigned pipe = 3;
     const BareDisplayAudioRoute r = read_route_pipe(true, &pipe);
     uint8_t edid[256];
-    if (r.link != BARE_DISPLAY_LINK_DP || r.port != port || pipe >= 3 ||
-        dp_edid(port, edid) != 256 || !bare_hda_cta_stereo(edid + 128) || !pcm_route(port, pipe))
+    if (r.port != port || pipe >= 3)
+        return false;
+    ddi_pcm.hdmi = r.link == BARE_DISPLAY_LINK_HDMI;
+    ddi_pcm.mode = DDI_N_AUTO_DP;
+    ddi_pcm.mask = DDI_N_MASK;
+    if (ddi_pcm.hdmi) {
+        if (!initial_hdmi || port != 3 || !port_d_live())
+            return false;
+        uint32_t dividers[2];
+        const unsigned rate = hdmi_tmds_rate(port, ddi_clock_mux(port), dividers);
+        /* HDMI uses the actual TMDS clock, not the DisplayPort N index.
+         * Leave firmware-controlled M/CTS alone. Allow PLL rounding in kHz. */
+        if (read32(0x65028 + 0x100 * pipe) & (3u << 20))
+            return false;
+        if (rate >= 148498 && rate <= 148502)
+            ddi_pcm.mode = 9u << 16;
+        else if (rate >= 148350 && rate <= 148354)
+            ddi_pcm.mode = 8u << 16;
+        else
+            return false;
+        ddi_pcm.mask = DDI_N_MODE | (15u << 16);
+    } else if (r.link != BARE_DISPLAY_LINK_DP || dp_edid(port, edid) != 256 ||
+               !bare_hda_cta_stereo(edid + 128)) {
+        return false;
+    }
+    if (!pcm_route(port, pipe))
         return false;
     const unsigned reg = DDI_AUD_CFG + 0x100 * pipe, shift = 4 * pipe;
     const uint32_t pins = read32(DDI_AUD_PIN), cfg = read32(reg);
@@ -431,7 +520,7 @@ bool bare_display_ddi_pcm_start(unsigned port)
         return false;
     ddi_pcm.port = port;
     ddi_pcm.pipe = pipe;
-    ddi_pcm.previous = cfg & DDI_N_MASK;
+    ddi_pcm.previous = cfg & ddi_pcm.mask;
     write32(DDI_AUD_PIN, pins | (4u << shift));
     (void)read32(DDI_AUD_PIN);
     /* Let the active transcoder see the enable before selecting automatic
@@ -440,7 +529,7 @@ bool bare_display_ddi_pcm_start(unsigned port)
     while (bare_time_us() < end)
         cpu_pause();
     if (pcm_route(port, pipe) && ((read32(DDI_AUD_PIN) >> shift) & 7) == 4) {
-        write32(reg, (cfg & ~DDI_N_MASK) | DDI_N_AUTO_DP);
+        write32(reg, (cfg & ~ddi_pcm.mask) | ddi_pcm.mode);
         if (bare_display_ddi_pcm_active(port))
             return true;
     }
@@ -465,6 +554,11 @@ unsigned bare_display_ddi_edid(uint8_t edid[256], BareDisplayLink *source)
         bytes = dp_edid(initial.port, edid);
     else if (initial.link == BARE_DISPLAY_LINK_HDMI)
         bytes = ddi_hdmi_edid(initial.port, edid);
+    if (!bytes && initial_hdmi && ddi_pcm.hdmi && ddi_pcm.port == 3 &&
+        initial.link == BARE_DISPLAY_LINK_HDMI && initial.port == 3 && port_d_live()) {
+        memcpy(edid, initial_edid, sizeof(initial_edid));
+        bytes = sizeof(initial_edid);
+    }
     if (!bytes)
         return 0;
     const BareDisplayAudioRoute current = read_route(false);

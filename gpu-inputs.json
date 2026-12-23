@@ -2348,6 +2348,66 @@
       "sha256": "e61962ec88d1cc0c38f2397c6a5e8f3521d9299472e586700011fe621ee85999"
     },
     {
+      "path": "nvidia/gp107/gr/sw_nonctx.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp107/gr/sw_nonctx.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-gr-nonctx",
+      "bytes": 2496,
+      "sha256": "4890912b427bde77e4998a601ef8b282eae1ae5ce4dc20e5de2d7b50917f4ac0"
+    },
+    {
+      "path": "nvidia/gp107/gr/sw_ctx.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp107/gr/sw_ctx.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-gr-ctx",
+      "bytes": 6000,
+      "sha256": "c60f4e9ea298af2ebfb466accacae95e4a1baa7138971b280a97c4131ff29121"
+    },
+    {
+      "path": "nvidia/gp102/gr/sw_bundle_init.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp102/gr/sw_bundle_init.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-gr-bundle-init",
+      "bytes": 7680,
+      "sha256": "5f543872e72731f164e9e9f1fc19fc30e73a508629d2c6d0724fe6247c976c50"
+    },
+    {
+      "path": "nvidia/gp102/gr/sw_method_init.bin",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp102/gr/sw_method_init.bin",
+      "license": "LICENCE.nvidia",
+      "vendor": "nvidia",
+      "archs": [
+        "Pascal"
+      ],
+      "chips": [
+        "NV_GP107"
+      ],
+      "kind": "nv-gr-method-init",
+      "bytes": 12288,
+      "sha256": "1123176ec93df9046b3fb5071141235424c101e405294f505494e00ba925a719"
+    },
+    {
       "path": "nvidia/gp107/gr/fecs_inst.bin",
       "url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/nvidia/gp107/gr/fecs_inst.bin",
       "license": "LICENCE.nvidia",

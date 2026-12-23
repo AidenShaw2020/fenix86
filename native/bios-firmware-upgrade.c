@@ -12,7 +12,7 @@ enum {
     HEADER = 1 + UPDATER_SECTORS, LEGACY = HEADER + 1,
     TEMPLATE = LEGACY + 2, STAGE2 = TEMPLATE + 1, FLAT = STAGE2 + BIOS_STAGE2_SECTORS,
     ORIGINAL = 1 + BIOS_STAGE2_SECTORS,
-    MAX_PAYLOAD = 0x4060018, MAX_SLOT = 2 * ((16 << 20) + MAX_PAYLOAD) / SECTOR + 32,
+    MAX_PAYLOAD = 0x4060018, MAX_SLOT = 2 * ((BIOS_RUNTIME_MAX + MAX_PAYLOAD) / SECTOR) + 32,
     SLOT_RECORD = 48,
 };
 
@@ -91,10 +91,10 @@ static bool media_valid(Drive *source, MediaHeader *header)
     if (!same((const uint8_t *)header->magic, (const uint8_t *)"B86BIOU1", 8))
         return false;
     for (unsigned i = 0; i < 2; ++i)
-        if (!header->bytes[i] || header->bytes[i] > 16u << 20 || (header->bytes[i] & 4095) ||
+        if (!header->bytes[i] || header->bytes[i] > BIOS_RUNTIME_MAX || (header->bytes[i] & 4095) ||
             header->entry[i] < BIOS_IMAGE || header->entry[i] >= BIOS_IMAGE + header->bytes[i])
             return false;
-    uint32_t end = FLAT + (header->bytes[0] + header->bytes[1]) / SECTOR;
+    uint32_t end = FLAT + header->bytes[0] / SECTOR + header->bytes[1] / SECTOR;
     if (header->sectors != end - LEGACY || source->sectors < end)
         return false;
     uint32_t crc = UINT32_MAX;
@@ -197,7 +197,7 @@ static bool read_guest(Drive *disk, uint32_t lba, uint32_t first, Guest *guest,
     guest->bytes = get32(data + BI_PAYLOAD_SIZE);
     guest->heap = get32(data + BI_HEAP_SIZE);
     if (get32(data) != BIOS_MAGIC || (bits != 32 && bits != 64) ||
-        !bytes || bytes > 16u << 20 || (bytes & 4095) ||
+        !bytes || bytes > BIOS_RUNTIME_MAX || (bytes & 4095) ||
         entry < BIOS_IMAGE || entry >= BIOS_IMAGE + bytes || guest->bytes > MAX_PAYLOAD ||
         guest->heap < BIOS_HEAP_MIN || guest->heap > BIOS_HEAP_MAX || (guest->heap & 4095))
         return false;

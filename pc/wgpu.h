@@ -168,6 +168,8 @@ typedef struct {
 typedef struct WgpuState WgpuState;
 
 WgpuState *wgpu_init(PCIBus *bus, const WgpuBackend *backend);
+/* Before guest execution only. Keep the existing isolated RAM aperture. */
+bool wgpu_select_cpu_batches(WgpuState *s);
 
 /* The platform's back end (wyseDOS: gpu3d_guest.c); a weak default in pc.c
  * says there is none. lfb/lfb_size: the emulated VGA's frame buffer. */

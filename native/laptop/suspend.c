@@ -400,6 +400,9 @@ static bool platform_plan(const BareBoot *boot, const BareFramebuffer *framebuff
     const bool i945_vga = !display.id && !i945_panel &&
                           bare_display_i945_vga_s3_capture(boot, framebuffer);
     const bool ddi = !display.id && !i945_panel && !i945_vga &&
+                     boot->display_kind == BARE_DISPLAY_INTEL_DDI &&
+                     boot->display_pci == 0x80001000u &&
+                     (bare_pci_read((BarePci){boot->display_pci}, 0) & 0xff00ffffu) == 0x19008086u &&
                      bare_display_ddi_s3_capture(boot, framebuffer);
     if (!display.id && !i945_panel && !i945_vga && !ddi)
         return false;

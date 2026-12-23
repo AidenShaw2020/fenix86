@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 #include "boot.h"
+#include "smp.h"
 #include "wgpu_triangle.h"
 
 struct I965Window;
@@ -11,6 +12,7 @@ struct PC;
 bool bare_render_gm965_attach(struct I965Window *window, void *lfb);
 void bare_render_gm965_flush(void);
 unsigned bare_render_cpu_draws(void);
+BareRenderPool *bare_render_row_pool(void);
 bool bare_gm965_attach_pc(const BareBoot *boot, struct PC *pc);
 
 static inline uint32_t bare_render_rgb565(uint16_t pixel)

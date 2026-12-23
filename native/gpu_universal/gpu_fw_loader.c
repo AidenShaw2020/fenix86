@@ -928,11 +928,22 @@ bool bare_gpu_fw_parse_nvidia(BareGpuFwKind kind, const uint8_t *data, size_t si
 {
     if (!data || !out || size < 24u)
         return false;
-    if (kind >= BARE_GPU_FW_NV_FECS_BL && kind <= BARE_GPU_FW_NV_ACR_UNLOAD) {
+    const bool gr_table = kind >= BARE_GPU_FW_NV_GR_NONCTX && kind <= BARE_GPU_FW_NV_GR_METHOD_INIT;
+    if (gr_table || (kind >= BARE_GPU_FW_NV_FECS_BL && kind <= BARE_GPU_FW_NV_ACR_UNLOAD)) {
         /* Official linux-firmware / MIT Nouveau Kepler..Volta GR, SEC2 RTOS & ACR Falcon blobs */
         bool sz_ok = false;
         uint32_t pay_off = 0u, pay_sz = (uint32_t)size, tag = 0x46454353u;
-        if (kind == BARE_GPU_FW_NV_FECS_BL || kind == BARE_GPU_FW_NV_GPCCS_BL) {
+        if (gr_table) {
+            static const uint32_t lengths[] = {2496, 6000, 7680, 12288};
+            if (size != lengths[kind - BARE_GPU_FW_NV_GR_NONCTX])
+                return false;
+            uint8_t digest[32];
+            bare_gpu_fw_sha256(data, size, digest);
+            if (!bare_gpu_fw_verify_chip_digest(kind, BARE_GPU_NV_PASCAL, BARE_GPU_FW_CHIP_NV_GP107, digest, true))
+                return false;
+            sz_ok = true;
+            tag = 0x47525442u; /* GR table */
+        } else if (kind == BARE_GPU_FW_NV_FECS_BL || kind == BARE_GPU_FW_NV_GPCCS_BL) {
             sz_ok = (size >= 256u && size <= 4096u && (size & 3u) == 0u);
         } else if (kind == BARE_GPU_FW_NV_FECS_INST || kind == BARE_GPU_FW_NV_GPCCS_INST) {
             sz_ok = (size >= 1024u && size <= 131072u);

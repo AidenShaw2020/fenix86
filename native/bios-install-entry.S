@@ -3,6 +3,13 @@
 .section .text.entry,"ax",@progbits
 .globl _start
 _start:
+    jmp 2f
+    /* install-image.py fills these two sector numbers before publishing. */
+    .ascii "F86L"
+    .globl install_header_lba, diagnostic_lba
+install_header_lba: .long 139264
+diagnostic_lba: .long 65536
+2:
     cli
     xorw %ax, %ax
     movw %ax, %ds

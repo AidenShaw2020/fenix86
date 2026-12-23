@@ -414,6 +414,7 @@ static bool hw_owned;
 static bool amd_cp_halt_unverified;
 static bool amd_vm_active;
 static bool uefi_mmio_map_failed;
+static uint32_t uefi_render_pci;
 
 /* 4 KiB-aligned DMA rings, fence page, NVIDIA Channel Instance Block (RAMIN),
  * and full 98 MiB hardware page tables (AMD GART & NVIDIA 2-level PD->PT). */
@@ -518,6 +519,25 @@ static bool hw_shutdown_unverified(void)
 {
     return amd_shutdown_unverified() || intel_shutdown_unverified() || nv_shutdown_unverified();
 }
+/* GP107 uses the otherwise AMD-only staging window. The two surface
+ * kinds below apply only to the tiled colour, depth and texture aliases. */
+enum {
+    GR_LINEAR_TEX = 1600,
+    GR_TEX_PAGES = 256,
+    GR_TILED_TEX = GR_LINEAR_TEX + GR_TEX_PAGES,
+    GR_PAGES = GR_TILED_TEX + GR_TEX_PAGES,
+    GR_PAGE = GPU_VA_STAGE_TEX_PAGE + 1,
+    GR_BASE = GR_PAGE * 4096u
+};
+_Static_assert(GR_PAGE + GR_PAGES <= GPU_VA_TOTAL_PAGES, "GP107 VA window");
+_Static_assert(2 * GPU_VA_NV_PD_COUNT <= 512, "GP107 small-page directory");
+/* Only GP107 needs these pages. Keep them out of the fixed BIOS image.
+ * The upper directory pages share the allocation, outside the GR mapping. */
+enum { GR_BYTES = GR_PAGES * 4096u };
+static void *gp107_storage;
+static uint32_t (*gr_data)[1024];
+static bool gr_mapped;
+static uint64_t (*gp107_upper_pd)[512];
 static _Alignas(4096) uint64_t nv_mmu_pd[512];
 static _Alignas(4096) uint64_t nv_mmu_pt[GPU_VA_NV_PD_COUNT][512];
 static uint32_t ring_2d_write_idx;
@@ -554,6 +574,19 @@ static void mmio_w32(uint32_t off, uint32_t val)
         return;
     }
     *(volatile uint32_t *)(active_mmio + off) = val;
+}
+
+
+#include "gpu_universal/gp107_audio.h"
+
+void bare_gpu_prepare_display_audio(const BareBoot *boot)
+{
+    if (!boot || boot->firmware != BARE_UEFI || !(boot->flags & BARE_DISPLAY_AUDIO) ||
+        !uefi_render_pci || uefi_render_pci != active_pci.address ||
+        !active_mmio || !active_caps.is_probed || active_caps.quarantined ||
+        active_caps.pci_vendor != 0x10de || active_caps.pci_device != 0x1c82)
+        return;
+    (void)gp107_publish_hdmi(boot->edid, boot->edid_bytes);
 }
 
 static void mmio_w64(uint32_t off, uint64_t val)
@@ -676,6 +709,7 @@ void bare_gpu_driver_reset(void)
     amd_rlc_stop_unverified = false;
     amd_vm_active = false;
     uefi_mmio_map_failed = false;
+    uefi_render_pci = 0;
     active_mmio = 0u;
     active_lfb = NULL;
     active_lfb_size = 0u;
@@ -908,7 +942,7 @@ static BareGpuMmuModel select_mmu_model(const BareGpuProfile *prof)
             : BARE_GPU_MMU_AMD_GART_VM0;
     }
     if (prof->vendor == BARE_GPU_VENDOR_NVIDIA) {
-        return (prof->arch >= BARE_GPU_NV_VOLTA)
+        return (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107 || prof->arch >= BARE_GPU_NV_VOLTA)
             ? BARE_GPU_MMU_NV_V2_PD_PT
             : BARE_GPU_MMU_NV_V1_PD_PT;
     }
@@ -980,6 +1014,12 @@ static void dma_unmap_hw_tables(void)
         }
     }
     active_nv_pd_dma = 0u;
+    if (gp107_storage && !gr_mapped) {
+        free(gp107_storage);
+        gp107_storage = NULL;
+        gr_data = NULL;
+        gp107_upper_pd = NULL;
+    }
 }
 
 static bool dma_map_hw_table_range(BareGpuMmuModel mmu, const void *cpu_ptr, size_t len, uint64_t *out_dma)
@@ -1085,7 +1125,8 @@ static bool write_pte_single(BareGpuMmuModel mmu, uint32_t gpu_page, uint64_t ph
         const uint32_t pd_idx = gpu_page >> 9;
         const uint32_t pt_idx = gpu_page & 0x1FFu;
         const uint64_t pfn = phys >> 12;
-        nv_mmu_pt[pd_idx][pt_idx] = v2 ? ((pfn << 8) | 1ull | (2ull << 1))
+        const bool gp107 = active_caps.profile.fw_chip == BARE_GPU_FW_CHIP_NV_GP107;
+        nv_mmu_pt[pd_idx][pt_idx] = v2 ? ((pfn << 8) | (gp107 ? 13ull : 5ull))
                                        : ((pfn << 4) | 1ull | (2ull << 32));
         return true;
     }
@@ -1721,7 +1762,9 @@ static bool skl_wake;
 
 static bool skl_console(const BareGpuProfile *prof)
 {
-    return prof->arch == BARE_GPU_INTEL_GEN9 && vtd_attached_auto &&
+    const bool supported = prof->arch == BARE_GPU_INTEL_GEN9 ||
+        (prof->arch == BARE_GPU_INTEL_GEN9_5 && active_caps.pci_device == 0x3e92u);
+    return supported && vtd_attached_auto &&
            active_boot && active_boot->display_ddi_ggtt &&
            active_pci.address == active_boot->display_pci;
 }
@@ -1843,6 +1886,12 @@ static bool program_hw_page_tables(BareGpuMmuModel mmu, const BareGpuProfile *pr
             /* Per Nouveau vmmgf100.c (MMU v1) & open-gpu-kernel-modules dev_mmu.h (MMU v2):
              *   - MMU v1 (Tesla..Pascal): 64-bit PDE DW0=0 (no large PT), DW1=(pt_pfn << 4) | SYS_COH(2)
              *   - MMU v2 (Volta..Blackwell): IS_PTE=0 (bit 0), APERTURE=SYS_COH(2) in [2:1], pt_pfn in [47:8] */
+            /* GP107 uses the second half of a 128-bit directory entry
+             * for the small-page table. Leave its large-page half empty. */
+            if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+                nv_mmu_pd[2u * d + 1u] = (pt_pfn << 8) | 12ull;
+                continue;
+            }
             nv_mmu_pd[d] = v2 ? ((pt_pfn << 8) | (2ull << 1))
                               : ((pt_pfn << 36) | (2ull << 32));
         }
@@ -1931,12 +1980,42 @@ static bool program_hw_page_tables(BareGpuMmuModel mmu, const BareGpuProfile *pr
     }
 
     if (mmu == BARE_GPU_MMU_NV_V1_PD_PT || mmu == BARE_GPU_MMU_NV_V2_PD_PT) {
+        const bool gp107 = prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107;
+        if (gp107) {
+            if (gp107_storage || gr_mapped || mmu != BARE_GPU_MMU_NV_V2_PD_PT) goto fail_ctrl;
+            gp107_storage = malloc(GR_BYTES + 3u * 4096u + 4095u);
+            if (!gp107_storage) goto fail_ctrl;
+            uintptr_t aligned = ((uintptr_t)gp107_storage + 4095u) & ~(uintptr_t)4095u;
+            gr_data = (uint32_t (*)[1024])aligned;
+            gp107_upper_pd = (uint64_t (*)[512])(aligned + GR_BYTES);
+            zero_bytes(gr_data, GR_BYTES);
+            flush_dma_range(gr_data, GR_BYTES);
+            if (!map_buffer_pages(mmu, GR_PAGE, (const uint8_t *)gr_data, GR_PAGES)) goto fail_ctrl;
+            gr_mapped = true;
+            /* The complete PT is flushed before BAR2 is bound below. */
+            for (unsigned i = 0; i < GR_PAGES; ++i) {
+                const unsigned page = GR_PAGE + i;
+                if (i >= 944 && i < 1094)
+                    nv_mmu_pt[page >> 9][page & 511] |= 1ull << 56;
+                else if ((i >= 640 && i < 940) || i >= GR_TILED_TEX)
+                    nv_mmu_pt[page >> 9][page & 511] |= 0xfeull << 56;
+            }
+        }
         uint64_t pd_dma = 0u, inst_dma = 0u, rl_dma = 0u, ud_dma = 0u;
         if (!dma_map_hw_table_range(mmu, nv_mmu_pd, sizeof(nv_mmu_pd), &pd_dma) ||
             !dma_map_hw_table_range(mmu, nv_inst_block, sizeof(nv_inst_block), &inst_dma) ||
             !dma_map_hw_table_range(mmu, nv_runlist_page, sizeof(nv_runlist_page), &rl_dma) ||
             !dma_map_hw_table_range(mmu, nv_userd_page, sizeof(nv_userd_page), &ud_dma))
             goto fail_ctrl;
+        if (gp107) {
+            for (unsigned i = 0; i < 3; ++i) {
+                uint64_t *parent = gp107_upper_pd[i];
+                zero_bytes(parent, 4096);
+                parent[0] = (pd_dma >> 4) | 12ull;
+                if (!dma_map_hw_table_range(mmu, parent, 4096, &pd_dma)) goto fail_ctrl;
+                flush_dma_range(parent, 4096);
+            }
+        }
         active_nv_pd_dma = pd_dma;
         active_nv_inst_dma = inst_dma;
         active_nv_runlist_dma = rl_dma;
@@ -1944,7 +2023,8 @@ static bool program_hw_page_tables(BareGpuMmuModel mmu, const BareGpuProfile *pr
         const bool v2 = (mmu == BARE_GPU_MMU_NV_V2_PD_PT);
         const uint64_t limit = (uint64_t)GPU_VA_TOTAL_PAGES * 4096ull - 1ull;
         /* Populate Channel Instance Block (RAMIN) at documented offset 0x200 */
-        nv_inst_block[NV_RAMIN_PDB_LO_DWORD] = ((uint32_t)pd_dma & ~0xFFFu) | 2u /* SYS_COH */ | (v2 ? 8u : 0u);
+        nv_inst_block[NV_RAMIN_PDB_LO_DWORD] = ((uint32_t)pd_dma & ~0xFFFu) |
+            (gp107 ? 0xc06u : (v2 ? 10u : 2u));
         nv_inst_block[NV_RAMIN_PDB_HI_DWORD] = (uint32_t)(pd_dma >> 32);
         nv_inst_block[NV_RAMIN_ADR_LIMIT_LO_DWORD] = (uint32_t)limit;
         nv_inst_block[NV_RAMIN_ADR_LIMIT_HI_DWORD] = (uint32_t)(limit >> 32);
@@ -1965,6 +2045,10 @@ static bool program_hw_page_tables(BareGpuMmuModel mmu, const BareGpuProfile *pr
     }
 
 fail_ctrl:
+    if (gr_mapped) {
+        clear_pte_range(mmu, GR_PAGE, GR_PAGES);
+        gr_mapped = false;
+    }
     clear_pte_range(mmu, GPU_VA_RING2D_PAGE, GPU_VA_CTRL_PAGE_COUNT);
     if (active_tex_pages > 0u)
         clear_pte_range(mmu, GPU_VA_TEX_PAGE, active_tex_pages);
@@ -2031,6 +2115,10 @@ static void unmap_hw_page_tables(BareGpuMmuModel mmu, const BareGpuProfile *prof
     release_amd_scratch();
     unmap_v2();
     skl_put_wake();
+    if (gr_mapped) {
+        clear_pte_range(BARE_GPU_MMU_NV_V2_PD_PT, GR_PAGE, GR_PAGES);
+        gr_mapped = false;
+    }
     if (!active_mmio || mmu == BARE_GPU_MMU_NONE) {
         amd_gart_vram_active = false;
         dma_unmap_hw_tables();
@@ -3791,17 +3879,95 @@ static bool nv_query_vram_workspace(uint64_t *out_workspace)
  *      trigger 0x090 |= 0x10000 & 0x0a4 |= 8.
  *   2. Poll bind_stat == 5 (requiring 0x008 & 8 interrupt on SEC2 where bind_intr=true).
  *   3. Clear bind interrupt (0x004 |= 8), commit bind (0x058 |= 2), poll bind_stat == 0, flush TLB. */
+static void gpu_delay_us(uint64_t);
+static bool gp107_sec2_owned, gp107_copy_owned, gp107_wpr_locked;
+static bool gp107_wpr_state(uint32_t expected_low)
+{
+    mmio_w32(NV_PFB_PRI_MMU_WPR_INFO, 2u);
+    const uint32_t low = mmio_r32(NV_PFB_PRI_MMU_WPR_INFO);
+    mmio_w32(NV_PFB_PRI_MMU_WPR_INFO, 3u);
+    return low == expected_low && mmio_r32(NV_PFB_PRI_MMU_WPR_INFO) == 3u;
+}
+
+/* The graphics security controller on GP107 has a distinct aperture.
+ * Translate only ACR register accesses, leaving GSP boot untouched. */
+static uint32_t nv_acr_reg(uint32_t reg)
+{
+    return active_caps.profile.fw_chip == BARE_GPU_FW_CHIP_NV_GP107 ? reg - NV_PSEC_FALCON_BASE + 0x87000u
+                                                                    : reg;
+}
+
+static bool gp107_enable_engines(void)
+{
+    unsigned type = ~0u, data = 0, enable = 0, sec2 = 0, gr = 0;
+    for (unsigned j = 0; j < 64; ++j) {
+        uint32_t w = mmio_r32(0x22700 + 4 * j);
+        if (!(w & 3)) continue;
+        if ((w & 3) == 1) data = w;
+        if ((w & 3) == 2) enable = w;
+        if ((w & 3) == 3) type = (w & 0x7ffffffc) >> 2;
+        if (w >> 31) continue;
+        if (type == 0 && (data & 0xfff000) == 0x400000 && (enable & 4) && ((enable >> 9) & 31) == 12) ++gr;
+        if (type == 13) {
+            if ((data & 0xfff000) != 0x87000 || !(enable & 4) || ((enable >> 9) & 31) != 14) return false;
+            ++sec2;
+        }
+        type = ~0u;
+        enable = data = 0;
+    }
+    const unsigned pmc = mmio_r32(0x200);
+    if (sec2 != 1 || gr != 1 || (pmc & 0x5000) || mmio_r32(0x87100) != 0x10 || mmio_r32(0x873c0) ||
+        gp107_sec2_owned)
+        return false;
+    mmio_w32(0x873c0, 1);
+    gpu_delay_us(10);
+    mmio_w32(0x873c0, 0);
+    mmio_w32(0x200, pmc | 0x5000);
+    gp107_sec2_owned = true;
+    if (mmio_r32(0x200) != (pmc | 0x5000)) return false;
+    mmio_w32(0x87040, mmio_r32(0x87040));
+    gpu_delay_us(10000);
+    if (mmio_r32(0x8710c) & 6) return false;
+    mmio_w32(0x87084, mmio_r32(0));
+    return true;
+}
+
+static bool gp107_disable_engines(void)
+{
+    if (!gp107_sec2_owned) return false;
+    if (gp107_copy_owned) {
+        mmio_w32(0x200, mmio_r32(0x200) & ~0xc0u);
+        if (mmio_r32(0x200) & 0xc0u) return false;
+        gp107_copy_owned = false;
+    }
+    mmio_w32(0x200, mmio_r32(0x200) & ~0x5000u);
+    if (mmio_r32(0x200) & 0x5000u) return false;
+    gp107_sec2_owned = false;
+    return true;
+}
+
 static bool nv_acr_bind_falcon_inst(uint32_t falcon_base)
 {
     if (active_nv_inst_dma == 0ull)
         return false;
-    const bool bind_intr = (falcon_base == NV_PSEC_FALCON_BASE);
-    mmio_w32(falcon_base + 0x048u, mmio_r32(falcon_base + 0x048u) | 0x00000001u);
-    mmio_w32(falcon_base + 0x604u, mmio_r32(falcon_base + 0x604u) & ~0x00000007u);
-    const uint32_t inst_val = (1u << 30) | (2u << 28) | ((uint32_t)(active_nv_inst_dma >> 12) & 0x0FFFFFFFu);
-    mmio_w32(falcon_base + 0x054u, inst_val);
-    mmio_w32(falcon_base + 0x090u, mmio_r32(falcon_base + 0x090u) | 0x00010000u);
-    mmio_w32(falcon_base + 0x0A4u, mmio_r32(falcon_base + 0x0A4u) | 0x00000008u);
+    const bool bind_intr = (falcon_base == nv_acr_reg(NV_PSEC_FALCON_BASE));
+    if (!bind_intr && active_caps.profile.fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+        static const uint32_t idx[] = {4, 0, 4, 5, 6};
+        if (falcon_base != NV_PPWR_FALCON_BASE || (active_nv_inst_dma >> 40)) return false;
+        mmio_w32(falcon_base + 0x048u, mmio_r32(falcon_base + 0x048u) | 1u);
+        for (unsigned j = 0; j < 5; ++j)
+            mmio_w32(falcon_base + 0xe00 + 4 * j, idx[j]);
+        mmio_w32(falcon_base + 0x090, mmio_r32(falcon_base + 0x090) | 0x10000);
+        mmio_w32(falcon_base + 0x480, (1u << 30) | (2u << 28) | (uint32_t)(active_nv_inst_dma >> 12));
+    } else {
+        mmio_w32(falcon_base + 0x048u, mmio_r32(falcon_base + 0x048u) | 0x00000001u);
+        mmio_w32(falcon_base + 0x604u, mmio_r32(falcon_base + 0x604u) & ~0x00000007u);
+        const uint32_t inst_val =
+            (1u << 30) | (2u << 28) | ((uint32_t)(active_nv_inst_dma >> 12) & 0x0FFFFFFFu);
+        mmio_w32(falcon_base + 0x054u, inst_val);
+        mmio_w32(falcon_base + 0x090u, mmio_r32(falcon_base + 0x090u) | 0x00010000u);
+        mmio_w32(falcon_base + 0x0A4u, mmio_r32(falcon_base + 0x0A4u) | 0x00000008u);
+    }
 
     bool reached5 = false;
     for (unsigned p = 0u; p < 10000u; ++p) {
@@ -3896,12 +4062,33 @@ static bool nv_acr_run_hs_falcon(BareGpuMmuModel mmu, const BareGpuProfile *prof
     }
     flush_dma_range(hs_buf, hs_map_bytes);
 
+    const bool gp107 = prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107;
+    const uint32_t hs_pg = GPU_VA_ACR_HS_PAGE + (gp107 && !patch_acr_desc ? GPU_VA_ACR_HS_MAX_PAGES : 0u);
+    _Static_assert(GPU_VA_ACR_HS_PAGE + 2 * GPU_VA_ACR_HS_MAX_PAGES <= GPU_VA_RESIDENT0_PAGE,
+                   "ACR mapping overlaps resident surface");
+    bool running = false;
     bool mapped = false;
     bool ok = false;
-    if (!map_buffer_pages(mmu, GPU_VA_ACR_HS_PAGE, hs_buf, hs_pages))
+    if (!map_buffer_pages(mmu, hs_pg, hs_buf, hs_pages))
         goto out;
     mapped = true;
     flush_hw_tlb(mmu, prof);
+    if (gp107 && patch_acr_desc) {
+        if (hs_base != 0x87000 || !gp107_enable_engines()) goto out;
+    } else if (gp107) {
+        const unsigned f = NV_PPWR_FALCON_BASE;
+        if (hs_base != f || !gp107_sec2_owned || !nv_sec2_unloaded || mmio_r32(f + 0x480) ||
+            (mmio_r32(f + 0x48) & 3) || (mmio_r32(f + 0xdc) & 0x7000) || mmio_r32(f + 0x3c0))
+            goto out;
+        mmio_w32(f + 0x014, 0xffffffffu);
+        mmio_w32(f + 0x3c0, 1);
+        gpu_delay_us(10);
+        mmio_w32(f + 0x3c0, 0);
+        mmio_w32(f + 0x40, mmio_r32(f + 0x40));
+        gpu_delay_us(10000);
+        if (mmio_r32(f + 0x100) != 0x10 || (mmio_r32(f + 0x10c) & 6)) goto out;
+        mmio_w32(f + 0x84, mmio_r32(0));
+    }
     if (!nv_acr_bind_falcon_inst(hs_base))
         goto out;
 
@@ -3930,7 +4117,7 @@ static bool nv_acr_run_hs_falcon(BareGpuMmuModel mmu, const BareGpuProfile *prof
         goto out;
     const uint32_t imem_phys_off = code_limit - acr_bl_info.code_size;
 
-    const uint64_t hs_gva = (uint64_t)GPU_VA_ACR_HS_PAGE * 4096ull;
+    const uint64_t hs_gva = (uint64_t)hs_pg * 4096ull;
     const uint8_t *acr_bl_code = acr_bl->image + acr_bl_info.payload_offset + acr_bl_info.code_off;
     nv_falcon_pio_wr_imem(hs_base, imem_phys_off, acr_bl_info.start_tag,
                           acr_bl_code, acr_bl_info.code_size, false);
@@ -3953,10 +4140,13 @@ static bool nv_acr_run_hs_falcon(BareGpuMmuModel mmu, const BareGpuProfile *prof
     /* Write initial sentinel 0xCAFEBEEF (falcon614-gm200.c:224) Ă˘â‚¬â€ť NEVER mbox0_ok! Ă˘â‚¬â€ť then STARTCPU! */
     mmio_w32(hs_base + 0x040u, 0xCAFEBEEFu);
     mmio_w32(hs_base + 0x104u, acr_bl_info.start_tag << 8);
+    running = true;
     mmio_w32(hs_base + 0x100u, 0x00000002u); /* STARTCPU */
 
     bool hs_halted = false;
-    for (unsigned p = 0u; p < 100000u; ++p) {
+    const uint64_t start_us = gp107 ? bare_time_us() : 0;
+    for (unsigned p = 0; p < (gp107 ? 40000000u : 100000u); ++p) {
+        if (gp107 && bare_time_us() - start_us >= 2000000ull) break;
         const uint32_t ctl = mmio_r32(hs_base + 0x100u);
         if (ctl == 0xFFFFFFFFu)
             goto out;
@@ -3966,13 +4156,27 @@ static bool nv_acr_run_hs_falcon(BareGpuMmuModel mmu, const BareGpuProfile *prof
         }
         cpu_pause();
     }
+    running = !hs_halted;
     if (hs_halted && mmio_r32(hs_base + 0x040u) == mbox0_ok)
         ok = true;
     mmio_w32(hs_base + 0x004u, 0x00000010u); /* irqsclr = 0x10 (gm200_flcn_fw_boot) */
 
 out:
+    /* A timed out Falcon may still be reading its image. Retain the DMA
+     * mapping and backing storage until the hardware has been reset. */
+    if (running && gp107) {
+        nv_acr_shutdown_unverified = true;
+        return false;
+    }
+    if (gp107 && gp107_sec2_owned && !ok && patch_acr_desc) {
+        mmio_w32(0x87048, mmio_r32(0x87048) & ~3u);
+        if (!gp107_disable_engines()) {
+            nv_acr_shutdown_unverified = true;
+            return false;
+        }
+    }
     if (mapped) {
-        clear_pte_range(mmu, GPU_VA_ACR_HS_PAGE, hs_pages);
+        clear_pte_range(mmu, hs_pg, hs_pages);
         flush_hw_tlb(mmu, prof);
     }
     free(raw_hs);
@@ -3981,16 +4185,27 @@ out:
 
 static void nv_sec2_emem_read(uint32_t emem_off, uint32_t *dst, uint32_t dwords)
 {
-    mmio_w32(NV_PSEC_EMEMC0, (1u << 25) | (emem_off & 0xFFFCu)); /* AINCR */
+    mmio_w32(nv_acr_reg(NV_PSEC_EMEMC0), (1u << 25) | (emem_off & 0xFFFCu)); /* AINCR */
     for (uint32_t i = 0u; i < dwords; ++i)
-        dst[i] = mmio_r32(NV_PSEC_EMEMD0);
+        dst[i] = mmio_r32(nv_acr_reg(NV_PSEC_EMEMD0));
 }
 
 static void nv_sec2_emem_write(uint32_t emem_off, const uint32_t *src, uint32_t dwords)
 {
-    mmio_w32(NV_PSEC_EMEMC0, (1u << 24) | (emem_off & 0xFFFCu)); /* AINCW */
+    mmio_w32(nv_acr_reg(NV_PSEC_EMEMC0), (1u << 24) | (emem_off & 0xFFFCu)); /* AINCW */
     for (uint32_t i = 0u; i < dwords; ++i)
-        mmio_w32(NV_PSEC_EMEMD0, src[i]);
+        mmio_w32(nv_acr_reg(NV_PSEC_EMEMD0), src[i]);
+}
+
+/* Like Nouveau nvkm_falcon_v1_start, use CPUCTL_ALIAS when bit 6
+ * selects it after authentication. Never act on an absent register. */
+static bool nv_start_authenticated_falcon(uint32_t cpuctl)
+{
+    const uint32_t state = mmio_r32(cpuctl);
+    if (state == 0xffffffffu)
+        return false;
+    mmio_w32(cpuctl + ((state & 0x40u) ? 0x30u : 0u), 2u);
+    return true;
 }
 
 /* Receive SEC2 RTOS INIT message (gp102_sec2_initmsg, exact 32-byte struct nv_sec2_init_msg)
@@ -4002,18 +4217,20 @@ static bool nv_sec2_rtos_init_and_bootstrap(void)
     uint32_t mhead = 0u, mtail = 0u;
     bool got_init = false;
     for (unsigned p = 0u; p < 100000u; ++p) {
-        mhead = mmio_r32(NV_PSEC_MSGQ_HEAD);
-        mtail = mmio_r32(NV_PSEC_MSGQ_TAIL);
+        mhead = mmio_r32(nv_acr_reg(NV_PSEC_MSGQ_HEAD));
+        mtail = mmio_r32(nv_acr_reg(NV_PSEC_MSGQ_TAIL));
         if (mhead == 0xFFFFFFFFu || mtail == 0xFFFFFFFFu)
             return false;
-        if (mhead != mtail) {
+        /* SEC2 can publish the tail before the head. Neither queue pointer
+         * can be zero in the EMEM aperture. Keep the bounded wait. */
+        if (mhead && mtail && mhead != mtail) {
             got_init = true;
             break;
         }
         cpu_pause();
     }
     if (!got_init || (mtail & 3u) != 0u || (mhead & 3u) != 0u ||
-        mtail < 0x01000000u || mhead < mtail || (mhead - mtail) < 32u)
+        mtail < 0x01000000u || mhead > 0x01010000u || mhead < mtail || (mhead - mtail) < 32u)
         return false;
 
     uint32_t init_dw[8];
@@ -4046,17 +4263,18 @@ static bool nv_sec2_rtos_init_and_bootstrap(void)
         (msgq_off - 0x01000000u) + msgq_sz > 0x10000u ||
         !(cmdq_off + cmdq_sz <= msgq_off || msgq_off + msgq_sz <= cmdq_off))
         return false;
-    mmio_w32(NV_PSEC_MSGQ_TAIL + (uint32_t)msgq_idx * 8u, mtail + 32u);
+    mmio_w32(nv_acr_reg(NV_PSEC_MSGQ_TAIL) + (uint32_t)msgq_idx * 8u, mtail + 32u);
+    mmio_w32(nv_acr_reg(NV_PSEC_FALCON_BASE) + 0x004u, 0x40u); /* consumed INIT */
     nv_sec2_cmdq_off = cmdq_off;
     nv_sec2_cmdq_sz  = (cmdq_sz & 0xFFFFu) | ((uint32_t)cmdq_idx << 16);
     nv_sec2_msgq_off = msgq_off;
     nv_sec2_msgq_sz  = (msgq_sz & 0xFFFFu) | ((uint32_t)msgq_idx << 16);
     nv_sec2_seq      = 0u;
 
-    const uint32_t cmdq_head_reg = NV_PSEC_QUEUE_HEAD0 + (uint32_t)cmdq_idx * 8u;
-    const uint32_t cmdq_tail_reg = NV_PSEC_QUEUE_TAIL0 + (uint32_t)cmdq_idx * 8u;
-    const uint32_t msgq_head_reg = NV_PSEC_MSGQ_HEAD   + (uint32_t)msgq_idx * 8u;
-    const uint32_t msgq_tail_reg = NV_PSEC_MSGQ_TAIL   + (uint32_t)msgq_idx * 8u;
+    const uint32_t cmdq_head_reg = nv_acr_reg(NV_PSEC_QUEUE_HEAD0) + (uint32_t)cmdq_idx * 8u;
+    const uint32_t cmdq_tail_reg = nv_acr_reg(NV_PSEC_QUEUE_TAIL0) + (uint32_t)cmdq_idx * 8u;
+    const uint32_t msgq_head_reg = nv_acr_reg(NV_PSEC_MSGQ_HEAD) + (uint32_t)msgq_idx * 8u;
+    const uint32_t msgq_tail_reg = nv_acr_reg(NV_PSEC_MSGQ_TAIL) + (uint32_t)msgq_idx * 8u;
 
     /* 2. Send NV_SEC2_ACR_CMD_BOOTSTRAP_FALCON for FECS (2) and GPCCS (3) and verify BOTH 16B replies */
     static const uint32_t targets[2] = { 2u, 3u };
@@ -4105,6 +4323,7 @@ static bool nv_sec2_rtos_init_and_bootstrap(void)
         uint32_t rep[4];
         nv_sec2_emem_read(mtail - 0x01000000u, rep, 4u);
         mmio_w32(msgq_tail_reg, mtail + 16u);
+        mmio_w32(nv_acr_reg(NV_PSEC_FALCON_BASE) + 0x004u, 0x40u); /* consumed reply */
         const uint8_t rep_unit = (uint8_t)(rep[0] & 0xFFu);
         const uint8_t rep_sz   = (uint8_t)((rep[0] >> 8) & 0xFFu);
         const uint8_t rep_seq  = (uint8_t)((rep[0] >> 24) & 0xFFu);
@@ -4155,9 +4374,9 @@ static bool nv_acr_unload(BareGpuMmuModel mmu, const BareGpuProfile *prof)
     const uint32_t msgq_idx = (nv_sec2_msgq_sz >> 16) & 3u;
     if (is_v1 && !nv_sec2_unloaded && nv_sec2_cmdq_off >= 0x01000000u && cmdq_sz >= 32u) {
         /* Exact 4-byte nvfw_falcon_cmd UNLOAD using preserved queue indices (sec2614-base.c:46-63) */
-        const uint32_t cmdq_head_reg = NV_PSEC_QUEUE_HEAD0 + cmdq_idx * 8u;
-        const uint32_t msgq_head_reg = NV_PSEC_MSGQ_HEAD   + msgq_idx * 8u;
-        const uint32_t msgq_tail_reg = NV_PSEC_MSGQ_TAIL   + msgq_idx * 8u;
+        const uint32_t cmdq_head_reg = nv_acr_reg(NV_PSEC_QUEUE_HEAD0) + cmdq_idx * 8u;
+        const uint32_t msgq_head_reg = nv_acr_reg(NV_PSEC_MSGQ_HEAD) + msgq_idx * 8u;
+        const uint32_t msgq_tail_reg = nv_acr_reg(NV_PSEC_MSGQ_TAIL) + msgq_idx * 8u;
         const uint32_t chead = mmio_r32(cmdq_head_reg);
         if (chead != 0xFFFFFFFFu && chead >= nv_sec2_cmdq_off && chead + 4u <= nv_sec2_cmdq_off + cmdq_sz) {
             const uint8_t seq = ++nv_sec2_seq;
@@ -4184,7 +4403,7 @@ static bool nv_acr_unload(BareGpuMmuModel mmu, const BareGpuProfile *prof)
             }
             bool sec2_halted = false;
             for (unsigned p = 0u; p < 100000u; ++p) {
-                const uint32_t ctl = mmio_r32(NV_PSEC_FALCON_CPUCTL);
+                const uint32_t ctl = mmio_r32(nv_acr_reg(NV_PSEC_FALCON_CPUCTL));
                 if (ctl == 0xFFFFFFFFu) break;
                 if ((ctl & 0x10u) != 0u) { sec2_halted = true; break; }
                 cpu_pause();
@@ -4205,12 +4424,33 @@ static bool nv_acr_unload(BareGpuMmuModel mmu, const BareGpuProfile *prof)
 
     /* Verify WPR1 is actually unlocked after HS ACR unload (NV_PFB_PRI_MMU_WPR_INFO sel 2 == 0) */
     mmio_w32(NV_PFB_PRI_MMU_WPR_INFO, 2u);
-    if ((mmio_r32(NV_PFB_PRI_MMU_WPR_INFO) & 0xFFFFFF00u) != 0u)
+    if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+        if (!gp107_wpr_locked || !nv_sec2_unloaded || !gp107_sec2_owned || !gp107_wpr_state(0x00fffe02u))
+            return false;
+    } else if ((mmio_r32(NV_PFB_PRI_MMU_WPR_INFO) & 0xFFFFFF00u) != 0u)
         ok = false;
 
     if (!ok)
         return false; /* Keep nv_acr_active & SEC2 state intact until WPR1 unlock is confirmed! */
 
+    if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+        if (mmio_r32(0x10a100) != 0x10 || !(mmio_r32(0x87100) & 0x10) || mmio_r32(0x800000) ||
+            mmio_r32(0x800004) || mmio_r32(0x10a3c0) || mmio_r32(0x873c0))
+            return false;
+        for (unsigned j = 0; j < 2; ++j) {
+            unsigned f = j ? 0x87000 : 0x10a000;
+            mmio_w32(f + 0x48, mmio_r32(f + 0x48) & ~3u);
+            mmio_w32(f + 0x14, 0xffffffffu);
+            mmio_w32(f + 0x3c0, 1);
+            gpu_delay_us(10);
+            mmio_w32(f + 0x3c0, 0);
+            mmio_w32(f + 0x40, mmio_r32(f + 0x40));
+            gpu_delay_us(10000);
+            if (mmio_r32(f + 0x10c) & 6) return false;
+        }
+        if (!gp107_disable_engines()) return false;
+        gp107_wpr_locked = false;
+    }
     nv_acr_active = false;
     nv_sec2_unloaded = false;
     nv_sec2_cmdq_off = 0u;
@@ -4231,6 +4471,227 @@ static bool nv_acr_unload(BareGpuMmuModel mmu, const BareGpuProfile *prof)
  *   - On GP102..GV100, receives SEC2 RTOS INIT + sends/verifies BOOTSTRAP_FALCON(FECS) & BOOTSTRAP_FALCON(GPCCS).
  *   - Starts GPCCS & FECS, verifies bit 0 in 0x409800, sets watchdog 0x21, and discovers main/ZCULL/PM context
  *     sizes via external FECS methods 0x10, 0x16, and 0x25 (gr614-gf100.c:924-970,1786-1814)! */
+static bool gr_idle(void)
+{
+    for (unsigned i = 0; i < 10000; i++) {
+        (void)mmio_r32(0x400700);
+        if (!(mmio_r32(0x40060c) & 1u)) return true;
+        gpu_delay_us(1);
+    }
+    return false;
+}
+static bool gr_table(BareGpuFwKind kind)
+{
+    const BareGpuFwParsed *t = &registered_fw[kind];
+    const unsigned step = kind == BARE_GPU_FW_NV_GR_NONCTX ? 2 : 3;
+    if (!t->valid || !t->image || !t->image_bytes || t->image_bytes % (step * 4u) ||
+        ((uintptr_t)t->image & 3) ||
+        !bare_gpu_fw_verify_chip_digest(kind, BARE_GPU_NV_PASCAL, BARE_GPU_FW_CHIP_NV_GP107, t->sha256, true))
+        return false;
+    const uint32_t *p = (const uint32_t *)t->image;
+    for (unsigned i = 0; i < t->image_bytes / 4; i += step)
+        if (p[i] < 0x400000 || p[i] >= 0x41c000 || (p[i] & 3) || (step == 3 && p[i + 1])) return false;
+    for (unsigned i = 0; i < t->image_bytes / 4; i += step)
+        mmio_w32(p[i], p[i + step - 1]);
+    return gr_idle();
+}
+static bool gr_setup(void)
+{
+    if (!gr_mapped || !gp107_wpr_locked || (mmio_r32(0x409604) & 31) != 2 || (mmio_r32(0x12006c) & 15) != 4 ||
+        mmio_r32(0x409b00) || !gr_idle())
+        return false;
+    unsigned pes = 0;
+    for (unsigned i = 0; i < 2; i++) {
+        unsigned g = 0x500000 + i * 0x8000;
+        if ((mmio_r32(g + 0x2608) & 255) != 3 || mmio_r32(g + 0xc30) != 7) return false;
+        pes |= (mmio_r32(g + 0xc50) & 15) << (4 * i);
+    }
+    const unsigned fifo = mmio_r32(0x400500);
+    mmio_w32(0x400500, fifo & ~0x10001u);
+    mmio_w32(0x418880, mmio_r32(0x100c80) & 0xf0001fffu);
+    mmio_w32(0x418890, 0);
+    mmio_w32(0x418894, 0);
+    mmio_w32(0x4188b4, mmio_r32(0x100cc8));
+    mmio_w32(0x4188b8, mmio_r32(0x100ccc));
+    mmio_w32(0x4188b0, mmio_r32(0x100cc4));
+    if (!gr_table(BARE_GPU_FW_NV_GR_NONCTX)) {
+        mmio_w32(0x400500, fifo);
+        return false;
+    }
+    mmio_w32(0x503018, 1);
+    mmio_w32(0x418980, 0x221100);
+    for (unsigned i = 0; i < 2; i++) {
+        unsigned g = 0x500000 + i * 0x8000;
+        mmio_w32(g + 0x914, 0x503);
+        mmio_w32(g + 0x910, 0x40006);
+        mmio_w32(g + 0x918, 0x155556);
+    }
+    mmio_w32(0x41bfd4, 0x155556);
+    mmio_w32(0x4188ac, mmio_r32(0x100800));
+    mmio_w32(0x41833c, mmio_r32(0x100804));
+    mmio_w32(0x408850, (mmio_r32(0x408850) & ~15u) | 4);
+    mmio_w32(0x408958, (mmio_r32(0x408958) & ~15u) | 4);
+    mmio_w32(0x4181d0, pes);
+    mmio_w32(0x400500, fifo | 0x10001u);
+    return gr_idle();
+}
+
+static bool gr_pairs(BareGpuFwKind kind, unsigned count)
+{
+    const BareGpuFwParsed *f = &registered_fw[kind];
+    return f->valid && f->image && !((uintptr_t)f->image & 3) && f->image_bytes == 8 * count &&
+           bare_gpu_fw_verify_chip_digest(kind, BARE_GPU_NV_PASCAL, BARE_GPU_FW_CHIP_NV_GP107, f->sha256,
+                                          true);
+}
+_Static_assert(0xb0000 + 6 * (0xc00 + 0xe94) * 32 < 511 * 4096, "attribute bounds");
+static void gr_layout(void)
+{
+    const unsigned pool = (GR_BASE + 0x80000) >> 8, bundle = (GR_BASE + 0xa0000) >> 8,
+                   attr = (GR_BASE + 0xb0000) >> 12;
+    const unsigned bytes = (6 * (0xc00 + 0xe94) * 32 + 127) & ~127u;
+    mmio_w32(0x40800c, pool);
+    mmio_w32(0x408010, 0x8007d800);
+    mmio_w32(0x419004, pool);
+    mmio_w32(0x419008, 0);
+    mmio_w32(0x408004, bundle);
+    mmio_w32(0x408008, 0x80000030);
+    mmio_w32(0x418e24, bundle);
+    mmio_w32(0x418e28, 0x80000030);
+    mmio_w32(0x4064c8, 0x1800300);
+    mmio_w32(0x418810, 0x80000000 | attr);
+    mmio_w32(0x419848, 0x10000000 | attr);
+    mmio_w32(0x419c2c, 0x10000000 | attr);
+    mmio_w32(0x419b00, attr);
+    mmio_w32(0x419b04, 0x80000000 | (bytes >> 7));
+    mmio_w32(0x405830, 0x540);
+    mmio_w32(0x40585c, 0x800);
+    mmio_w32(0x4064c4, 0x200ffff);
+    for (unsigned i = 0; i < 2; i++) {
+        unsigned g = 0x500000 + 0x8000 * i, p = g + 0x3000;
+        mmio_w32(p + 0xc0, 3 * 0xe94);
+        mmio_w32(g + 0xc44, 3 * 0x540);
+        mmio_w32(p + 0xf4, 6 * 0xc00 + 3 * i * 0xe94);
+        mmio_w32(p + 0xf0, 3 * 0x540);
+        mmio_w32(p + 0xe4, 3 * 0x800);
+        mmio_w32(p + 0xf8, 3 * i * 0xc00);
+        mmio_w32(0x418ea0 + 4 * i, 3 * 0x540);
+    }
+    mmio_w32(0x4181e4, 256);
+    mmio_w32(0x41befc, 256);
+    static const unsigned flags[][2] = {{0x418c6c, 1},          {0x41980c, 16},        {0x41be08, 4},
+                                        {0x4064c0, 0x80000000}, {0x405800, 0x8000000}, {0x419c00, 8}};
+    for (unsigned i = 0; i < 6; i++)
+        mmio_w32(flags[i][0], mmio_r32(flags[i][0]) | flags[i][1]);
+    for (unsigned i = 0; i < 6; i++) {
+        unsigned g = 0x500000 + 0x8000 * (i & 1), t = g + 0x4000 + 0x800 * (i / 2);
+        mmio_w32(t + 0x698, i);
+        mmio_w32(g + 0xc10 + 4 * (i / 2), i);
+        mmio_w32(t + 0x88, i);
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        mmio_w32(0x405870 + i * 4, i ? 0 : 0x33);
+        mmio_w32(0x406028 + i * 4, i ? 0 : 0x33);
+    }
+    mmio_w32(0x418bb8, 0x605);
+    mmio_w32(0x4078bc, 0x605);
+    mmio_w32(0x41bfd0, 0x8580605);
+    mmio_w32(0x41bfe4, 285491472);
+    for (unsigned i = 0; i < 6; i++) {
+        unsigned v = i ? 0 : 0x2008020;
+        mmio_w32(0x418b08 + 4 * i, v);
+        mmio_w32(0x41bf00 + 4 * i, v);
+        mmio_w32(0x40780c + 4 * i, v);
+    }
+    for (unsigned i = 0; i < 8; i++)
+        mmio_w32(0x4064d0 + 4 * i, 0);
+    mmio_w32(0x406500, 0);
+    mmio_w32(0x405b00, 0x602);
+    mmio_w32(0x4041c4, 63);
+    mmio_w32(0x405b60, 0x11011000);
+    mmio_w32(0x405b64, 0x1202);
+    for (unsigned i = 0; i < 16; i++)
+        mmio_w32(0x405ba0 + 4 * i, i == 0 ? 0x40200 : i == 1 ? 0x50301 : 0);
+}
+static bool gr_generate(unsigned instance)
+{
+    unsigned saved_words = 0;
+    if (!gr_pairs(BARE_GPU_FW_NV_GR_BUNDLE_INIT, 960) || !gr_pairs(BARE_GPU_FW_NV_GR_METHOD_INIT, 1536))
+        return false;
+    const unsigned *b = (const unsigned *)registered_fw[BARE_GPU_FW_NV_GR_BUNDLE_INIT].image;
+    const unsigned *m = (const unsigned *)registered_fw[BARE_GPU_FW_NV_GR_METHOD_INIT].image;
+    gr_data[0][7] = 1;
+    flush_dma_range(gr_data, 4096);
+    if (!gr_table(BARE_GPU_FW_NV_GR_CTX) || !gr_idle()) return false;
+    unsigned timeout = mmio_r32(0x404154);
+    bool err = false;
+    mmio_w32(0x404154, 0);
+    gr_layout();
+    if (!gr_idle()) err = true;
+    if (!err) {
+        mmio_w32(0x400208, 0x80000000);
+        for (unsigned i = 0; i < 1920 && !err; i += 2) {
+            if (!i || b[i + 1] != b[i - 1]) mmio_w32(0x400204, b[i + 1]);
+            mmio_w32(0x400200, b[i]);
+            if ((b[i] & 65535) == 0xe100 && !gr_idle()) err = true;
+            for (unsigned j = 0; mmio_r32(0x400700) & 4; j++) {
+                if (j >= 10000) {
+                    err = true;
+                    break;
+                }
+                gpu_delay_us(1);
+            }
+            if (mmio_r32(0x259c) || mmio_r32(0x400100)) err = true;
+        }
+        mmio_w32(0x400208, 0);
+    }
+    mmio_w32(0x404154, timeout);
+    if (err) return false;
+    for (unsigned i = 0; i < 3072; i += 2) {
+        if (!i || m[i + 1] != m[i - 1]) mmio_w32(0x40448c, m[i + 1]);
+        mmio_w32(0x404488, 0x80000000 | m[i]);
+        if (mmio_r32(0x259c) || mmio_r32(0x400100)) return false;
+    }
+    mmio_w32(0x419a3c, mmio_r32(0x419a3c) & ~0x14u);
+    if (!gr_idle() || mmio_r32(0x259c) || mmio_r32(0x400100)) return false;
+    mmio_w32(0x409800, mmio_r32(0x409800) & ~3u);
+    mmio_w32(0x409500, instance);
+    mmio_w32(0x409504, 9);
+    for (unsigned i = 0; i < 200000; i++) {
+        unsigned r = mmio_r32(0x409800);
+        if (r & 2) return false;
+        if (r & 1) {
+            mmio_w32(0x409b00, mmio_r32(0x409b00) & 0x7fffffffu);
+            flush_dma_range(gr_data, 0x80000);
+            for (unsigned j = 0; j < 0x80000 / 4; j++) {
+                if (!((volatile unsigned *)gr_data)[j]) continue;
+                if (j >= 0x66000 / 4) return false;
+                saved_words++;
+            }
+            return saved_words > 16 && !mmio_r32(0x259c) && !mmio_r32(0x400100);
+        }
+        gpu_delay_us(5);
+    }
+    return false;
+}
+static bool gr_bind(unsigned instance)
+{
+    if (!gr_mapped || !gr_idle() || mmio_r32(0x409b00) & 0x80000000u || mmio_r32(0x259c) ||
+        mmio_r32(0x400100))
+        return false;
+    nv_inst_block[0x210 / 4] = GR_BASE | 4u;
+    nv_inst_block[0x214 / 4] = 0;
+    flush_dma_range(nv_inst_block, 4096);
+    mmio_w32(0x409800, mmio_r32(0x409800) & ~0x30u);
+    mmio_w32(0x409500, instance);
+    mmio_w32(0x409504, 3);
+    for (unsigned i = 0; i < 20000; i++) {
+        unsigned r = mmio_r32(0x409800);
+        if (r & 0x20) return false;
+        if (r & 0x10) return true;
+        gpu_delay_us(5);
+    }
+    return false;
+}
 static bool nv_acr_ls_cold_boot(BareGpuMmuModel mmu, const BareGpuProfile *prof)
 {
     const bool is_v1 = (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP102 ||
@@ -4446,12 +4907,18 @@ static bool nv_acr_ls_cold_boot(BareGpuMmuModel mmu, const BareGpuProfile *prof)
     nv_gsp_put32(wpr_buf + (size_t)(is_v1 ? 3u : 2u) * wpr_hdr_sz, 0xFFFFFFFFu); /* FALCON_ID_INVALID terminator */
     flush_dma_range(wpr_buf, wpr_alloc_bytes);
 
+    /* Admit only the idle WPR layout observed on the supported board. */
+    if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107 && (active_caps.pci_device != 0x1c82 || gp107_sec2_owned ||
+                                                       gp107_wpr_locked || !gp107_wpr_state(0x1ffffe02u))) {
+        free(raw_wpr);
+        return false;
+    }
     /* Copy WPR image into persistent GPU VRAM/INST (shadow_start on v1, wpr_start on v0) via PRAMIN! */
     nv_pramin_write_vram(is_v1 ? shadow_start : wpr_start, wpr_buf, wpr_region_bytes);
     free(raw_wpr);
 
     /* Run signed HS ACR load via real mapped GPU VA (ctx_dma=VIRT) on PMU (v0) or SEC2 (v1) */
-    const uint32_t hs_base = is_v1 ? NV_PSEC_FALCON_BASE : NV_PPWR_FALCON_BASE;
+    const uint32_t hs_base = is_v1 ? nv_acr_reg(NV_PSEC_FALCON_BASE) : NV_PPWR_FALCON_BASE;
     if (!nv_acr_run_hs_falcon(mmu, prof, hs_base, acr_bl, acr_load,
                               true, is_v1, wpr_start, wpr_end, shadow_start, 0u, use_v2_bld))
         return false;
@@ -4461,12 +4928,15 @@ static bool nv_acr_ls_cold_boot(BareGpuMmuModel mmu, const BareGpuProfile *prof)
     const uint32_t wpr_lo_raw = mmio_r32(NV_PFB_PRI_MMU_WPR_INFO);
     mmio_w32(NV_PFB_PRI_MMU_WPR_INFO, 3u);
     const uint32_t wpr_hi_raw = mmio_r32(NV_PFB_PRI_MMU_WPR_INFO);
+    if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107)
+        nv_acr_shutdown_unverified = true;
     if (wpr_lo_raw == 0xFFFFFFFFu || wpr_hi_raw == 0xFFFFFFFFu)
         return false;
     const uint64_t lock_start = (uint64_t)(wpr_lo_raw & 0xFFFFFF00u) << 8;
     const uint64_t lock_limit = ((uint64_t)(wpr_hi_raw & 0xFFFFFF00u) << 8) + 0x20000ull;
     if (lock_start != wpr_start || lock_limit != wpr_end)
         return false;
+    gp107_wpr_locked = prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107;
 
     nv_acr_active = true;
     nv_acr_shutdown_unverified = false;
@@ -4477,9 +4947,9 @@ static bool nv_acr_ls_cold_boot(BareGpuMmuModel mmu, const BareGpuProfile *prof)
     /* On GP102..GV100 (v1), genuinely start LS SEC2 RTOS (sec2614-base.c:86-91), wait for 32B INIT,
      * and bootstrap LS FECS (2) & GPCCS (3) via SEC2 CMDQ/MSGQ */
     if (is_v1) {
-        mmio_w32(NV_PSEC_FALCON_BASE + 0x014u, 0xFFFFFFFFu); /* IRQMCLR */
-        mmio_w32(NV_PSEC_FALCON_CPUCTL, 0x00000002u);        /* LS SEC2 STARTCPU */
-        if (!nv_sec2_rtos_init_and_bootstrap()) {
+        mmio_w32(nv_acr_reg(NV_PSEC_FALCON_BASE) + 0x014u, 0xFFFFFFFFu); /* IRQMCLR */
+        if (!nv_start_authenticated_falcon(nv_acr_reg(NV_PSEC_FALCON_CPUCTL)) ||
+            !nv_sec2_rtos_init_and_bootstrap()) {
             (void)nv_acr_unload(mmu, prof);
             return false;
         }
@@ -4487,10 +4957,17 @@ static bool nv_acr_ls_cold_boot(BareGpuMmuModel mmu, const BareGpuProfile *prof)
 
     /* Start authenticated LS GPCCS & FECS Falcons per gr614-gf100.c:1786-1815 */
     mmio_w32(NV_PGRAPH_PRI_FECS_CTXSW_MB0, 0u);
+    if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107 && !gr_setup()) {
+        (void)nv_acr_unload(mmu, prof);
+        return false;
+    }
     mmio_w32(NV_PGRAPH_PRI_GPCCS_BASE + 0x10Cu, 0u);
     mmio_w32(NV_PGRAPH_PRI_FECS_FALCON_DMACTL, 0u);
-    mmio_w32(NV_PGRAPH_PRI_GPCCS_BASE + 0x100u, 0x00000002u); /* GPCCS STARTCPU */
-    mmio_w32(NV_PGRAPH_PRI_FECS_FALCON_CPUCTL, 0x00000002u);  /* FECS  STARTCPU */
+    if (!nv_start_authenticated_falcon(NV_PGRAPH_PRI_GPCCS_BASE + 0x100u) ||
+        !nv_start_authenticated_falcon(NV_PGRAPH_PRI_FECS_FALCON_CPUCTL)) {
+        (void)nv_acr_unload(mmu, prof);
+        return false;
+    }
 
     bool fecs_ready = false;
     for (unsigned p = 0u; p < 100000u; ++p) {
@@ -5356,8 +5833,56 @@ static bool verify_registered_fw_identity(const BareGpuProfile *prof)
     return true;
 }
 
+#include "gpu_universal/gp107_queue.h"
+#include "gpu_universal/gp107_clear.h"
+#include "gpu_universal/gp107_shader.h"
+#include "gpu_universal/gp107_transfer.h"
+#include "gpu_universal/gp107_sampler.h"
+#include "gpu_universal/gp107_draw.h"
+#include "gpu_universal/gp107_guest.h"
+#include "gpu_universal/gp107_submit.h"
+
+/* Verify independent clears of both halves of a 64x32 surface, including
+ * both guard pages, before advertising a working graphics channel. */
+static bool gp107_channel_check(uint32_t binding)
+{
+    uint32_t *ctx = gr_data[0];
+    ctx[4] = ctx[5] = ctx[6] = ctx[8] = ctx[10] = ctx[11] = 0;
+    ctx[7] = 1;
+    flush_dma_range(ctx, 4096);
+    if (mmio_r32(NV_PCCSR_CHANNEL_INST0) || !gp107_wait_idle(GP107_LIST_STATUS)) return false;
+    mmio_w32(NV_PCCSR_CHANNEL_INST0, binding);
+    if (mmio_r32(NV_PCCSR_CHANNEL_INST0) != binding) return false;
+    mmio_w32(GP107_CH_CONTROL, 0x400);
+    mmio_w32(NV_PFIFO_RUNLIST_SUBMIT, 2);
+    if (!gp107_wait_idle(GP107_LIST_STATUS)) return false;
+    gpu_delay_us(500);
+    for (unsigned side = 0; side < 2; ++side) {
+        const unsigned x = side * 32, seq = 0x4abc7000 + side;
+        if (!gp107_encode_clear(ring_2d, GPU_CMD_RING_DWORDS, GR_BASE + 0x200000,
+                                GPU_VA_FENCE_PAGE * 4096u + 12, seq, x, 0, x + 32, 32, 0,
+                                side ? 0x3f800000 : 0, 0x3f800000) ||
+            !gp107_submit_sync(binding, GP107_CLEAR_WORDS, seq))
+            return false;
+        flush_dma_range(gr_data[511], 16384);
+        for (unsigned j = 0; j < 4096; ++j) {
+            uint32_t expected = 0;
+            if (j >= 1024 && j < 3072) expected = (j & 32) ? (side ? 0xff00ffffu : 0u) : 0xff0000ffu;
+            if (((volatile uint32_t *)gr_data)[511 * 1024 + j] != expected) return false;
+        }
+    }
+    if (!gp107_texture_programs(gr_data[528], 1024) || !gp107_color_programs(gr_data[530], 1024))
+        return false;
+    flush_dma_range(gr_data[528], 12288);
+    return true;
+}
+static uint32_t gp107_saved_fifo;
+
 static bool arm_native_hw_ring(BarePci dev, const BareGpuProfile *prof)
 {
+    if (prof && prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107 &&
+        (active_caps.pci_device != 0x1c82 || gp107_sec2_owned || gp107_wpr_locked || gr_mapped))
+        return false;
     kabini_needs_context = prof && prof->vendor == BARE_GPU_VENDOR_AMD &&
         prof->arch == BARE_GPU_AMD_GCN2 && prof->fw_chip == BARE_GPU_FW_CHIP_AMD_KABINI;
     active_mmio = 0u;
@@ -5372,6 +5897,11 @@ static bool arm_native_hw_ring(BarePci dev, const BareGpuProfile *prof)
     }
     if (uefi_mmio_map_failed)
         return false;
+    /* Refuse incomplete GR inputs before enabling any engines or DMA. */
+    if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+        for (unsigned k = BARE_GPU_FW_NV_GR_NONCTX; k <= BARE_GPU_FW_NV_GR_METHOD_INIT; ++k)
+            if (!registered_fw[k].valid) return false;
+    }
     if (!verify_registered_fw_identity(prof))
         return false;
     const BareGpuMmuModel mmu = select_mmu_model(prof);
@@ -6552,17 +7082,34 @@ static bool arm_native_hw_ring(BarePci dev, const BareGpuProfile *prof)
         }
 
         /* Fermi..Blackwell RAMFC (+0x000..+0x0FF inside nv_inst_block, preserving PDB at +0x200). */
-        nv_inst_block[0x08u / 4u] = 0u; /* GP_PUT */
-        nv_inst_block[0x10u / 4u] = 0u; /* GP_GET */
-        nv_inst_block[0x3Cu / 4u] = 0x403F6078u; /* DMA_PUSH / PULLER enable */
-        nv_inst_block[0x50u / 4u] = (uint32_t)gpfifo_gva;
-        nv_inst_block[0x54u / 4u] = ((uint32_t)(gpfifo_gva >> 32) & 0xFFu) | (9u << 16);
-        nv_inst_block[0x58u / 4u] = 0u; /* GP_GET */
-        nv_inst_block[0x5Cu / 4u] = 0u; /* GP_PUT */
-        nv_inst_block[0x60u / 4u] = 0x7FFFFFFFu; /* ACQUIRE_TIMEOUT */
-        nv_inst_block[0x7Cu / 4u] = 0x30000001u; /* USERD enable */
-        nv_inst_block[0x80u / 4u] = (uint32_t)(active_nv_userd_dma >> 8);
-        nv_inst_block[0x88u / 4u] = (uint32_t)(active_nv_inst_dma >> 12);
+        if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+            zero_bytes(nv_inst_block, 256);
+            nv_inst_block[0x08 / 4] = (uint32_t)active_nv_userd_dma | 2u;
+            nv_inst_block[0x0c / 4] = (uint32_t)(active_nv_userd_dma >> 32);
+            nv_inst_block[0x10 / 4] = 0xface;
+            nv_inst_block[0x30 / 4] = 0xfffff902;
+            nv_inst_block[0x48 / 4] = (uint32_t)gpfifo_gva;
+            nv_inst_block[0x4c / 4] = (uint32_t)(gpfifo_gva >> 32) | (9u << 16);
+            nv_inst_block[0x84 / 4] = 0x20400000;
+            nv_inst_block[0x94 / 4] = 0x30000001;
+            nv_inst_block[0x9c / 4] = 0x100;
+            nv_inst_block[0xac / 4] = 0x1f;
+            nv_inst_block[0xb8 / 4] = 0xf8000000;
+            nv_inst_block[0xf8 / 4] = 0x10003080;
+            nv_inst_block[0xfc / 4] = 0x10000010;
+        } else {
+            nv_inst_block[0x08u / 4u] = 0u;          /* GP_PUT */
+            nv_inst_block[0x10u / 4u] = 0u;          /* GP_GET */
+            nv_inst_block[0x3Cu / 4u] = 0x403F6078u; /* DMA_PUSH / PULLER enable */
+            nv_inst_block[0x50u / 4u] = (uint32_t)gpfifo_gva;
+            nv_inst_block[0x54u / 4u] = ((uint32_t)(gpfifo_gva >> 32) & 0xFFu) | (9u << 16);
+            nv_inst_block[0x58u / 4u] = 0u;          /* GP_GET */
+            nv_inst_block[0x5Cu / 4u] = 0u;          /* GP_PUT */
+            nv_inst_block[0x60u / 4u] = 0x7FFFFFFFu; /* ACQUIRE_TIMEOUT */
+            nv_inst_block[0x7Cu / 4u] = 0x30000001u; /* USERD enable */
+            nv_inst_block[0x80u / 4u] = (uint32_t)(active_nv_userd_dma >> 8);
+            nv_inst_block[0x88u / 4u] = (uint32_t)(active_nv_inst_dma >> 12);
+        }
         flush_dma_range(nv_inst_block, sizeof(nv_inst_block));
         if (!(prof->caps & BARE_GPU_CAP_REQUIRES_GSP)) {
             /* Fermi..Volta (gf100.c / gk104.c): bind channel 0 & publish 8-byte runlist entry via 0x2270/0x2274! */
@@ -6574,6 +7121,153 @@ static bool arm_native_hw_ring(BarePci dev, const BareGpuProfile *prof)
                                   : NV_PCCSR_CHANNEL_INST0;
             const uint32_t ch_val = (1u << 31) | (2u << 28) | ((uint32_t)(active_nv_inst_dma >> 12) & 0x0FFFFFFFu);
             const uint32_t rl_val = (uint32_t)(active_nv_runlist_dma >> 12);
+            if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+                if (!gp107_wpr_locked || !nv_acr_active || !gp107_sec2_owned || (active_nv_inst_dma >> 40) ||
+                    (active_nv_runlist_dma >> 40))
+                    goto fail_unmap;
+                unsigned old = mmio_r32(NV_PFIFO_RUNLIST_BASE);
+                if (mmio_r32(ch_reg) || mmio_r32(ch_reg + 4) || old || mmio_r32(0x2284) & 0x100000) {
+                    goto fail_unmap;
+                }
+                unsigned ce = 0, etype = ~0u, ev = 0;
+                for (unsigned j = 0; j < 64; j++) {
+                    unsigned w = mmio_r32(0x22700 + 4 * j);
+                    if (!(w & 3)) continue;
+                    if ((w & 3) == 2) ev = w;
+                    if ((w & 3) == 3) etype = (w & 0x7ffffffc) >> 2;
+                    if (w >> 31) continue;
+                    if (etype == 0x13 && (ev & 0x1e00014) == 0x14) ce |= 1u << ((ev >> 9) & 31);
+                    etype = ~0u;
+                    ev = 0;
+                }
+                unsigned prior_pmc = mmio_r32(0x200);
+                if (ce != 0xc0u || (prior_pmc & ce)) {
+                    goto fail_unmap;
+                }
+                mmio_w32(0x200, prior_pmc | ce);
+                gp107_copy_owned = true;
+                gpu_delay_us(1000);
+                if (mmio_r32(0x200) != (prior_pmc | ce)) {
+                    goto fail_unmap;
+                }
+                gp107_saved_fifo = mmio_r32(0x2254);
+                if (mmio_r32(0x2100) & 1 || (gp107_saved_fifo & 0x10000000u)) {
+                    goto fail_unmap;
+                }
+                if (mmio_r32(0x40108) == 0x1000000u) mmio_w32(0x40108, 0x1000000u);
+                if (mmio_r32(0x40108)) goto fail_unmap;
+                mmio_w32(0x2254, 0x10004000);
+                if (mmio_r32(0x2254) != 0x10004000) {
+                    mmio_w32(0x2254, gp107_saved_fifo);
+                    if (mmio_r32(0x2254) != gp107_saved_fifo) nv_acr_shutdown_unverified = true;
+                    goto fail_unmap;
+                }
+
+                mmio_w32(ch_reg, ch_val);
+                gpu_delay_us(100);
+                mmio_w32(NV_PFIFO_RUNLIST_BASE, rl_val | 0x20000000u);
+                if (mmio_r32(ch_reg) == ch_val && mmio_r32(NV_PFIFO_RUNLIST_BASE) == (rl_val | 0x20000000u) &&
+                    !mmio_r32(0x2100)) {
+                    /* Exercise the copy engine on private fence-page data
+                     * before binding GR. Verify all three reports, both
+                     * pixel sizes, row padding and the copy guards. */
+                    nv_runlist_page[0] = (1u << 26) | (128u << 18) | (3u << 14) | 0x2000u;
+                    nv_runlist_page[1] = 0;
+                    nv_runlist_page[2] = 0;
+                    nv_runlist_page[3] = (uint32_t)(active_nv_inst_dma >> 12);
+                    flush_dma_range(nv_runlist_page, 64);
+                    const uint32_t scratch = GPU_VA_FENCE_PAGE * 4096u;
+                    for (unsigned i = 0; i < 16; i++) {
+                        hw_fence_page[32 + i] = 0xc0491234u + i * 0x1234u;
+                        hw_fence_page[64 + i] = 0;
+                    }
+                    hw_fence_page[63] = 0x1234beef;
+                    hw_fence_page[80] = 0x1234beef;
+                    flush_dma_range(hw_fence_page, 384);
+                    for (unsigned i = 96; i < 152; i++)
+                        hw_fence_page[i] = 0x1234beef;
+                    hw_fence_page[0] = 0;
+                    hw_fence_page[1] = 0;
+                    hw_fence_page[2] = 0;
+                    flush_dma_range(hw_fence_page, 640);
+                    ring_2d[0] = 0x20018000;
+                    ring_2d[1] = 0xc0b5;
+                    BareGpuRectOp rect = {4,       4,          4,    16, 16, 0, scratch + 128, scratch + 256,
+                                          scratch, 0x4abc0050, false};
+                    unsigned words = 2;
+                    words += bare_gpu_nvidia_encode_rect(prof, &rect, ring_2d + words, 128 - words);
+                    rect.is_fill = true;
+                    rect.dst_gpu = scratch + 384;
+                    rect.dst_pitch = 32;
+                    rect.fill_color = 0x5ca7beef;
+                    rect.fence_gpu += 4;
+                    rect.fence_value++;
+                    words += bare_gpu_nvidia_encode_rect(prof, &rect, ring_2d + words, 128 - words);
+                    rect.bpp = 2;
+                    rect.dst_gpu = scratch + 512;
+                    rect.dst_pitch = 16;
+                    rect.fill_color = 0xbb11;
+                    rect.fence_gpu += 4;
+                    rect.fence_value++;
+                    words += bare_gpu_nvidia_encode_rect(prof, &rect, ring_2d + words, 128 - words);
+                    if (words != 55) goto gp107_restore;
+                    flush_dma_range(ring_2d, 1024);
+                    nv_gpfifo_ring[0] = GPU_VA_RING2D_PAGE * 4096u;
+                    nv_gpfifo_ring[1] = (words << 10) | (1u << 31);
+                    flush_dma_range(nv_gpfifo_ring, 64);
+                    nv_userd_page[NV_RAMUSERD_GP_PUT_DWORD] = 1;
+                    flush_dma_range(nv_userd_page, 256);
+                    mmio_w32(ch_reg + 4, 0x400);
+                    mmio_w32(NV_PFIFO_RUNLIST_SUBMIT, 2);
+                    hw_owned = true;
+                    nv_gp_put_idx = 1;
+                    volatile uint32_t *fp = hw_fence_page;
+                    for (unsigned retry = 0; retry < 30000; ++retry) {
+                        flush_dma_range(hw_fence_page, 64);
+                        if (fp[2] == 0x4abc0052 || mmio_r32(0x2100) || mmio_r32(0x259c)) break;
+                        gpu_delay_us(5);
+                    }
+                    flush_dma_range(hw_fence_page, 640);
+                    bool valid = fp[0] == 0x4abc0050 && fp[1] == 0x4abc0051 && fp[2] == 0x4abc0052 &&
+                                 fp[63] == 0x1234beef && fp[80] == 0x1234beef && mmio_r32(0x40014) == 1 &&
+                                 !mmio_r32(0x40108) && !mmio_r32(0x40148) && !mmio_r32(0x259c) &&
+                                 !mmio_r32(0x2100);
+                    for (unsigned i = 0; i < 16; ++i)
+                        if (fp[64 + i] != 0xc0491234u + i * 0x1234u ||
+                            fp[128 + i] != ((i % 4 < 2) ? 0xbb11bb11u : 0x1234beefu))
+                            valid = false;
+                    for (unsigned i = 0; i < 32; ++i)
+                        if (fp[96 + i] != ((i % 8 < 4) ? 0x5ca7beefu : 0x1234beefu)) valid = false;
+                    if (!gp107_detach(ch_val, nv_gp_put_idx)) {
+                        nv_acr_shutdown_unverified = true;
+                        quarantine_backend("GP107 copy channel busy");
+                        return false;
+                    }
+                    if (!valid) goto gp107_restore;
+                    active_caps.can_3d_triangle = active_caps.can_3d_texture = false;
+                    if (!gr_bind(ch_val) || !gr_generate(ch_val) || !gp107_channel_check(ch_val)) {
+                        nv_acr_shutdown_unverified = true;
+                        quarantine_backend("GP107 graphics channel check failed");
+                        return false;
+                    }
+                    active_caps.can_2d_fill = active_caps.can_2d_copy = false;
+                    active_caps.can_3d_triangle = active_caps.can_3d_texture = true;
+                    active_caps.uses_cpu_fallback = false;
+                    return true;
+                }
+            gp107_restore:
+                mmio_w32(NV_PFIFO_RUNLIST_BASE, old);
+                mmio_w32(ch_reg, 0);
+                mmio_w32(0x2254, gp107_saved_fifo);
+                if (mmio_r32(0x2254) != gp107_saved_fifo) {
+                    nv_acr_shutdown_unverified = true;
+                    goto fail_unmap;
+                }
+                if (mmio_r32(ch_reg) || mmio_r32(NV_PFIFO_RUNLIST_BASE) != old) {
+                    nv_acr_shutdown_unverified = true;
+                }
+                goto fail_unmap;
+            }
             mmio_w32(ch_reg, ch_val);
             mmio_w32(NV_PFIFO_RUNLIST_BASE, rl_val);
             mmio_w32(NV_PFIFO_RUNLIST_SUBMIT, 1u);
@@ -6594,6 +7288,11 @@ static bool arm_native_hw_ring(BarePci dev, const BareGpuProfile *prof)
     }
 
 fail_unmap:
+    if (nv_acr_shutdown_unverified) {
+        hw_owned = true;
+        quarantine_backend("SEC2 stop unconfirmed");
+        return false;
+    }
     if (nv_acr_active) {
         if (!nv_acr_unload(mmu, prof)) {
             nv_acr_shutdown_unverified = true;
@@ -6604,6 +7303,8 @@ fail_unmap:
         nv_acr_shutdown_unverified = false;
     }
     unmap_hw_page_tables(mmu, prof);
+    if (prof->fw_chip == BARE_GPU_FW_CHIP_NV_GP107 && !nv_acr_active && !nv_acr_shutdown_unverified)
+        hw_owned = false;
 fail_detach:
     if (nv_gsp_channel_active || nv_gsp_alloc_mask != 0u) {
         if (!nv_r570_teardown_handles()) {
@@ -6989,6 +7690,8 @@ static bool classify_pci_display(uint16_t pci_class)
     BarePci dev;
     unsigned cursor = 0;
     while (bare_pci_next(pci_class, &cursor, &dev)) {
+        if (uefi_render_pci && dev.address != uefi_render_pci)
+            continue;
         const uint32_t id = bare_pci_read(dev, 0);
         const uint16_t vendor = (uint16_t)(id & 0xFFFFu);
         const uint16_t device = (uint16_t)((id >> 16) & 0xFFFFu);
@@ -7088,6 +7791,14 @@ static bool classify_pci_display(uint16_t pci_class)
 
 bool bare_gpu_driver_prepare_uefi(bool (*map_mmio)(BareSpan))
 {
+    return bare_gpu_driver_prepare_uefi_for(map_mmio, 0);
+}
+
+bool bare_gpu_driver_prepare_uefi_for(bool (*map_mmio)(BareSpan), uint32_t owner)
+{
+    /* Keep PCI selection identical across ExitBootServices. A display
+     * owner does not grant DMA ownership or replace the VT-d checks. */
+    uefi_render_pci = owner;
     uefi_mmio_map_failed = false;
     if (!map_mmio)
         return false;
@@ -7096,6 +7807,8 @@ bool bare_gpu_driver_prepare_uefi(bool (*map_mmio)(BareSpan))
         BarePci dev;
         unsigned cursor = 0u;
         while (bare_pci_next(classes[c], &cursor, &dev)) {
+            if (uefi_render_pci && dev.address != uefi_render_pci)
+                continue;
             const uint32_t id = bare_pci_read(dev, 0u);
             const uint16_t vid = (uint16_t)(id & 0xFFFFu);
             const uint16_t did = (uint16_t)(id >> 16);
@@ -7207,6 +7920,7 @@ const BareGpuDriverCaps *bare_gpu_driver_caps(void)
 
 bool bare_gpu_driver_copy(uint8_t *lfb, const WgpuRectCommand *cmd)
 {
+    if (active_caps.profile.fw_chip==BARE_GPU_FW_CHIP_NV_GP107 && !active_caps.can_2d_copy) return false;
     if (!cmd || !active_caps.hw_ring_armed || active_caps.quarantined || suspended ||
         !active_caps.has_35arch_bridge || !active_lfb || active_lfb_size == 0u)
         return false;
@@ -7576,6 +8290,8 @@ static void flush_triangle_surface(const WgpuTriangleCommand *cmd, bool bounded,
         flush_dma_part(base + (size_t)y * pitch + x0 * bpp, (x1 - x0) * bpp, y + 1 == y1);
 }
 
+#include "gpu_universal/gp107_runtime.h"
+
 bool bare_gpu_driver_triangle(uint8_t *lfb, const WgpuTriangleCommand *cmd,
                               const WgpuTriangleTexture *texture)
 {
@@ -7596,6 +8312,8 @@ bool bare_gpu_driver_triangle(uint8_t *lfb, const WgpuTriangleCommand *cmd,
         if (!surface_in_bounds(cmd->color_offset, cmd->color_pitch, cmd->width, cmd->height, bpp, target_size))
             return false;
 
+        if (active_caps.profile.fw_chip==BARE_GPU_FW_CHIP_NV_GP107)
+            return gp107_render(is_ext ? lfb : active_lfb,target_size,cmd,texture);
         const uint32_t color_span = (cmd->height - 1u) * cmd->color_pitch + cmd->width * bpp;
         uint64_t color_gva = (uint64_t)guest_fb_page(active_caps.pci_vendor) * 4096ull + (uint64_t)cmd->color_offset;
         uint32_t ext_color_pages = 0u, ext_depth_pages = 0u, ext_tex_pages = 0u;
@@ -7853,6 +8571,7 @@ static void flush_batch_surface(const WgpuTextureTriangleCommand *commands, unsi
 int bare_gpu_driver_texture_prefix(uint8_t *lfb, const WgpuTextureTriangleCommand *commands,
                                    unsigned count)
 {
+    if (active_caps.profile.fw_chip == BARE_GPU_FW_CHIP_NV_GP107) return 0;
     if (active_caps.backend == BARE_GPU_BACKEND_VIRGL) {
         return bare_virgl_texture_prefix(lfb, commands, count);
     }
@@ -8082,7 +8801,8 @@ bool bare_gpu_driver_register_fw(BareGpuFwKind kind, const uint8_t *data, size_t
         kind == BARE_GPU_FW_AMD_RLC || kind == BARE_GPU_FW_AMD_IMU)
         ok = bare_gpu_fw_parse_amd(kind, data, size, &parsed);
     else if ((kind >= BARE_GPU_FW_NV_BOOTER_LOAD && kind <= BARE_GPU_FW_NV_GSP) ||
-             (kind >= BARE_GPU_FW_NV_FECS_BL && kind <= BARE_GPU_FW_NV_ACR_UNLOAD))
+             (kind >= BARE_GPU_FW_NV_FECS_BL && kind <= BARE_GPU_FW_NV_ACR_UNLOAD) ||
+             (kind >= BARE_GPU_FW_NV_GR_NONCTX && kind <= BARE_GPU_FW_NV_GR_METHOD_INIT))
         ok = bare_gpu_fw_parse_nvidia(kind, data, size, &parsed);
     else if (kind == BARE_GPU_FW_INTEL_GUC)
         ok = bare_gpu_fw_parse_intel_guc(data, size, &parsed);
@@ -8662,6 +9382,7 @@ static bool resident_submit_tri_into_slot(uint8_t *lfb, int idx, const WgpuTrian
 
 bool bare_gpu_driver_resident_begin(void *opaque, const WgpuColorWindow *window)
 {
+    if (active_caps.profile.fw_chip==BARE_GPU_FW_CHIP_NV_GP107) return false;
     if (active_caps.backend == BARE_GPU_BACKEND_VIRGL)
         return bare_virgl_resident_begin(opaque, window);
     if (!opaque || !window || !active_caps.hw_ring_armed || !active_caps.can_3d_triangle ||
@@ -8953,24 +9674,45 @@ bool bare_gpu_driver_s3_suspend(void)
         } else {
             nv_gsp_shared_release();
         }
-        mmio_w32(NV_PFIFO_GP_PUT, 0u);
-        if (active_caps.profile.arch == BARE_GPU_NV_TESLA) {
-            mmio_w32(NV_NV50_PFIFO_RUNLIST_SUBMIT, 0u);
-            mmio_w32(NV_NV50_PFIFO_CHAN_TABLE0, 0u);
-        } else if (!(active_caps.profile.caps & BARE_GPU_CAP_REQUIRES_GSP)) {
-            if (nv_acr_active) {
-                if (!nv_acr_unload(active_caps.mmu_model, &active_caps.profile)) {
-                    nv_acr_shutdown_unverified = true;
-                    quarantine_backend("NVIDIA HS ACR S3 unload failed");
-                    return false;
-                }
-                nv_acr_shutdown_unverified = false;
+        if (active_caps.profile.fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+            if (nv_acr_shutdown_unverified) return false;
+            uint32_t binding = 0xa0000000u | (uint32_t)(active_nv_inst_dma >> 12);
+            if (!gp107_detach(binding, nv_gp_put_idx)) {
+                nv_acr_shutdown_unverified = true;
+                quarantine_backend("GP107 channel still active");
+                return false;
             }
-            if (active_caps.profile.arch >= BARE_GPU_NV_FERMI && active_caps.profile.arch <= BARE_GPU_NV_VOLTA)
-                mmio_w32(NV_PGRAPH_PRI_FECS_CTXSW_MB0, 0u); /* Clear GR FECS state so S3 resume re-authenticates */
-            mmio_w32(NV_PFIFO_RUNLIST_SUBMIT, 0u);
-            mmio_w32((active_caps.profile.arch == BARE_GPU_NV_FERMI)
-                     ? NV_GF100_PFIFO_CHAN_TABLE0 : NV_PCCSR_CHANNEL_INST0, 0u);
+            mmio_w32(NV_PFIFO_RUNLIST_BASE, 0);
+            mmio_w32(0x2254, gp107_saved_fifo);
+            if (mmio_r32(NV_PFIFO_RUNLIST_BASE) || mmio_r32(0x2254) != gp107_saved_fifo ||
+                !nv_acr_unload(active_caps.mmu_model, &active_caps.profile)) {
+                nv_acr_shutdown_unverified = true;
+                quarantine_backend("GP107 unload failed");
+                return false;
+            }
+        } else {
+            mmio_w32(NV_PFIFO_GP_PUT, 0u);
+            if (active_caps.profile.arch == BARE_GPU_NV_TESLA) {
+                mmio_w32(NV_NV50_PFIFO_RUNLIST_SUBMIT, 0u);
+                mmio_w32(NV_NV50_PFIFO_CHAN_TABLE0, 0u);
+            } else if (!(active_caps.profile.caps & BARE_GPU_CAP_REQUIRES_GSP)) {
+                if (nv_acr_active) {
+                    if (!nv_acr_unload(active_caps.mmu_model, &active_caps.profile)) {
+                        nv_acr_shutdown_unverified = true;
+                        quarantine_backend("NVIDIA HS ACR S3 unload failed");
+                        return false;
+                    }
+                    nv_acr_shutdown_unverified = false;
+                }
+                if (active_caps.profile.arch >= BARE_GPU_NV_FERMI &&
+                    active_caps.profile.arch <= BARE_GPU_NV_VOLTA)
+                    mmio_w32(NV_PGRAPH_PRI_FECS_CTXSW_MB0,
+                             0u); /* Clear GR FECS state so S3 resume re-authenticates */
+                mmio_w32(NV_PFIFO_RUNLIST_SUBMIT, 0u);
+                mmio_w32((active_caps.profile.arch == BARE_GPU_NV_FERMI) ? NV_GF100_PFIFO_CHAN_TABLE0
+                                                                         : NV_PCCSR_CHANNEL_INST0,
+                         0u);
+            }
         }
     }
 

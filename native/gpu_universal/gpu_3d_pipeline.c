@@ -11,6 +11,7 @@
 #include "gpu_gfx7_fence.h"
 #include "gpu_gfx7_depth.h"
 #include "wgpu_triangle.h"
+#include "gp107_vertex.h"
 
 uint32_t bare_gpu_nv_3d_class(BareGpuArch arch)
 {
@@ -217,6 +218,51 @@ static void populate_vbo(uint32_t *st, const BareGpuTriOp *op)
         if (fog)
             vb[i * stride + 10u] = u32_ratio_to_f32_bits((op->v[i].q >> 16) & 255u, 255u);
     }
+}
+
+/* C197 uses a 32-byte vertex with either RGBA or UV in attribute 1.
+ * The current texture shader interpolates affinely. Refuse varying q
+ * rather than distorting perspective-correct guest geometry. */
+bool gp107_vertices(uint32_t *dst, size_t words, const WgpuTriangleCommand *cmd,
+                    const WgpuTriangleTexture *tex)
+{
+    if (!dst || words < 24 || !cmd || !cmd->width || !cmd->height ||
+        cmd->width > WGPU_TRIANGLE_MAX_DIMENSION || cmd->height > WGPU_TRIANGLE_MAX_DIMENSION ||
+        (cmd->pixel_bytes != 2 && cmd->pixel_bytes != 4))
+        return false;
+    const bool smooth = (cmd->flags & WGPU_TRIANGLE_GOURAUD) != 0;
+    for (unsigned i=0; i<3; ++i) {
+        const WgpuTriangleVertex *v = cmd->vertices+i;
+        if (v->x > cmd->width*16 || v->y > cmd->height*16 || v->z > 65535)
+            return false;
+        if (tex) {
+            const WgpuTextureVertex *t = tex->vertices+i;
+            if (!t->q || t->q > 65535 || t->q != tex->vertices[0].q ||
+                t->u > WGPU_TEXTURE_ONE || t->v > WGPU_TEXTURE_ONE)
+                return false;
+        }
+    }
+    const uint32_t colors[] = { cmd->color, cmd->color1, cmd->color2 };
+    for (unsigned i=0; i<3; ++i, dst+=8) {
+        const WgpuTriangleVertex *v = cmd->vertices+i;
+        dst[0] = subpx_to_clip_f32_bits(v->x, cmd->width, 1, 1);
+        dst[1] = subpx_to_clip_f32_bits(v->y, cmd->height, 1, 1);
+        dst[2] = u64_ratio_to_f32_bits(v->z, 65535);
+        dst[3] = 0x3f800000u;
+        if (tex) {
+            dst[4] = uv_to_f32_bits(tex->vertices[i].u, false);
+            dst[5] = uv_to_f32_bits(tex->vertices[i].v, false);
+            dst[6] = 0;
+        } else {
+            const uint32_t c = colors[smooth ? i : 0];
+            const bool packed = !smooth && cmd->pixel_bytes == 2;
+            dst[4] = packed ? u32_ratio_to_f32_bits((c>>11)&31,31) : u32_ratio_to_f32_bits((c>>16)&255,255);
+            dst[5] = packed ? u32_ratio_to_f32_bits((c>>5)&63,63) : u32_ratio_to_f32_bits((c>>8)&255,255);
+            dst[6] = packed ? u32_ratio_to_f32_bits(c&31,31) : u32_ratio_to_f32_bits(c&255,255);
+        }
+        dst[7] = 0x3f800000u;
+    }
+    return true;
 }
 
 static uint32_t intel_tex_format(uint32_t bpp, uint32_t tex_flags)
@@ -641,7 +687,7 @@ static size_t encode_intel_3d(const BareGpuProfile *prof, const BareGpuTriOp *op
         /* 4. Rasterizer, Viewport, Attribute Interpolation (CLIP, SF, SBE, WM, VP_SF_CLIP) */
         out[n++] = (3u << 29) | (3u << 27) | (0u << 24) | (0x21u << 16) | (2u - 2u);
         out[n++] = STATE_VIEWPORT_OFF; /* 3DSTATE_VIEWPORT_STATE_POINTERS_SF_CLIP */
-        if (arch == BARE_GPU_INTEL_GEN9) {
+        if (arch == BARE_GPU_INTEL_GEN9 || arch == BARE_GPU_INTEL_GEN9_5) {
             /* D3D viewport depth range after perspective division. */
             st[STATE_CC_VP_OFF / 4u] = 0u;
             st[STATE_CC_VP_OFF / 4u + 1u] = 0x3f800000u;
@@ -1520,7 +1566,23 @@ static size_t encode_nvidia_3d(const BareGpuProfile *prof, const BareGpuTriOp *o
                                uint32_t *out, size_t max_dwords)
 {
     if (max_dwords < 148u) return 0;
-    const uint32_t cls = bare_gpu_nv_3d_class(prof->arch);
+    uint32_t cls = bare_gpu_nv_3d_class(prof->arch);
+    /* Nouveau v6.14, nvkm/engine/gr/gp100.c and gp10{2,4,7}.c:
+     * GP106 uses GP104 GR and GP108 uses GP107 GR. Keep Pascal A
+     * for GP100 and the architecture-only encoder profile. */
+    if (prof->arch == BARE_GPU_NV_PASCAL) {
+        switch (prof->fw_chip) {
+        case BARE_GPU_FW_CHIP_NV_GP102:
+        case BARE_GPU_FW_CHIP_NV_GP104:
+        case BARE_GPU_FW_CHIP_NV_GP106:
+        case BARE_GPU_FW_CHIP_NV_GP107:
+        case BARE_GPU_FW_CHIP_NV_GP108:
+            cls = 0xc197u;
+            break;
+        default:
+            break;
+        }
+    }
     if (!cls) return 0;
     const bool is_tesla = (prof->arch == BARE_GPU_NV_TESLA);
 
@@ -1745,7 +1807,7 @@ static size_t encode_nvidia_3d(const BareGpuProfile *prof, const BareGpuTriOp *o
         out[n++] = nv_mthd_gen(true, 0x15E0u, 1u); out[n++] = 0u; /* NV50_3D_VERTEX_END_GL */
     } else {
         /* P150: Official NVIDIA open-gpu-doc cl9097..clc697.h:
-         *   - Fermi..Pascal (9097..C097): SET_PROGRAM_REGION_A/B (0x1608) + 32-bit SET_PIPELINE_PROGRAM (0x2044/0x2144)
+         *   - Fermi..Pascal (9097..C197): SET_PROGRAM_REGION_A/B (0x1608) + 32-bit SET_PIPELINE_PROGRAM (0x2044/0x2144)
          *   - Volta..Blackwell (C397..C997): 0x1608 & 0x2044/0x2144 REMOVED -> 64-bit SET_PIPELINE_PROGRAM_ADDRESS_A/B (0x2054/0x2154)! */
         if (prof->arch >= BARE_GPU_NV_VOLTA) {
             const uint64_t vs_gpu = op->shader_gpu + SHADER_VS_BYTE_OFF;

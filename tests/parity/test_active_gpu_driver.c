@@ -354,6 +354,9 @@ typedef struct {
     bool     nv_acr_authenticated;
     bool     nv_acr_fail_mbox, nv_acr_no_wpr_lock, nv_acr_hang;
     uint32_t nv_acr_wpr_fault; /* 0=exact, 1=short WPR, 2=long WPR */
+    uint32_t gp107_pmc, gp107_sec_reset, gp107_fifo, gp107_control, gp107_ctx;
+    uint32_t gp107_bundles, gp107_methods, gp107_saved[32], gp107_clears;
+    bool gp107_corrupt_clear, gp107_drop_depth_report, gp107_report_dropped;
     uint32_t nv_acr_boot_count, nv_acr_unload_count;
     uint32_t nv_fecs_method_data, nv_fecs_method_mask, nv_fecs_ext_mb0_reply, nv_fecs_ext_fault;
     bool     nv_fecs_mb0_cleared, nv_fecs_watchdog_set;
@@ -774,13 +777,20 @@ static void *bus_phys_to_host(uint64_t phys)
     return (void *)(uintptr_t)host;
 }
 
+static bool g_prepend_intel;
 static uint32_t g_mock_pci_addr = 0x80001000u;
 bool bare_pci_next(uint16_t cc, unsigned *cursor, BarePci *dev) {
+    if (g_prepend_intel && cc == g_mock.pci_class) {
+        if (*cursor >= 2u) return false;
+        dev->address = (*cursor)++ ? g_mock_pci_addr : 0x80001000u;
+        return true;
+    }
     if (*cursor == 0u && cc == g_mock.pci_class) { *cursor = 1u; dev->address = g_mock_pci_addr; return true; }
     return false;
 }
 uint32_t bare_pci_read(BarePci dev, unsigned off) {
     (void)dev;
+    if (g_prepend_intel && dev.address == 0x80001000u && off == 0u) return 0x3e928086u;
     if (off == 0u) return (uint32_t)g_mock.vendor | ((uint32_t)g_mock.device << 16);
     if (off == 4u) return (uint32_t)g_mock.pci_cmd;
     if (off == 8u) return ((uint32_t)g_mock.pci_class << 16) | (uint32_t)g_mock.pci_rev;
@@ -809,6 +819,7 @@ uint32_t bare_pci_read(BarePci dev, unsigned off) {
 void bare_pci_write(BarePci dev, unsigned off, uint32_t val) { (void)dev; (void)off; (void)val; }
 uintptr_t bare_pci_mmio(BarePci dev, unsigned off, unsigned bytes, bool high) {
     (void)dev; (void)off; (void)bytes; (void)high;
+    if (g_prepend_intel && dev.address == 0x80001000u) return 0xD0000000u;
     return g_mock.mmio_ok ? (uintptr_t)0xF0000000u : 0u;
 }
 uintptr_t bare_pci_mmio32(BarePci dev, unsigned off, unsigned bytes) {
@@ -943,6 +954,22 @@ static uint8_t *hw_mmu_walk(uint64_t gva)
         const uint64_t pd_phys = ((uint64_t)pdb_hi << 32) | (pdb_lo & ~0xFFFu);
         const uint64_t *pd = (const uint64_t *)bus_phys_to_host(pd_phys);
         if (!pd) { g_mock.mmu_faults++; return NULL; }
+        /* GP107 uses three upper directories and paired large/small page entries. */
+        if (prof.fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+            if ((pdb_lo & 0xfffu) != 0xc06) { g_mock.mmu_faults++; return NULL; }
+            for (unsigned level = 0; level < 3; ++level) {
+                if ((pd[0] & 255) != 12) { g_mock.mmu_faults++; return NULL; }
+                pd = bus_phys_to_host((pd[0] & ~255ull) << 4);
+                if (!pd) { g_mock.mmu_faults++; return NULL; }
+            }
+            unsigned pair = (unsigned)(page_idx >> 9) * 2;
+            if (pd[pair] || (pd[pair+1] & 255) != 12) { g_mock.mmu_faults++; return NULL; }
+            const uint64_t *small = bus_phys_to_host((pd[pair+1] & ~255ull) << 4);
+            if (!small) { g_mock.mmu_faults++; return NULL; }
+            uint64_t leaf = small[page_idx & 511];
+            if ((leaf & 255) != 13) { g_mock.mmu_faults++; return NULL; }
+            return bus_phys_to_host(((leaf & 0x0000ffffffffff00ull) << 4) + page_off);
+        }
         const uint64_t pde = pd[page_idx >> 9];
         uint64_t pt_phys = 0ull;
         if (prof.arch >= BARE_GPU_NV_VOLTA) {
@@ -1426,8 +1453,8 @@ static void execute_intel_ring(bool is_rcs, uint32_t ring_gva, uint32_t head_b, 
             } else if (subop == 0x781Eu) { /* 3DSTATE_STREAMOUT: 3 DW Gen7-7.5, 5 DW Gen8+ */
                 const uint32_t exp = (prof.arch >= BARE_GPU_INTEL_GEN8) ? 5u : 3u;
                 if (dwords != exp) { g_mock.spec_rejects++; return; }
-            } else if (subop == 0x7823u) { /* CC viewport for Gen9 D3D depth */
-                if (prof.arch != BARE_GPU_INTEL_GEN9 || dwords != 2u || !dyn_base ||
+            } else if (subop == 0x7823u) { /* CC viewport for Gen9 and Gen9.5 D3D depth */
+                if ((prof.arch != BARE_GPU_INTEL_GEN9 && prof.arch != BARE_GPU_INTEL_GEN9_5) || dwords != 2u || !dyn_base ||
                     (pkt[1] & 31u) || pkt[1] > 4096u - 8u) { g_mock.spec_rejects++; return; }
                 const uint32_t *vp = (const uint32_t *)hw_mmu_walk(dyn_base + pkt[1]);
                 if (!vp || vp[0] != 0u || vp[1] != 0x3f800000u) { g_mock.spec_rejects++; return; }
@@ -1551,7 +1578,7 @@ static void execute_intel_ring(bool is_rcs, uint32_t ring_gva, uint32_t head_b, 
                 const bool need_ps_extra  = (prof.arch >= BARE_GPU_INTEL_GEN8);
                 if (dwords != exp_p || !have_sba || !have_bt || !have_smp || !have_bld ||
                     !have_ps || (need_ps_extra && (!have_ps_extra || !have_vf_topo)) ||
-                    (prof.arch == BARE_GPU_INTEL_GEN9 && !have_cc_vp) ||
+                    ((prof.arch == BARE_GPU_INTEL_GEN9 || prof.arch == BARE_GPU_INTEL_GEN9_5) && !have_cc_vp) ||
                     (need_gen7_pipe && (!have_urb_vs || !have_sbe || !have_wm || !have_vp)) ||
                     !have_vb || !have_ve || !have_rect) {
                     g_mock.spec_rejects++; return;
@@ -2170,6 +2197,132 @@ static void execute_amd_ring(void)
     }
 }
 
+/* GP107 channel self-test only. Decode pitch, clipping, colour and release
+ * independently. Never infer pixel values from the fence sequence. */
+/* Cold-probe draw fixture: one cropped 8x8 right triangle in a padded
+ * RGB565 or XRGB8888 framebuffer. Model a logical tile, not its VRAM layout.
+ * Check the transfer directions, bindings and vertices independently before
+ * allowing the draw to change any data. */
+static bool mock_gp107_transfer(const uint32_t *p, unsigned n)
+{
+    if (n != 24 || p[1] != 0xc0b5 || p[2] != 0x20038090 || p[3] ||
+        p[4] != 24578u*4096u+12 || p[7] != 0x1000 || p[8] != 64 || p[9] != 8 ||
+        p[13] != 0x20088100 || p[14] || p[16] || (p[20] != 16 && p[20] != 32) ||
+        p[21] != 8 || p[22] != 0x200180c0) return false;
+    const bool upload = p[23] == 0x28e;
+    const bool depth = p[5] == (upload ? 0x4abc8302u : 0x4abc7801u);
+    const bool tex = upload && p[5] == 0x4abc8300u;
+    if ((depth && p[20] != 16) || (tex && p[20] != 32)) return false;
+    const uint32_t linear = g_mock.gp107_ctx + (tex ? 1600 : depth ? 1404 : 1100)*4096;
+    const uint32_t tiled = g_mock.gp107_ctx + (tex ? 1856 : depth ? 944 : 640)*4096;
+    if (upload ? (p[6] != 0x200681c3 || p[15] != linear || p[17] != tiled ||
+                  p[18] != p[20] || p[19] != 64 || (p[5] != 0x4abc8301 && !depth && !tex)) :
+                 (p[6] != 0x200681ca || p[15] != tiled || p[17] != linear ||
+                  p[18] != 64 || p[19] != p[20] || (p[5] != 0x4abc7800 && !depth) || p[23] != 0x30e))
+        return false;
+    uint8_t *dst = hw_mmu_walk(p[17]);
+    const uint8_t *src = hw_mmu_walk(p[15]);
+    if (!src || !dst) return false;
+    for (unsigned y=0; y<8; ++y)
+        memcpy(dst+y*p[19], src+y*p[18], p[20]);
+    if (depth && !upload && g_mock.gp107_drop_depth_report)
+        g_mock.gp107_report_dropped = true;
+    else
+        write_fence_gva(p[4], p[5]);
+    return true;
+}
+
+static bool mock_gp107_triangle(const uint32_t *p, unsigned n)
+{
+    const uint32_t base = g_mock.gp107_ctx;
+    if (n < 32 || p[1] != 0xc197 || p[2] != 0x20090200 || p[3] ||
+        p[4] != base+640*4096 || p[5] != 8 || p[6] != 8 ||
+        (p[7] != 0xe8 && p[7] != 0xcf) || p[n-5] != 0x200406c0 || p[n-4] ||
+        p[n-3] != 24578u*4096u+12 || p[n-2] != 0x4abc8601 || p[n-1] != 0x1000f000)
+        return false;
+    unsigned seen = 0;
+    bool textured = false, depth_test = false, depth_write = false, less = false;
+    for (unsigned i=0; i<n; ) {
+        const uint32_t hdr = p[i++];
+        const unsigned count = (hdr >> 16) & 8191;
+        if ((hdr >> 29) != 1 || !count || count > n-i) return false;
+        if (hdr == 0x20020582 && !p[i] && p[i+1] == base+530*4096) seen |= 1;
+        if (hdr == 0x20020582 && !p[i] && p[i+1] == base+528*4096) {
+            textured = true;
+            seen |= 1;
+        }
+        if (hdr == 0x200104b3) depth_test = p[i] == 1;
+        if (hdr == 0x200104ba) depth_write = p[i] == 1;
+        if (hdr == 0x200104c3) less = p[i] == 0x201;
+        if (hdr == 0x20030700 && p[i] == 0x1020 && !p[i+1] && p[i+2] == base+529*4096) seen |= 2;
+        if (hdr == 0x20010586 && p[i] == 4) seen |= 4;
+        if (hdr == 0x2002035d && !p[i] && p[i+1] == 3 && seen == 7) seen |= 8;
+        i += count;
+    }
+    const uint32_t *v = (const uint32_t *)hw_mmu_walk(base+529*4096);
+    uint8_t *dst = hw_mmu_walk(p[4]);
+    if (!v || !dst || seen != 15) return false;
+    for (unsigned i=0; i<3; ++i, v+=8)
+        if (v[0] != (i==1 ? 0x3f800000u : 0xbf800000u) ||
+            v[1] != (i==2 ? 0x3f800000u : 0xbf800000u) ||
+            v[3] != 0x3f800000u || v[4] != (textured ? 0u : v[3]) || v[5] || v[6] || v[2]) return false;
+    /* The textured fixture samples (0,0) at z=0 with LESS. */
+    uint32_t color = 0xffff0000u;
+    uint8_t *depth = NULL;
+    if (textured) {
+        const uint32_t *tic = (const uint32_t *)hw_mmu_walk(base+576*4096);
+        if (!depth_test || !less || p[7] != 0xcf || p[14] != base+944*4096 ||
+            !tic || tic[1] != base+1856*4096 || (tic[0]&127) != 8) return false;
+        const uint32_t *texel = (const uint32_t *)hw_mmu_walk(tic[1]);
+        depth = hw_mmu_walk(p[14]);
+        if (!texel || !depth) return false;
+        color = *texel;
+    } else if (depth_test || depth_write) return false;
+    for (unsigned y=0; y<8; ++y) {
+        for (unsigned x=0; x+y<7; ++x) {
+            if (depth) {
+                uint16_t *z = (uint16_t *)(depth+y*64)+x;
+                if (!*z) continue;
+                if (depth_write) *z = 0;
+            }
+            if (p[7] == 0xe8) ((uint16_t *)(dst+y*64))[x] = 0xf800;
+            else ((uint32_t *)(dst+y*64))[x] = color;
+        }
+    }
+    ++g_mock.exec_3d_count;
+    write_fence_gva(p[n-3], p[n-2]);
+    return true;
+}
+
+static bool mock_gp107_clear(const uint32_t *p, unsigned n)
+{
+    if (n != 36 || p[0]!=0x20010000 || p[1]!=0xc197 || p[2]!=0x20090200 ||
+        p[3] || p[4]!=g_mock.gp107_ctx+0x200000 || p[5]!=256 || p[6]!=32 ||
+        p[7]!=0xcf || p[8]!=0x1000 || p[9]!=1 || p[10] || p[11] ||
+        p[12]!=0x20010487 || p[13]!=1 || p[14]!=0x200203fd || p[15]!=64u<<16 ||
+        p[16]!=32u<<16 || p[17]!=0x2002035b || p[20]!=0x2001043e || p[21]!=16 ||
+        p[22]!=0x20040360 || p[27]!=0x20010674 || p[28]!=0x3c ||
+        p[29]!=0x20010044 || p[30] || p[31]!=0x200406c0 || p[32] ||
+        p[33]!=24578u*4096u+12 || !p[34] || p[35]!=0x1000f000) return false;
+    unsigned x=p[18]&65535, y=p[19]&65535, right=p[18]>>16, bottom=p[19]>>16;
+    if (x>=right || right>64 || y>=bottom || bottom>32) return false;
+    unsigned pixel=0;
+    for (unsigned i=0;i<4;i++) {
+        if (!p[23+i]) continue;
+        if (p[23+i]!=0x3f800000) return false;
+        pixel |= 255u << (i==3 ? 24 : 16-8*i);
+    }
+    if (!mmu_fill_pixels(p[4],p[5],x,y,right,bottom,4,pixel)) return false;
+    if (g_mock.gp107_corrupt_clear) {
+        uint8_t *pixel0 = hw_mmu_walk(p[4]);
+        if (!pixel0) return false;
+        *pixel0 ^= 1;
+    }
+    g_mock.gp107_clears++;
+    write_fence_gva(p[33],p[34]);
+    return true;
+}
+
 static void execute_nvidia_ring(void)
 {
     /* Walk real 64-bit NV506F/C96F GPFIFO entries at GP_BASE -> fetch pushbuffer segment(s) via MMU! */
@@ -2225,8 +2378,14 @@ static void execute_nvidia_ring(void)
             (ch_bind & (1u << 31)) == 0u) {
             g_mock.spec_rejects++; return;
         }
-        const uint32_t *rl = (const uint32_t *)bus_phys_to_host((uint64_t)g_mock.nv_runlist_base << 12);
-        if (!rl || (rl[0] & (1u << 31)) == 0u || rl[1] != (ch_bind & 0x0FFFFFFFu)) {
+        const bool pascal107 = nv_prof.fw_chip == BARE_GPU_FW_CHIP_NV_GP107;
+        const uint32_t *rl = (const uint32_t *)bus_phys_to_host((uint64_t)(g_mock.nv_runlist_base & (pascal107 ? 0x0fffffffu : 0xffffffffu)) << 12);
+        if (pascal107) {
+            if (!rl || (g_mock.nv_runlist_base >> 28) != 2 || g_mock.nv_rl_submit != 2 ||
+                rl[0] != 0x0600e000u || rl[1] || rl[2] || rl[3] != (ch_bind & 0x0fffffffu)) {
+                g_mock.spec_rejects++; return;
+            }
+        } else if (!rl || (rl[0] & (1u << 31)) == 0u || rl[1] != (ch_bind & 0x0FFFFFFFu)) {
             g_mock.spec_rejects++; return;
         }
     }
@@ -2251,6 +2410,15 @@ static void execute_nvidia_ring(void)
     uint32_t idx = 0u;
     const uint32_t end = pb_total;
     const uint32_t *ring = pb_buf;
+    if (nv_prof.fw_chip == BARE_GPU_FW_CHIP_NV_GP107 && end &&
+        (ring[0] == 0x20010000 || (ring[0] == 0x20018000 && (end == 24 || end == 48)))) {
+        bool ok = ring[0] == 0x20018000 ? (mock_gp107_transfer(ring, 24) &&
+                  (end == 24 || (ring[24] == 0x20018000 && mock_gp107_transfer(ring+24, 24)))) :
+                  end == 36 ? mock_gp107_clear(ring, end) : mock_gp107_triangle(ring, end);
+        if (!ok) { g_mock.spec_rejects++; return; }
+        g_mock.nv_gp_get = g_mock.nv_gp_put;
+        return;
+    }
     uint32_t remap_comp = 0u;
     uint32_t ce_pitch_in = 0u, ce_pitch_out = 0u, ce_line_len = 0u, ce_line_cnt = 0u;
     uint32_t sem_val = 0u;
@@ -2424,7 +2592,9 @@ static void execute_nvidia_ring(void)
                     g_mock.spec_rejects++; return; /* Reject bogus 0x50B5 methods (0x208/0x210/0x300/0x338) on Tesla! */
                 }
             } else {
-                if (mth == 0x25Cu && cnt == 1u) {
+                if (mth == 0 && cnt == 1 && nv_prof.fw_chip == BARE_GPU_FW_CHIP_NV_GP107) {
+                    if (data[0] != 0xc0b5) { g_mock.spec_rejects++; return; }
+                } else if (mth == 0x25Cu && cnt == 1u) {
                     if (data[0] != 1u) { g_mock.spec_rejects++; return; }
                 } else if (mth == 0x400u && cnt == 8u) {
                     src = ((uint64_t)data[0] << 32) | data[1];
@@ -3024,6 +3194,8 @@ static void mock_nv_acr_exec(bool is_v1)
         g_mock.nv_wpr1_limit = wpr_hi;
         g_mock.nv_acr_authenticated = true;
         g_mock.nv_acr_is_v1_session = is_v1;
+        if (is_v1 && g_mock.device == 0x1b80u)
+            *cpuctl |= 0x40u;
     }
 }
 
@@ -3589,6 +3761,32 @@ static bool mock_amd_vm_w32(uint32_t off, uint32_t val)
 static uint32_t mock_mmio_r32(void *ctx, uintptr_t base, uint32_t off) {
     (void)ctx; (void)base;
     g_mock.mmio_reads++;
+    if (g_mock.vendor == 0x10de && g_mock.device == 0x1c82 && !g_mock.mmio_dead) {
+        if (off == 0x409604) return 2;
+        if (off == 0x12006c) return 4;
+        if (off == 0x502608 || off == 0x50a608) return 3;
+        if (off == 0x500c30 || off == 0x508c30) return 7;
+        if (off == 0x500c50 || off == 0x508c50) return 1;
+        if (off == 0x2254) return g_mock.gp107_fifo;
+        if (off == 0x10a480) return g_mock.nv_pmu_bind_inst;
+        if (off == 0x40014) return (g_mock.gp107_pmc & 0xc0) == 0xc0;
+        if (off == 0x800004) return g_mock.gp107_control;
+        /* Idle WPR before authentication and after PMU unload have distinct encodings. */
+        if (off == 0x100cd4 && !g_mock.nv_wpr1_start)
+            return g_mock.nv_wpr_info_sel == 2 ? (g_mock.nv_acr_unload_count ? 0x00fffe02u : 0x1ffffe02u) : g_mock.nv_wpr_info_sel;
+        if (off >= 0x22700 && off < 0x22800) {
+            static const uint32_t engines[64] = {
+                0x80400001, 0x80001806, 3,
+                0x80087001, 0x80001c06, (13u << 2) | 3,
+                0x80000c16, 0x4f, 0x80000e16, 0x4f
+            };
+            return engines[(off - 0x22700) / 4];
+        }
+        if (off == 0x200) return g_mock.gp107_pmc;
+        if (off == 0x87100 && !g_mock.gp107_pmc) return 0x10;
+        if (off == 0x873c0) return g_mock.gp107_sec_reset;
+        if (off >= 0x87000 && off < 0x88000) off -= 0x3000;
+    }
     if (g_mock.mmio_dead) return 0xFFFFFFFFu;
     {
         uint32_t amd_v = 0u;
@@ -3744,6 +3942,9 @@ static uint32_t mock_mmio_r32(void *ctx, uintptr_t base, uint32_t off) {
     case 0x084054u: return g_mock.nv_sec_bind_inst;
     case 0x084090u: return g_mock.nv_sec_reg90;
     case 0x0840DCu: return (g_mock.nv_sec_bind_phase == 1u) ? 0x5000u : 0u;
+    case 0x41A100u:
+    case 0x409100u:
+        return g_mock.device == 0x1b80u ? 0x50u : 0x10u;
     case 0x084100u: return g_mock.nv_sec_cpuctl;
     case 0x084108u: return (0x40u) | (0x40u << 9); /* HWCFG: 16 KiB IMEM (0x40<<8) & 16 KiB DMEM */
     case 0x08410Cu: return 0u; /* DMACTL scrubbing clear */
@@ -3794,6 +3995,64 @@ static uint32_t mock_mmio_r32(void *ctx, uintptr_t base, uint32_t off) {
 static void mock_mmio_w32(void *ctx, uintptr_t base, uint32_t off, uint32_t val) {
     (void)ctx; (void)base;
     g_mock.mmio_writes++;
+    if (g_mock.vendor == 0x10de && g_mock.device == 0x1c82 && !g_mock.mmio_dead) {
+        if (off == 0x10a3c0 && val) {
+            g_mock.nv_pmu_cpuctl = 0x10;
+            g_mock.nv_pmu_reg48 = g_mock.nv_pmu_reg90 = g_mock.nv_pmu_bind_inst = g_mock.nv_pmu_bind_phase = 0;
+        }
+        if (off == 0x2254) { g_mock.gp107_fifo = val; return; }
+        if (off == 0x800004) { g_mock.gp107_control = val == 0x400 ? val : 0; return; }
+        if (off == 0x10a480) {
+            g_mock.nv_pmu_bind_inst = val;
+            g_mock.nv_pmu_bind_phase = (val == g_mock.nv_bar2_block && g_mock.nv_bar2_block != 0u &&
+                (g_mock.nv_pmu_reg48 & 1u) != 0u && (g_mock.nv_pmu_reg90 & 0x10000u) != 0u) ? 1u : 0u;
+            return;
+        }
+        if (off == 0x2274 && val == 2 && !g_mock.suppress_doorbell) {
+            g_mock.nv_rl_submit = val;
+            uint32_t *fc = bus_phys_to_host((uint64_t)(g_mock.nv_pccsr_chan0 & 0x0fffffffu) << 12);
+            if (!fc || !g_mock.gp107_control || (fc[2]&0xfff)!=2 || (fc[19]>>16)!=9) {
+                g_mock.spec_rejects++; return;
+            }
+            uint32_t *ud = bus_phys_to_host(((uint64_t)fc[3]<<32)|(fc[2]&~0xfffu));
+            if (!ud || ud[35]>511 || fc[5]>511) { g_mock.spec_rejects++; return; }
+            g_mock.nv_gp_base = fc[18];
+            g_mock.nv_gp_base_hi = fc[19]&0xff;
+            g_mock.nv_gp_get = fc[5]; g_mock.nv_gp_put = ud[35];
+            if (g_mock.nv_gp_get != g_mock.nv_gp_put) execute_nvidia_ring();
+            ud[34] = fc[5] = g_mock.nv_gp_get;
+            return;
+        }
+        if (off == 0x409504 && (val == 3 || val == 9)) {
+            const uint32_t bind = g_mock.nv_fecs_method_data;
+            if (!g_mock.nv_acr_authenticated || g_mock.nv_fecs_method_mask != 7 ||
+                bind != (g_mock.nv_bar2_block ^ 0xc0000000u)) {
+                g_mock.spec_rejects++; return;
+            }
+            const uint32_t *fc = bus_phys_to_host((uint64_t)(bind & 0x0fffffffu) << 12);
+            if (!fc || (fc[132]&4095)!=4 || fc[133]) { g_mock.spec_rejects++; return; }
+            uint32_t addr = fc[132]&~4095u;
+            if (val == 3) {
+                g_mock.gp107_ctx = addr;
+                g_mock.gp107_bundles = g_mock.gp107_methods = 0;
+                g_mock.nv_fecs_ext_mb0_reply = 0x10;
+            } else {
+                if (!addr || g_mock.gp107_ctx != addr || g_mock.gp107_bundles != 960 ||
+                    g_mock.gp107_methods != 1536) { g_mock.spec_rejects++; return; }
+                uint32_t *ctx = (uint32_t *)hw_mmu_walk(addr);
+                if (!ctx || ctx[7]!=1) { g_mock.spec_rejects++; return; }
+                for (unsigned j=0;j<32;j++) ctx[32+j] = g_mock.gp107_saved[j];
+                g_mock.nv_fecs_ext_mb0_reply = 1;
+            }
+            return;
+        }
+        if (off == 0x400200 && g_mock.gp107_ctx) g_mock.gp107_bundles++;
+        if (off == 0x404488 && g_mock.gp107_ctx && (val >> 31))
+            g_mock.gp107_saved[g_mock.gp107_methods++ % 32] = val;
+        if (off == 0x200) { g_mock.gp107_pmc = val; return; }
+        if (off == 0x873c0) { g_mock.gp107_sec_reset = val; if (val) g_mock.nv_sec_cpuctl = 0x10; return; }
+        if (off >= 0x87000 && off < 0x88000) off -= 0x3000;
+    }
     if (g_mock.mmio_dead) return;
     if (mock_amd_vm_w32(off, val)) return;
     if (off >= 0x200000u && off < 0x200000u + sizeof(g_intel_ggtt32)) {
@@ -4758,10 +5017,14 @@ static void mock_mmio_w32(void *ctx, uintptr_t base, uint32_t off, uint32_t val)
             g_mock.nv_fecs_mb0_cleared = true;
         }
         break;
+    case 0x41A130u:
     case 0x41A100u:
+        if ((off == 0x41A130u) != !!(g_mock.device == 0x1b80u)) break;
         if (val == 2u) g_mock.nv_gpccs_started = true;
         break;
+    case 0x409130u:
     case 0x409100u:
+        if ((off == 0x409130u) != !!(g_mock.device == 0x1b80u)) break;
         if (val == 0x2u) {
             g_mock.nv_fecs_startcpu_count++;
             if (g_mock.nv_acr_authenticated && g_mock.nv_gpccs_started &&
@@ -4830,7 +5093,9 @@ static void mock_mmio_w32(void *ctx, uintptr_t base, uint32_t off, uint32_t val)
         g_mock.nv_sec_dmem_dw++;
         break;
     }
+    case 0x084130u:
     case 0x084100u:
+        if ((off == 0x084130u) != !!((g_mock.nv_sec_cpuctl & 0x40u))) break;
         g_mock.nv_falcon_cpuctl = val;
         g_mock.nv_sec_cpuctl = val;
         if ((val & 2u) != 0u) {
@@ -7955,6 +8220,24 @@ static int run_all_tests(void) {
             { 0x1002u, 0x744Cu, 512ull * 1024ull },          /* AMD RDNA 3 (SOC15+ BAR5, covers MP0 0x58000) */
             { 0x10DEu, 0x2684u, 16ull * 1024ull * 1024ull }, /* NVIDIA Ada (BAR0) */
         };
+        /* Integrated graphics enumerates first. Firmware scans out from
+         * a second GPU. Both MMIO preparation and runtime must follow it. */
+        reset_mock(0x0300u, 0x10deu, 0x1c82u);
+        g_mock_pci_addr = 0x80010000u;
+        g_prepend_intel = true;
+        g_uefi_map_should_fail = false;
+        if (!bare_gpu_driver_prepare_uefi_for(test_uefi_map_mmio, g_mock_pci_addr) ||
+            g_uefi_mapped_span.base != 0xF0000000u) return 1921;
+        const BareGpuDriverCaps *chosen = bare_gpu_driver_probe(g_lfb, 2u * 1024u * 1024u);
+        if (chosen->pci_vendor != 0x10deu || chosen->pci_device != 0x1c82u) return 1922;
+        bare_gpu_driver_teardown();
+        g_prepend_intel = false;
+        g_mock_pci_addr = 0x80001000u;
+        reset_mock(0x0300u, 0x8086u, 0x3e92u);
+        if (bare_gpu_driver_prepare_uefi_for(test_uefi_map_mmio, 0x80010000u)) return 1923;
+        chosen = bare_gpu_driver_probe(g_lfb, 2u * 1024u * 1024u);
+        if (chosen->hw_ring_armed || !chosen->uses_cpu_fallback) return 1924;
+        bare_gpu_driver_teardown();
         for (unsigned g = 0u; g < 3u; ++g) {
             /* Positive: prepare_uefi maps exact MMIO BAR base & window size, then probe arms cleanly */
             reset_mock(0x0300u, uefi_gpus[g].vid, uefi_gpus[g].did);
@@ -11752,6 +12035,17 @@ static int run_all_tests(void) {
             const bool is_v1 = (k >= 3u);
             reset_mock(0x0300u, 0x10DEu, acr_devs[k]);
             const BareGpuDriverCaps *ca = bare_gpu_driver_probe(g_lfb, sizeof(g_lfb));
+            /* This synthetic ACR fixture has no GP107 graphics tables.
+             * The full package is exercised separately by the cold probe. */
+            if (acr_devs[k] == 0x1C82u) {
+                if (!ca || ca->hw_ring_armed || !ca->uses_cpu_fallback ||
+                    g_mock.nv_acr_boot_count || g_mock.nv_acr_authenticated ||
+                    g_mock.nv_wpr1_start || g_mock.mmio_writes)
+                    return 19901;
+                bare_gpu_driver_teardown();
+                if (g_live_allocs) return 19902;
+                continue;
+            }
             if (!ca || !ca->hw_ring_armed || !ca->fw_verified || !g_mock.nv_acr_authenticated ||
                 g_mock.nv_acr_boot_count != 1u || g_mock.nv_wpr1_start == 0ull || g_mock.nv_vram_wpr_base == 0ull ||
                 !g_mock.nv_fecs_watchdog_set || g_mock.nv_fecs_method_mask != 7u ||

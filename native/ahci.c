@@ -516,9 +516,9 @@ void bare_ahci_scan(unsigned guest_drives, bool want_settings)
                 continue;
             volatile uint32_t *port = controller + (0x100 + i * 0x80) / 4;
             uint32_t link = REG(port, SSTS);
-            if (local_id && (link & 15))
+            if (local_id && bare_ahci_probe_link(link))
                 bare_disk_progress(BARE_LINK, "AHCI", i, address, link);
-            if (!(link & 15) || REG(port, SIG) == atapi_signature) continue;
+            if (!bare_ahci_probe_link(link) || REG(port, SIG) == atapi_signature) continue;
             if (!prepare_disk(port)) {
                 if (local_id)
                     bare_disk_progress(BARE_IDENTIFY, "AHCI", i, address, REG(port, TFD));
@@ -616,7 +616,7 @@ static bool probe_ports(BareEspDiskVisitor visitor, void *user_ctx, BareDiskTest
             if (!(ports & (1u << i)))
                 continue;
             volatile uint32_t *port = controller + (0x100 + i * 0x80) / 4;
-            if (!(REG(port, SSTS) & 15) || REG(port, SIG) == atapi_signature) continue;
+            if (!bare_ahci_probe_link(REG(port, SSTS)) || REG(port, SIG) == atapi_signature) continue;
             if (!prepare_disk(port)) {
                 if (report) report("AHCI", i, 0, 0, NULL, NULL, id_status, NULL);
                 continue;

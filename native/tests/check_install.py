@@ -15,8 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from smoke import Monitor, wait_serial
 
 SECTOR = 512
-HEADER = 139264 * SECTOR
-IMAGE = HEADER + SECTOR
 CHUNK = 1024 * 1024
 
 
@@ -270,6 +268,10 @@ def main():
         image_bytes, image_hash, header, body_hash = read_efi_bundle(media, writes)
     else:
         with media.open("rb") as source:
+            source.seek(SECTOR)
+            stage = source.read(14)
+            HEADER = (struct.unpack_from("<I", stage, 6)[0] if stage[2:6] == b"F86L" else 139264) * SECTOR
+            IMAGE = HEADER + SECTOR
             source.seek(HEADER)
             header = source.read(16)
             magic, sectors, _ = struct.unpack("<8sII", header)

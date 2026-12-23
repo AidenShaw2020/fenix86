@@ -129,8 +129,30 @@ static bool fragment_pass(unsigned compare, uint16_t incoming, uint16_t previous
     }
 }
 
+/* For n < 2^64 the high product with floor((2^64-1)/d)
+ * underestimates n/d by at most one. Restore the exact quotient. */
+static inline uint64_t row_inverse(uint64_t d)
+{
+#if defined(__SIZEOF_INT128__)
+    return UINT64_MAX / d;
+#else
+    (void)d;
+    return 0;
+#endif
+}
+
+static inline uint64_t row_div(uint64_t n, uint64_t d, uint64_t inv)
+{
+#if defined(__SIZEOF_INT128__)
+    uint64_t q = (uint64_t)(((__uint128_t)n * inv) >> 64);
+    return q + (n - q*d >= d);
+#else
+    (void)inv;
+    return n / d;
+#endif
+}
 static uint32_t interpolate_color(const uint32_t color[3], const int64_t weights[3],
-                                  uint64_t area, uint32_t varying)
+                                  uint64_t area, uint32_t varying, uint64_t inv)
 {
     uint32_t rgb = color[0];
     for (unsigned shift = 0; varying; shift += 8, varying >>= 8) {
@@ -139,7 +161,7 @@ static uint32_t interpolate_color(const uint32_t color[3], const int64_t weights
         uint64_t weighted = weights[0] * ((color[0] >> shift) & 255u) +
                             weights[1] * ((color[1] >> shift) & 255u) +
                             weights[2] * ((color[2] >> shift) & 255u);
-        rgb = (rgb & ~(255u << shift)) | (uint32_t)((weighted + area / 2) / area) << shift;
+        rgb = (rgb & ~(255u << shift)) | (uint32_t)row_div(weighted + area / 2, area, inv) << shift;
     }
     return rgb;
 }
@@ -157,6 +179,20 @@ static uint32_t texel(const uint8_t *lfb, const WgpuTriangleTexture *texture, un
 
 static uint32_t blend_texels(uint32_t a, uint32_t b, uint32_t fraction, unsigned first, unsigned bits)
 {
+#if defined(__SIZEOF_INT128__)
+    /* Two independent 24-bit weighted sums fit in 32-bit lanes. */
+    const uint64_t mask = UINT64_C(0xff000000ff);
+    uint64_t x = a | ((uint64_t)a << 16), y = b | ((uint64_t)b << 16);
+    uint64_t rb = (x & mask)*(65536-fraction) + (y & mask)*fraction;
+    uint64_t ga = ((x>>8) & mask)*(65536-fraction) + ((y>>8) & mask)*fraction;
+    const uint64_t rounding = UINT64_C(0x800000008000);
+    rb = ((rb + rounding) >> 16) & mask;
+    ga = ((ga + rounding) >> 16) & mask;
+    uint64_t pairs = rb | (ga<<8);
+    uint32_t result = (uint32_t)(pairs | (pairs>>16));
+    return first ? (bits == 32 ? result & 0xff000000u : 0) :
+                   (bits == 32 ? result : result & 0xffffffu);
+#else
     uint32_t sample = 0;
     for (unsigned shift = first; shift < bits; shift += 8) {
         uint32_t c = ((a >> shift) & 255u) * (WGPU_TEXTURE_ONE - fraction) +
@@ -164,6 +200,7 @@ static uint32_t blend_texels(uint32_t a, uint32_t b, uint32_t fraction, unsigned
         sample |= ((c + WGPU_TEXTURE_ONE / 2) >> 16) << shift;
     }
     return sample;
+#endif
 }
 
 static uint32_t blend_rgb(uint32_t source, uint32_t destination, unsigned alpha, bool additive)
@@ -239,7 +276,7 @@ static uint32_t axis_coordinate(const WgpuTextureVertex vertices[3], const int64
 
 static uint32_t sample_texture(const uint8_t *lfb, const WgpuTriangleTexture *texture,
                                const WgpuTextureVertex vertices[3], const int64_t weights[3],
-                               uint64_t area, bool affine, bool alpha_only)
+                               uint64_t area, bool affine, bool alpha_only, uint64_t inv)
 {
     const bool repeat = (texture->flags & WGPU_TEXTURE_REPEAT) != 0;
     const uint32_t mixed = texture->flags & WGPU_TEXTURE_MIXED_AXES;
@@ -278,15 +315,16 @@ static uint32_t sample_texture(const uint8_t *lfb, const WgpuTriangleTexture *te
                     v += weight * vertices[i].v;
                 }
             }
+            inv = row_inverse(denominator);
             if (repeat) {
                 /* Discard only integer repeats. Reduce before shifting so even
                  * the largest accepted draw fits the 64-bit numerator. */
-                u += (u_whole % denominator) << 16;
-                v += (v_whole % denominator) << 16;
+                u += (u_whole - row_div(u_whole, denominator, inv) * denominator) << 16;
+                v += (v_whole - row_div(v_whole, denominator, inv) * denominator) << 16;
             }
         }
-        normalized_u = (uint32_t)(u / denominator);
-        normalized_v = (uint32_t)(v / denominator);
+        normalized_u = (uint32_t)row_div(u, denominator, inv);
+        normalized_v = (uint32_t)row_div(v, denominator, inv);
         if (repeat) {
             normalized_u &= 65535u;
             normalized_v &= 65535u;
@@ -367,7 +405,7 @@ static void raster_rows(const RasterRows *job, unsigned first_row, unsigned row_
     const uint32_t *colors = job->colors;
     const int64_t *dx = job->dx;
     const bool *inclusive = job->inclusive;
-    const uint64_t area = job->area;
+    const uint64_t area = job->area, inv = row_inverse(area);
     const uint32_t left = job->left, width = job->width;
     const bool gouraud = (cmd->flags & WGPU_TRIANGLE_GOURAUD) != 0;
     const bool affine = texture && tv[0].q == tv[1].q && tv[1].q == tv[2].q;
@@ -412,14 +450,14 @@ static void raster_rows(const RasterRows *job, unsigned first_row, unsigned row_
                 uint16_t z = (uint16_t)v[0].z;
                 if (depth && (depth_write || compare != WGPU_DEPTH_ALWAYS)) {
                     if (!flat_depth)
-                        z = (uint16_t)((uint64_t)(w[0] * v[0].z + w[1] * v[1].z +
-                                                 w[2] * v[2].z) / (uint64_t)area);
+                        z = (uint16_t)row_div((uint64_t)(w[0] * v[0].z + w[1] * v[1].z +
+                                                 w[2] * v[2].z), area, inv);
                     visible = fragment_pass(compare, z, depth[x]);
                 }
                 if (visible) {
                     const bool gpu_rgb = shaded && !job->sampled_texture && (shaded[x - left] >> 24) == 255u;
                     const uint32_t channels = gpu_rgb ? varying & 0xff000000u : varying;
-                    uint32_t rgb = channels ? interpolate_color(colors, w, area, channels) : colors[0];
+                    uint32_t rgb = channels ? interpolate_color(colors, w, area, channels, inv) : colors[0];
                     unsigned alpha = 255;
                     if (diffuse_alpha) {
                         alpha = rgb >> 24;
@@ -427,7 +465,7 @@ static void raster_rows(const RasterRows *job, unsigned first_row, unsigned row_
                     }
                     if (texture && (!gpu_rgb || texture_alpha)) {
                         const uint32_t sample = job->sampled_texture ? shaded[x - left] :
-                                                sample_texture(lfb, texture, tv, w, area, affine, gpu_rgb);
+                                                sample_texture(lfb, texture, tv, w, area, affine, gpu_rgb, inv);
                         if (texture_alpha)
                             alpha = (alpha * (sample >> 24) + 127u) / 255u;
                         if (!gpu_rgb) {
@@ -519,12 +557,13 @@ static void raster_dispatch(const RasterRows *job)
 static unsigned cpu_draws;
 unsigned bare_render_cpu_draws(void) { return cpu_draws; }
 
-static int raster_triangle(uint8_t *lfb, const WgpuTriangleCommand *cmd,
+static int raster_lane(uint8_t *lfb, const WgpuTriangleCommand *cmd,
                            const WgpuTriangleTexture *texture, const uint8_t *shaded,
-                           unsigned shaded_pitch, bool sampled_texture)
+                           unsigned shaded_pitch, bool sampled_texture,
+                       unsigned lane, unsigned lanes)
 {
     WgpuTriangleVertex v[3];
-    ++cpu_draws;
+    if (!lane) ++cpu_draws;
     memcpy(v, cmd->vertices, sizeof(v));
     WgpuTextureVertex tv[3];
     if (texture)
@@ -574,8 +613,93 @@ static int raster_triangle(uint8_t *lfb, const WgpuTriangleCommand *cmd,
         .row_weights = row_weights, .dx = dx, .dy = dy, .inclusive = inclusive,
         .area = (uint64_t)area, .left = left, .width = right - left, .top = top, .bottom = bottom,
     };
-    raster_dispatch(&job);
+    if (lanes)
+        raster_rows(&job, (lane + lanes - top % lanes) % lanes, lanes);
+    else
+        raster_dispatch(&job);
     return WGPU_SUBMIT_OK;
+}
+
+static int raster_triangle(uint8_t *lfb, const WgpuTriangleCommand *cmd,
+                           const WgpuTriangleTexture *texture, const uint8_t *shaded,
+                           unsigned shaded_pitch, bool sampled_texture)
+{
+    return raster_lane(lfb, cmd, texture, shaded, shaded_pitch, sampled_texture, 0, 0);
+}
+
+/* The synchronous caller owns an immutable, validated packet snapshot.
+ * Each lane gets the same absolute rows in every draw, preserving the
+ * order of depth tests and blending. Publish the fence only after join. */
+typedef struct {
+    unsigned busy;
+} __attribute__((aligned(64))) RowSlot;
+static RowSlot row_slots[BARE_RENDER_HELPERS];
+static struct {
+    const WgpuTextureTriangleCommand *packets;
+    unsigned count, lanes;
+    uint8_t *lfb;
+} row_batch;
+
+static void draw_rows(unsigned lane)
+{
+    for (unsigned i = 0; i < row_batch.count; ++i) {
+        const WgpuTextureTriangleCommand *p = row_batch.packets + i;
+        raster_lane(row_batch.lfb, &p->triangle, p->texture.pixel_bytes ? &p->texture : NULL,
+                    NULL, 0, false, lane, row_batch.lanes);
+    }
+}
+
+static void poll_rows(unsigned slot)
+{
+    if (__atomic_load_n(&row_slots[slot].busy, __ATOMIC_ACQUIRE)) {
+        draw_rows(slot + 1);
+        __atomic_store_n(&row_slots[slot].busy, 0, __ATOMIC_RELEASE);
+    } else {
+        cpu_pause();
+    }
+}
+
+static void poll_rows_1(void) { poll_rows(0); }
+static void poll_rows_2(void) { poll_rows(1); }
+static void poll_rows_3(void) { poll_rows(2); }
+
+static BareRenderPool row_pool = { .poll = {poll_rows_1, poll_rows_2, poll_rows_3} };
+
+BareRenderPool *bare_render_row_pool(void)
+{
+    return &row_pool;
+}
+
+/* texture_valid checks disjointness against each packet's own surfaces.
+ * A change of either surface therefore requires a full join. */
+static bool same_row_layout(const WgpuTriangleCommand *a, const WgpuTriangleCommand *b)
+{
+    return a->color_offset == b->color_offset && a->color_pitch == b->color_pitch &&
+           a->depth_offset == b->depth_offset && a->depth_pitch == b->depth_pitch &&
+           a->width == b->width && a->height == b->height && a->pixel_bytes == b->pixel_bytes &&
+           !((a->flags ^ b->flags) & WGPU_TRIANGLE_DEPTH_TEST);
+}
+
+static void parallel_batch(uint8_t *lfb, const WgpuTextureTriangleCommand *list, unsigned count)
+{
+    const unsigned helpers = row_pool.assigned;
+    while (count) {
+        unsigned n = 1;
+        while (n < count && same_row_layout(&list->triangle, &list[n].triangle))
+            ++n;
+        row_batch.lfb = lfb;
+        row_batch.packets = list;
+        row_batch.count = n;
+        row_batch.lanes = helpers + 1;
+        for (unsigned i = 0; i < helpers; ++i)
+            __atomic_store_n(&row_slots[i].busy, 1, __ATOMIC_RELEASE);
+        draw_rows(0);
+        for (unsigned i = 0; i < helpers; ++i)
+            while (__atomic_load_n(&row_slots[i].busy, __ATOMIC_ACQUIRE))
+                cpu_pause();
+        list += n;
+        count -= n;
+    }
 }
 
 void bare_render_commit_shaded(uint8_t *lfb, const WgpuTriangleCommand *cmd,
@@ -632,7 +756,8 @@ static int render_triangle(void *opaque, const WgpuTriangleCommand *cmd)
             return WGPU_SUBMIT_OK;
         i965_window_flush(gm965_window);
     }
-    if (bare_gpu_driver_triangle(opaque, cmd, NULL))
+    if (!(row_pool.assigned && bare_wgpu_cpu_single(bare_gpu_driver_caps(), row_pool.assigned)) &&
+        bare_gpu_driver_triangle(opaque, cmd, NULL))
         return WGPU_SUBMIT_OK;
     return raster_triangle(opaque, cmd, NULL, NULL, 0, false);
 }
@@ -646,13 +771,18 @@ static int render_texture_triangle(void *opaque, const WgpuTextureTriangleComman
             return WGPU_SUBMIT_OK;
         i965_window_flush(gm965_window);
     }
-    if (bare_gpu_driver_triangle(opaque, &cmd->triangle, &cmd->texture))
+    if (!(row_pool.assigned && bare_wgpu_cpu_single(bare_gpu_driver_caps(), row_pool.assigned)) &&
+        bare_gpu_driver_triangle(opaque, &cmd->triangle, &cmd->texture))
         return WGPU_SUBMIT_OK;
     return raster_triangle(opaque, &cmd->triangle, &cmd->texture, NULL, 0, false);
 }
 
 static void render_texture_batch(void *opaque, const WgpuTextureTriangleCommand *commands, unsigned count)
 {
+    if (row_pool.assigned) {
+        parallel_batch(opaque, commands, count);
+        return;
+    }
     unsigned i = 0;
     if (gm965_window && opaque == gm965_lfb && count) {
         while (i < count) {
@@ -744,13 +874,16 @@ bool wgpu_platform_backend(unsigned aperture_mb, uint8_t *lfb, uint32_t lfb_size
     const bool direct_scanout = bare_virgl_prepare_direct_scanout();
     const BareGpuDriverCaps *caps = bare_gpu_driver_probe(lfb, lfb_size);
     const bool virgl_resident = (caps && caps->backend == BARE_GPU_BACKEND_VIRGL);
-    const bool native_resident = (caps && caps->hw_ring_armed && caps->can_3d_triangle && !caps->quarantined);
+    const bool pascal_cmd = caps && caps->hw_ring_armed && caps->can_3d_triangle &&
+        !caps->quarantined && caps->pci_vendor == 0x10de && caps->pci_device == 0x1c82 &&
+        caps->profile.fw_chip == BARE_GPU_FW_CHIP_NV_GP107;
+    const bool native_resident = (caps && !pascal_cmd && caps->hw_ring_armed && caps->can_3d_triangle && !caps->quarantined);
     const bool has_resident = virgl_resident || native_resident;
     const bool private_ram = caps && !caps->hw_ring_armed && !has_resident && !direct_scanout;
-    /* Gen9 and Kabini map LFB surfaces, never this separately allocated command RAM.
+    /* Gen9, GP107 and Kabini map LFB surfaces, never this separately allocated command RAM.
      * The PCI device takes private snapshots and validates them before
      * dispatch. Keep control registers and all GPU-owned memory off this path. */
-    const bool isolated = native_resident && (caps->gen9_resident_fog ||
+    const bool isolated = (native_resident || pascal_cmd) && (pascal_cmd || caps->gen9_resident_fog ||
         (caps->pci_vendor == 0x1002u && caps->profile.arch == BARE_GPU_AMD_GCN2 &&
          caps->profile.fw_chip == BARE_GPU_FW_CHIP_AMD_KABINI)) &&
         !direct_scanout && !virgl_resident && !((uintptr_t)aperture & 4095u) &&
@@ -782,7 +915,7 @@ bool wgpu_platform_backend(unsigned aperture_mb, uint8_t *lfb, uint32_t lfb_size
         .additive_blend = true,
         .alpha_test = true,
         .texture_triangle = render_texture_triangle,
-        .flat_batch = private_ram,
+        .flat_batch = private_ram || (pascal_cmd && isolated),
         .texture_batch = render_texture_batch,
         .stage_depth16 = staged,
         .stage_stable_samplers = staged ? bare_gen8_window_stable : NULL,

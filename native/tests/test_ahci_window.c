@@ -28,6 +28,12 @@ static uint32_t in32(uint16_t port)
 
 int main(void)
 {
+    assert(!bare_ahci_probe_link(0));
+    assert(!bare_ahci_probe_link(4));
+    assert(!bare_ahci_probe_link(0x104));
+    assert(bare_ahci_probe_link(1));
+    assert(bare_ahci_probe_link(0x123));
+    assert(bare_ahci_probe_link(0x603));
     BarePci hba = {.address = 0x8000fa00};
     registers[0] = 0x27c58086;
     registers[2] = 0x01060102;

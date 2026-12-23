@@ -284,98 +284,102 @@ int main(int argc, char **argv) {
 }
 ''', encoding="ascii")
         up_dir = FIXTURES / "work/wysedos-parity/firmware-upstream"
+        # Select and cold-boot the same five bundles as the local media build.
+        # Legacy fixture trees contain a pre-GR GP107 bundle.
+        media = Path(os.environ.get("FENIX86_GPU_MEDIA") or ROOT / "work").resolve()
+        gr_inputs = media / "gpu/nvidia"
         p10_dir = FIXTURES / "work/radeon-polaris-sdma-probe/polaris10-firmware"
         tur_dir = FIXTURES / "work/turing-nvidia-copy-probe/firmware-570.144"
         fw_select_cases = [
             # (pak_path, vid:did:arch_only, expected dict kind->file_path)
-            (up_dir / "GPUFW-bios-universal.pak", "1002:6798:0", {1: up_dir / "amdgpu/tahiti_pfp.bin", 2: up_dir / "amdgpu/tahiti_me.bin", 3: up_dir / "amdgpu/tahiti_ce.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:6818:0", {1: up_dir / "amdgpu/tahiti_pfp.bin", 2: up_dir / "amdgpu/tahiti_me.bin", 3: up_dir / "amdgpu/tahiti_ce.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:6640:0", {1: up_dir / "amdgpu/bonaire_pfp.bin", 2: up_dir / "amdgpu/bonaire_me.bin", 3: up_dir / "amdgpu/bonaire_ce.bin", 4: up_dir / "amdgpu/bonaire_sdma.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:67b1:0", {1: up_dir / "amdgpu/hawaii_pfp.bin", 2: up_dir / "amdgpu/hawaii_me.bin", 3: up_dir / "amdgpu/hawaii_ce.bin", 4: up_dir / "amdgpu/bonaire_sdma.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:67a0:0", {1: up_dir / "amdgpu/hawaii_pfp.bin", 2: up_dir / "amdgpu/hawaii_me.bin", 3: up_dir / "amdgpu/hawaii_ce.bin", 4: up_dir / "amdgpu/bonaire_sdma.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:67c0:0", {1: p10_dir / "polaris10_pfp.bin", 2: p10_dir / "polaris10_me.bin", 3: p10_dir / "polaris10_ce.bin", 4: p10_dir / "polaris10_sdma.bin"}),
-            (up_dir / "AMD_R12.PAK", "1002:7360:0", {1: up_dir / "amdgpu/navi12_pfp.bin", 2: up_dir / "amdgpu/navi12_me.bin", 3: up_dir / "amdgpu/navi12_ce.bin", 4: up_dir / "amdgpu/navi12_sdma.bin"}),
-            (up_dir / "AMD_R12.PAK", "1002:163f:0", {1: up_dir / "amdgpu/vangogh_pfp.bin", 2: up_dir / "amdgpu/vangogh_me.bin", 3: up_dir / "amdgpu/vangogh_ce.bin", 4: up_dir / "amdgpu/vangogh_sdma.bin"}),
-            (up_dir / "AMD_R12.PAK", "1002:164d:0", {1: up_dir / "amdgpu/yellow_carp_pfp.bin", 2: up_dir / "amdgpu/yellow_carp_me.bin", 3: up_dir / "amdgpu/yellow_carp_ce.bin", 4: up_dir / "amdgpu/yellow_carp_sdma.bin"}),
-            (up_dir / "AMD_R12.PAK", "1002:164e:0", {1: up_dir / "amdgpu/gc_10_3_6_pfp.bin", 2: up_dir / "amdgpu/gc_10_3_6_me.bin", 3: up_dir / "amdgpu/gc_10_3_6_ce.bin", 4: up_dir / "amdgpu/sdma_5_2_6.bin"}),
-            (up_dir / "AMD_R12.PAK", "1002:1506:0", {1: up_dir / "amdgpu/gc_10_3_7_pfp.bin", 2: up_dir / "amdgpu/gc_10_3_7_me.bin", 3: up_dir / "amdgpu/gc_10_3_7_ce.bin", 4: up_dir / "amdgpu/sdma_5_2_7.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:7448:0", {1: up_dir / "amdgpu/gc_11_0_0_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_0_me.bin", 5: up_dir / "amdgpu/psp_13_0_0_sos.bin", 6: up_dir / "amdgpu/gc_11_0_0_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_0_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_0_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:15bf:0", {1: up_dir / "amdgpu/gc_11_0_1_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_1_me.bin", 6: up_dir / "amdgpu/gc_11_0_1_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_1_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_1_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:73f0:0", {1: up_dir / "amdgpu/gc_11_0_2_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_2_me.bin", 5: up_dir / "amdgpu/psp_13_0_7_sos.bin", 6: up_dir / "amdgpu/gc_11_0_2_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_2_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_2_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:7460:0", {1: up_dir / "amdgpu/gc_11_0_3_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_3_me.bin", 5: up_dir / "amdgpu/psp_13_0_10_sos.bin", 6: up_dir / "amdgpu/gc_11_0_3_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_3_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_3_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:15c8:0", {1: up_dir / "amdgpu/gc_11_0_4_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_4_me.bin", 6: up_dir / "amdgpu/gc_11_0_4_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_4_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_4_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:150e:0", {1: up_dir / "amdgpu/gc_11_5_0_pfp.bin", 2: up_dir / "amdgpu/gc_11_5_0_me.bin", 6: up_dir / "amdgpu/gc_11_5_0_mes_2.bin", 27: up_dir / "amdgpu/gc_11_5_0_rlc.bin", 28: up_dir / "amdgpu/gc_11_5_0_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:1586:0", {1: up_dir / "amdgpu/gc_11_5_1_pfp.bin", 2: up_dir / "amdgpu/gc_11_5_1_me.bin", 6: up_dir / "amdgpu/gc_11_5_1_mes_2.bin", 27: up_dir / "amdgpu/gc_11_5_1_rlc.bin", 28: up_dir / "amdgpu/gc_11_5_1_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:1114:0", {1: up_dir / "amdgpu/gc_11_5_2_pfp.bin", 2: up_dir / "amdgpu/gc_11_5_2_me.bin", 6: up_dir / "amdgpu/gc_11_5_2_mes_2.bin", 27: up_dir / "amdgpu/gc_11_5_2_rlc.bin", 28: up_dir / "amdgpu/gc_11_5_2_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:7590:0", {1: up_dir / "amdgpu/gc_12_0_0_pfp.bin", 2: up_dir / "amdgpu/gc_12_0_0_me.bin", 5: up_dir / "amdgpu/psp_14_0_2_sos.bin", 6: up_dir / "amdgpu/gc_12_0_0_mes.bin", 27: up_dir / "amdgpu/gc_12_0_0_rlc.bin", 28: up_dir / "amdgpu/gc_12_0_0_imu.bin"}),
-            (up_dir / "AMD_R34.PAK", "1002:7550:0", {1: up_dir / "amdgpu/gc_12_0_1_pfp.bin", 2: up_dir / "amdgpu/gc_12_0_1_me.bin", 5: up_dir / "amdgpu/psp_14_0_3_sos.bin", 6: up_dir / "amdgpu/gc_12_0_1_mes.bin", 27: up_dir / "amdgpu/gc_12_0_1_rlc.bin", 28: up_dir / "amdgpu/gc_12_0_1_imu.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:6420:0", {10: up_dir / "xe/lnl_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:e202:0", {10: up_dir / "xe/bmg_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:7d40:0", {10: up_dir / "i915/mtl_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:56a0:0", {10: up_dir / "i915/dg2_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:46a0:0", {10: up_dir / "i915/adlp_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:9a49:0", {10: up_dir / "i915/tgl_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:4905:0", {10: up_dir / "i915/dg1_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:b080:0", {10: up_dir / "xe/ptl_guc_70.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:d740:0", {10: up_dir / "xe/nvl_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:6798:0", {1: up_dir / "amdgpu/tahiti_pfp.bin", 2: up_dir / "amdgpu/tahiti_me.bin", 3: up_dir / "amdgpu/tahiti_ce.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:6818:0", {1: up_dir / "amdgpu/tahiti_pfp.bin", 2: up_dir / "amdgpu/tahiti_me.bin", 3: up_dir / "amdgpu/tahiti_ce.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:6640:0", {1: up_dir / "amdgpu/bonaire_pfp.bin", 2: up_dir / "amdgpu/bonaire_me.bin", 3: up_dir / "amdgpu/bonaire_ce.bin", 4: up_dir / "amdgpu/bonaire_sdma.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:67b1:0", {1: up_dir / "amdgpu/hawaii_pfp.bin", 2: up_dir / "amdgpu/hawaii_me.bin", 3: up_dir / "amdgpu/hawaii_ce.bin", 4: up_dir / "amdgpu/bonaire_sdma.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:67a0:0", {1: up_dir / "amdgpu/hawaii_pfp.bin", 2: up_dir / "amdgpu/hawaii_me.bin", 3: up_dir / "amdgpu/hawaii_ce.bin", 4: up_dir / "amdgpu/bonaire_sdma.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:67c0:0", {1: p10_dir / "polaris10_pfp.bin", 2: p10_dir / "polaris10_me.bin", 3: p10_dir / "polaris10_ce.bin", 4: p10_dir / "polaris10_sdma.bin"}),
+            (media / "AMD_R12.PAK", "1002:7360:0", {1: up_dir / "amdgpu/navi12_pfp.bin", 2: up_dir / "amdgpu/navi12_me.bin", 3: up_dir / "amdgpu/navi12_ce.bin", 4: up_dir / "amdgpu/navi12_sdma.bin"}),
+            (media / "AMD_R12.PAK", "1002:163f:0", {1: up_dir / "amdgpu/vangogh_pfp.bin", 2: up_dir / "amdgpu/vangogh_me.bin", 3: up_dir / "amdgpu/vangogh_ce.bin", 4: up_dir / "amdgpu/vangogh_sdma.bin"}),
+            (media / "AMD_R12.PAK", "1002:164d:0", {1: up_dir / "amdgpu/yellow_carp_pfp.bin", 2: up_dir / "amdgpu/yellow_carp_me.bin", 3: up_dir / "amdgpu/yellow_carp_ce.bin", 4: up_dir / "amdgpu/yellow_carp_sdma.bin"}),
+            (media / "AMD_R12.PAK", "1002:164e:0", {1: up_dir / "amdgpu/gc_10_3_6_pfp.bin", 2: up_dir / "amdgpu/gc_10_3_6_me.bin", 3: up_dir / "amdgpu/gc_10_3_6_ce.bin", 4: up_dir / "amdgpu/sdma_5_2_6.bin"}),
+            (media / "AMD_R12.PAK", "1002:1506:0", {1: up_dir / "amdgpu/gc_10_3_7_pfp.bin", 2: up_dir / "amdgpu/gc_10_3_7_me.bin", 3: up_dir / "amdgpu/gc_10_3_7_ce.bin", 4: up_dir / "amdgpu/sdma_5_2_7.bin"}),
+            (media / "AMD_R34.PAK", "1002:7448:0", {1: up_dir / "amdgpu/gc_11_0_0_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_0_me.bin", 5: up_dir / "amdgpu/psp_13_0_0_sos.bin", 6: up_dir / "amdgpu/gc_11_0_0_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_0_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_0_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:15bf:0", {1: up_dir / "amdgpu/gc_11_0_1_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_1_me.bin", 6: up_dir / "amdgpu/gc_11_0_1_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_1_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_1_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:73f0:0", {1: up_dir / "amdgpu/gc_11_0_2_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_2_me.bin", 5: up_dir / "amdgpu/psp_13_0_7_sos.bin", 6: up_dir / "amdgpu/gc_11_0_2_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_2_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_2_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:7460:0", {1: up_dir / "amdgpu/gc_11_0_3_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_3_me.bin", 5: up_dir / "amdgpu/psp_13_0_10_sos.bin", 6: up_dir / "amdgpu/gc_11_0_3_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_3_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_3_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:15c8:0", {1: up_dir / "amdgpu/gc_11_0_4_pfp.bin", 2: up_dir / "amdgpu/gc_11_0_4_me.bin", 6: up_dir / "amdgpu/gc_11_0_4_mes_2.bin", 27: up_dir / "amdgpu/gc_11_0_4_rlc.bin", 28: up_dir / "amdgpu/gc_11_0_4_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:150e:0", {1: up_dir / "amdgpu/gc_11_5_0_pfp.bin", 2: up_dir / "amdgpu/gc_11_5_0_me.bin", 6: up_dir / "amdgpu/gc_11_5_0_mes_2.bin", 27: up_dir / "amdgpu/gc_11_5_0_rlc.bin", 28: up_dir / "amdgpu/gc_11_5_0_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:1586:0", {1: up_dir / "amdgpu/gc_11_5_1_pfp.bin", 2: up_dir / "amdgpu/gc_11_5_1_me.bin", 6: up_dir / "amdgpu/gc_11_5_1_mes_2.bin", 27: up_dir / "amdgpu/gc_11_5_1_rlc.bin", 28: up_dir / "amdgpu/gc_11_5_1_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:1114:0", {1: up_dir / "amdgpu/gc_11_5_2_pfp.bin", 2: up_dir / "amdgpu/gc_11_5_2_me.bin", 6: up_dir / "amdgpu/gc_11_5_2_mes_2.bin", 27: up_dir / "amdgpu/gc_11_5_2_rlc.bin", 28: up_dir / "amdgpu/gc_11_5_2_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:7590:0", {1: up_dir / "amdgpu/gc_12_0_0_pfp.bin", 2: up_dir / "amdgpu/gc_12_0_0_me.bin", 5: up_dir / "amdgpu/psp_14_0_2_sos.bin", 6: up_dir / "amdgpu/gc_12_0_0_mes.bin", 27: up_dir / "amdgpu/gc_12_0_0_rlc.bin", 28: up_dir / "amdgpu/gc_12_0_0_imu.bin"}),
+            (media / "AMD_R34.PAK", "1002:7550:0", {1: up_dir / "amdgpu/gc_12_0_1_pfp.bin", 2: up_dir / "amdgpu/gc_12_0_1_me.bin", 5: up_dir / "amdgpu/psp_14_0_3_sos.bin", 6: up_dir / "amdgpu/gc_12_0_1_mes.bin", 27: up_dir / "amdgpu/gc_12_0_1_rlc.bin", 28: up_dir / "amdgpu/gc_12_0_1_imu.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:6420:0", {10: up_dir / "xe/lnl_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:e202:0", {10: up_dir / "xe/bmg_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:7d40:0", {10: up_dir / "i915/mtl_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:56a0:0", {10: up_dir / "i915/dg2_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:46a0:0", {10: up_dir / "i915/adlp_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:9a49:0", {10: up_dir / "i915/tgl_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:4905:0", {10: up_dir / "i915/dg1_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:b080:0", {10: up_dir / "xe/ptl_guc_70.bin"}),
+            (media / "GPUFW-bios-universal.pak", "8086:d740:0", {10: up_dir / "xe/nvl_guc_70.bin"}),
             # P232: NVIDIA Fermi (5 unique CS/FUC sets covering all 9 chips) & AMD TeraScale 1-3 (15 unique ASICs)
-            (up_dir / "GPUFW-bios-universal.pak", "10de:06c0:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:06c0:0", {
                 12: up_dir / "nvidia/gf100/gr/fecs_inst.bin", 13: up_dir / "nvidia/gf100/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gf100/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gf100/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gf100/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1200:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1200:0", {
                 12: up_dir / "nvidia/gf100/gr/fecs_inst.bin", 13: up_dir / "nvidia/gf100/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gf100/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gf100/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gf104/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:0de0:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:0de0:0", {
                 12: up_dir / "nvidia/gf100/gr/fecs_inst.bin", 13: up_dir / "nvidia/gf100/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gf100/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gf100/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gf108/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1140:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1140:0", {
                 12: up_dir / "nvidia/gf117/gr/fecs_inst.bin", 13: up_dir / "nvidia/gf117/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gf117/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gf117/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gf117/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1040:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1040:0", {
                 12: up_dir / "nvidia/gf100/gr/fecs_inst.bin", 13: up_dir / "nvidia/gf100/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gf100/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gf100/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gf119/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:9400:0", {1: up_dir / "radeon/R600_pfp.bin", 2: up_dir / "radeon/R600_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:9710:0", {1: up_dir / "radeon/RS780_pfp.bin", 2: up_dir / "radeon/RS780_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:9440:0", {1: up_dir / "radeon/RV770_pfp.bin", 2: up_dir / "radeon/RV770_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:94b3:0", {1: up_dir / "radeon/RV730_pfp.bin", 2: up_dir / "radeon/RV730_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:9540:0", {1: up_dir / "radeon/RV710_pfp.bin", 2: up_dir / "radeon/RV710_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:6898:0", {1: up_dir / "radeon/CYPRESS_pfp.bin", 2: up_dir / "radeon/CYPRESS_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:689c:0", {1: up_dir / "radeon/CYPRESS_pfp.bin", 2: up_dir / "radeon/CYPRESS_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:6720:0", {1: up_dir / "radeon/BARTS_pfp.bin", 2: up_dir / "radeon/BARTS_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:6718:0", {1: up_dir / "radeon/CAYMAN_pfp.bin", 2: up_dir / "radeon/CAYMAN_me.bin"}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:9900:0", {1: up_dir / "radeon/ARUBA_pfp.bin", 2: up_dir / "radeon/ARUBA_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:9400:0", {1: up_dir / "radeon/R600_pfp.bin", 2: up_dir / "radeon/R600_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:9710:0", {1: up_dir / "radeon/RS780_pfp.bin", 2: up_dir / "radeon/RS780_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:9440:0", {1: up_dir / "radeon/RV770_pfp.bin", 2: up_dir / "radeon/RV770_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:94b3:0", {1: up_dir / "radeon/RV730_pfp.bin", 2: up_dir / "radeon/RV730_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:9540:0", {1: up_dir / "radeon/RV710_pfp.bin", 2: up_dir / "radeon/RV710_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:6898:0", {1: up_dir / "radeon/CYPRESS_pfp.bin", 2: up_dir / "radeon/CYPRESS_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:689c:0", {1: up_dir / "radeon/CYPRESS_pfp.bin", 2: up_dir / "radeon/CYPRESS_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:6720:0", {1: up_dir / "radeon/BARTS_pfp.bin", 2: up_dir / "radeon/BARTS_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:6718:0", {1: up_dir / "radeon/CAYMAN_pfp.bin", 2: up_dir / "radeon/CAYMAN_me.bin"}),
+            (media / "GPUFW-bios-universal.pak", "1002:9900:0", {1: up_dir / "radeon/ARUBA_pfp.bin", 2: up_dir / "radeon/ARUBA_me.bin"}),
             # NVIDIA FECS + GPCCS + GRCTX_CSDATA + ACR + SEC2 RTOS (Kepler..Volta)
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1180:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1180:0", {
                 12: up_dir / "nvidia/gk104/gr/fecs_inst.bin", 13: up_dir / "nvidia/gk104/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gk104/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gk104/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gk104/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1004:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1004:0", {
                 12: up_dir / "nvidia/gk110/gr/fecs_inst.bin", 13: up_dir / "nvidia/gk110/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gk110/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gk110/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gk110/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1287:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1287:0", {
                 12: up_dir / "nvidia/gk208/gr/fecs_inst.bin", 13: up_dir / "nvidia/gk208/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gk208/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gk208/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gk208/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1380:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1380:0", {
                 12: up_dir / "nvidia/gm107/gr/fecs_inst.bin", 13: up_dir / "nvidia/gm107/gr/fecs_data.bin",
                 16: up_dir / "nvidia/gm107/gr/gpccs_inst.bin", 17: up_dir / "nvidia/gm107/gr/gpccs_data.bin",
                 19: up_dir / "nvidia/gm107/gr/grctx_csdata.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1401:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1401:0", {
                 11: up_dir / "nvidia/gm200/gr/fecs_bl.bin",   12: up_dir / "nvidia/gm200/gr/fecs_inst.bin",
                 13: up_dir / "nvidia/gm206/gr/fecs_data.bin", 14: up_dir / "nvidia/gm206/gr/fecs_sig.bin",
                 15: up_dir / "nvidia/gm200/gr/gpccs_bl.bin",  16: up_dir / "nvidia/gm200/gr/gpccs_inst.bin",
@@ -383,7 +387,7 @@ int main(int argc, char **argv) {
                 20: up_dir / "nvidia/gm200/acr/bl.bin",       21: up_dir / "nvidia/gm206/acr/ucode_load.bin",
                 26: up_dir / "nvidia/gm206/acr/ucode_unload.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1b80:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1b80:0", {
                 11: up_dir / "nvidia/gm200/gr/fecs_bl.bin",   12: up_dir / "nvidia/gp104/gr/fecs_inst.bin",
                 13: up_dir / "nvidia/gp104/gr/fecs_data.bin", 14: up_dir / "nvidia/gp104/gr/fecs_sig.bin",
                 15: up_dir / "nvidia/gm200/gr/gpccs_bl.bin",  16: up_dir / "nvidia/gp102/gr/gpccs_inst.bin",
@@ -393,7 +397,7 @@ int main(int argc, char **argv) {
                 24: up_dir / "nvidia/gp102/sec2/sig-1.bin",   25: up_dir / "nvidia/gp102/acr/unload_bl.bin",
                 26: up_dir / "nvidia/gp102/acr/ucode_unload.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1c03:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1c03:0", {
                 11: up_dir / "nvidia/gm200/gr/fecs_bl.bin",   12: up_dir / "nvidia/gp102/gr/fecs_inst.bin",
                 13: up_dir / "nvidia/gp106/gr/fecs_data.bin", 14: up_dir / "nvidia/gp106/gr/fecs_sig.bin",
                 15: up_dir / "nvidia/gm200/gr/gpccs_bl.bin",  16: up_dir / "nvidia/gp102/gr/gpccs_inst.bin",
@@ -403,7 +407,9 @@ int main(int argc, char **argv) {
                 24: up_dir / "nvidia/gp102/sec2/sig-1.bin",   25: up_dir / "nvidia/gp102/acr/unload_bl.bin",
                 26: up_dir / "nvidia/gp102/acr/ucode_unload.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1c82:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1c82:0", {
+                29: gr_inputs / "gp107/gr/sw_nonctx.bin", 30: gr_inputs / "gp107/gr/sw_ctx.bin",
+                31: gr_inputs / "gp102/gr/sw_bundle_init.bin", 32: gr_inputs / "gp102/gr/sw_method_init.bin",
                 11: up_dir / "nvidia/gp107/gr/fecs_bl.bin",   12: up_dir / "nvidia/gp107/gr/fecs_inst.bin",
                 13: up_dir / "nvidia/gp107/gr/fecs_data.bin", 14: up_dir / "nvidia/gp107/gr/fecs_sig.bin",
                 15: up_dir / "nvidia/gp107/gr/gpccs_bl.bin",  16: up_dir / "nvidia/gp107/gr/gpccs_inst.bin",
@@ -413,7 +419,7 @@ int main(int argc, char **argv) {
                 24: up_dir / "nvidia/gp102/sec2/sig-1.bin",   25: up_dir / "nvidia/gp102/acr/unload_bl.bin",
                 26: up_dir / "nvidia/gp102/acr/ucode_unload.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1d01:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1d01:0", {
                 11: up_dir / "nvidia/gp108/gr/fecs_bl.bin",   12: up_dir / "nvidia/gp108/gr/fecs_inst.bin",
                 13: up_dir / "nvidia/gp108/gr/fecs_data.bin", 14: up_dir / "nvidia/gp108/gr/fecs_sig.bin",
                 15: up_dir / "nvidia/gp108/gr/gpccs_bl.bin",  16: up_dir / "nvidia/gp108/gr/gpccs_inst.bin",
@@ -423,7 +429,7 @@ int main(int argc, char **argv) {
                 24: up_dir / "nvidia/gp102/sec2/sig-1.bin",   25: up_dir / "nvidia/gp102/acr/unload_bl.bin",
                 26: up_dir / "nvidia/gp102/acr/ucode_unload.bin",
             }),
-            (up_dir / "GPUFW-bios-universal.pak", "10de:1d81:0", {
+            (media / "GPUFW-bios-universal.pak", "10de:1d81:0", {
                 11: up_dir / "nvidia/gv100/gr/fecs_bl.bin",   12: up_dir / "nvidia/gv100/gr/fecs_inst.bin",
                 13: up_dir / "nvidia/gv100/gr/fecs_data.bin", 14: up_dir / "nvidia/gv100/gr/fecs_sig.bin",
                 15: up_dir / "nvidia/gv100/gr/gpccs_bl.bin",  16: up_dir / "nvidia/gv100/gr/gpccs_inst.bin",
@@ -434,21 +440,21 @@ int main(int argc, char **argv) {
                 26: up_dir / "nvidia/gv100/acr/ucode_unload.bin",
             }),
             # Negative fail-closed cases: wrong PAK, holes, and arch-only (chip==0) MUST load 0 entries!
-            (up_dir / "GPUFW-bios-universal.pak", "1002:163f:0", {}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:15bf:0", {}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:0777:0", {}),
-            (up_dir / "GPUFW-bios-universal.pak", "1002:67b1:1", {}),
-            (up_dir / "GPUFW-bios-universal.pak", "8086:6420:1", {}),
+            (media / "GPUFW-bios-universal.pak", "1002:163f:0", {}),
+            (media / "GPUFW-bios-universal.pak", "1002:15bf:0", {}),
+            (media / "GPUFW-bios-universal.pak", "8086:0777:0", {}),
+            (media / "GPUFW-bios-universal.pak", "1002:67b1:1", {}),
+            (media / "GPUFW-bios-universal.pak", "8086:6420:1", {}),
             # NVIDIA LibOS2 (NV_TUR.PAK): TU10x, TU11x, GA100
-            (up_dir / "NV_TUR.PAK", "10de:1f02:0", {7: tur_dir / "booter_load-570.144.bin", 8: tur_dir / "bootloader-570.144.bin", 9: tur_dir / "gsp-570.144.bin"}),
-            (up_dir / "NV_TUR.PAK", "10de:2182:0", {7: up_dir / "nvidia/tu116/gsp/booter_load-570.144.bin", 8: tur_dir / "bootloader-570.144.bin", 9: tur_dir / "gsp-570.144.bin"}),
-            (up_dir / "NV_TUR.PAK", "10de:20b0:0", {7: up_dir / "nvidia/ga100/gsp/booter_load-570.144.bin", 8: up_dir / "nvidia/ga100/gsp/bootloader-570.144.bin", 9: tur_dir / "gsp-570.144.bin"}),
+            (media / "NV_TUR.PAK", "10de:1f02:0", {7: tur_dir / "booter_load-570.144.bin", 8: tur_dir / "bootloader-570.144.bin", 9: tur_dir / "gsp-570.144.bin"}),
+            (media / "NV_TUR.PAK", "10de:2182:0", {7: up_dir / "nvidia/tu116/gsp/booter_load-570.144.bin", 8: tur_dir / "bootloader-570.144.bin", 9: tur_dir / "gsp-570.144.bin"}),
+            (media / "NV_TUR.PAK", "10de:20b0:0", {7: up_dir / "nvidia/ga100/gsp/booter_load-570.144.bin", 8: up_dir / "nvidia/ga100/gsp/bootloader-570.144.bin", 9: tur_dir / "gsp-570.144.bin"}),
             # NVIDIA LibOS3 (NV_LIB3.PAK): GA102+, AD10x, GB10x, GB20x + Hopper rejected!
-            (up_dir / "NV_LIB3.PAK", "10de:2204:0", {7: up_dir / "nvidia/ga102/gsp/booter_load-570.144.bin", 8: up_dir / "nvidia/ga102/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
-            (up_dir / "NV_LIB3.PAK", "10de:2684:0", {7: up_dir / "nvidia/ad102/gsp/booter_load-570.144.bin", 8: up_dir / "nvidia/ad102/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
-            (up_dir / "NV_LIB3.PAK", "10de:2901:0", {7: up_dir / "nvidia/gb100/gsp/fmc-570.144.bin", 8: up_dir / "nvidia/gb100/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
-            (up_dir / "NV_LIB3.PAK", "10de:2b85:0", {7: up_dir / "nvidia/gb202/gsp/fmc-570.144.bin", 8: up_dir / "nvidia/gb202/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
-            (up_dir / "NV_LIB3.PAK", "10de:2302:0", {}),
+            (media / "NV_LIB3.PAK", "10de:2204:0", {7: up_dir / "nvidia/ga102/gsp/booter_load-570.144.bin", 8: up_dir / "nvidia/ga102/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
+            (media / "NV_LIB3.PAK", "10de:2684:0", {7: up_dir / "nvidia/ad102/gsp/booter_load-570.144.bin", 8: up_dir / "nvidia/ad102/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
+            (media / "NV_LIB3.PAK", "10de:2901:0", {7: up_dir / "nvidia/gb100/gsp/fmc-570.144.bin", 8: up_dir / "nvidia/gb100/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
+            (media / "NV_LIB3.PAK", "10de:2b85:0", {7: up_dir / "nvidia/gb202/gsp/fmc-570.144.bin", 8: up_dir / "nvidia/gb202/gsp/bootloader-570.144.bin", 9: up_dir / "nvidia/ga102/gsp/gsp-570.144.bin"}),
+            (media / "NV_LIB3.PAK", "10de:2302:0", {}),
         ]
         fw_select_verified = 0
         for width, target in (("ia32", "i686-pc-windows-msvc"), ("x64", "x86_64-pc-windows-msvc")):
@@ -590,7 +596,7 @@ int main(int argc, char **argv) {
             clang, "--target=x86_64-pc-windows-msvc", "-O2", "-D_CRT_SECURE_NO_WARNINGS",
             "-Wall", "-Wextra", "-Werror", "-I", str(fuc_src_dir), str(fuc_verify_c), "-o", str(fuc_exe),
         ], check=True, timeout=30)
-        subprocess.run([str(fuc_exe), str(up_dir / "GPUFW-bios-universal.pak"), str(up_dir)], check=True, timeout=15)
+        subprocess.run([str(fuc_exe), str(media / "GPUFW-bios-universal.pak"), str(up_dir)], check=True, timeout=15)
 
         # P227-cold: True cold-boot test (amd_cp_halted=true, nv_fecs_ready=false, intel_guc_ready=false,
         # nv_gsp_ready=false) over REAL production PAK files using active bare_gpu_driver_probe on IA-32 & x64!
@@ -700,6 +706,7 @@ static int run_cold_p227(void) {
     uint8_t *paks[5] = {p_univ, p_r12, p_r34, p_tur, p_lib3};
     size_t   szs[5]  = {sz_univ, sz_r12, sz_r34, sz_tur, sz_lib3};
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        const int before_probe = g_live_allocs;
         reset_mock_base(0x0300u, cases[i].v, cases[i].d, false);
         g_mock.amd_cp_halted = true;
         g_mock.nv_fecs_ready = false;
@@ -730,7 +737,89 @@ static int run_cold_p227(void) {
                 !bare_gpu_driver_s3_resume() || g_mock.amd_rlc_cntl != 1u || g_mock.amd_psp_autoload_count != 2u)
                 return 310 + (int)i;
         }
+        const bool gp107 = cases[i].v == 0x10de && cases[i].d == 0x1c82;
+        if (gp107 && (!c->can_3d_triangle || !c->can_3d_texture || c->uses_cpu_fallback ||
+            g_mock.nv_acr_boot_count != 1 || !g_mock.nv_acr_authenticated ||
+            !g_mock.nv_fecs_watchdog_set || g_mock.nv_fecs_method_mask != 7 ||
+            (g_mock.nv_sec2_bootstrapped_mask & 12) != 12 || g_mock.gp107_clears != 2 ||
+            g_mock.exec_2d_count != 3 || g_mock.spec_rejects || g_mock.mmu_faults)) return 415;
+        if (gp107) {
+            for (unsigned bpp=2; bpp<=4; bpp+=2) {
+                WgpuTriangleCommand cmd = {.width=16, .height=12, .pixel_bytes=bpp,
+                    .color_pitch=80, .color_offset=64, .color=bpp==2 ? 0xf800u : 0xff0000u,
+                    .vertices={{32,32,0},{160,32,0},{32,160,0}}};
+                const unsigned submitted = c->hw_submissions_3d;
+                const unsigned completed = c->hw_completions;
+                const unsigned draws = g_mock.exec_3d_count;
+                for (unsigned j=0; j<1088; ++j) g_lfb[j] = 0x5a;
+                if (!bare_gpu_driver_triangle(g_lfb, &cmd, NULL) || !c->hw_ring_armed ||
+                    c->hw_submissions_3d != submitted+1 || c->hw_completions != completed+1 ||
+                    g_mock.exec_3d_count != draws+1 || g_mock.spec_rejects || g_mock.mmu_faults)
+                    return 418;
+                for (unsigned j=0; j<1088; ++j) {
+                    const unsigned x = ((j-64)%80)/bpp, y = (j-64)/80;
+                    const uint32_t red = bpp==2 ? 0xf800u : 0xffff0000u;
+                    const uint8_t expected = j>=64 && x>=2 && y>=2 && x+y<11 ?
+                        (uint8_t)(red >> (8*(j%bpp))) : 0x5a;
+                    if (g_lfb[j] != expected) return 419;
+                }
+            }
+            /* Guest padding, one occluded pixel and input texture stay intact.
+             * Final pass loses only the last fence after both private copies. */
+            WgpuTriangleCommand zcmd = {.width=16, .height=12, .pixel_bytes=4,
+                .color_pitch=80, .color_offset=64, .depth_offset=1088, .depth_pitch=40,
+                .vertices={{32,32,0},{160,32,0},{32,160,0}}};
+            WgpuTriangleTexture tex = {.width=8, .height=8, .pixel_bytes=4, .pitch=40,
+                .offset=1600, .vertices={{0,0,1},{0,0,1},{0,0,1}}};
+            uint8_t expected[1920];
+            for (unsigned pass=0; pass<3; ++pass) {
+                if (pass==2) {
+                    /* Preserve the clean shutdown check before injecting failure. */
+                    bare_gpu_driver_teardown();
+                    if (g_mock.nv_acr_authenticated || g_mock.nv_acr_unload_count != 1 ||
+                        g_mock.nv_wpr1_start || !g_mock.nv_sec2_unloaded || g_mock.nv_pccsr_chan0 ||
+                        g_mock.gp107_pmc || g_mock.gp107_fifo || g_mock.spec_rejects ||
+                        g_mock.mmu_faults || g_live_allocs != before_probe) return 424;
+                    reset_mock_base(0x0300u, 0x10deu, 0x1c82u, false);
+                    g_mock.nv_fecs_ready = false;
+                    bare_gpu_driver_set_fw_bundle((BareSpan){(uint64_t)(uintptr_t)p_univ, sz_univ});
+                    c = bare_gpu_driver_probe(g_lfb, sizeof(g_lfb));
+                    if (!c || !c->hw_ring_armed || !c->can_3d_texture || c->quarantined) return 425;
+                }
+                zcmd.flags = WGPU_TRIANGLE_DEPTH_TEST | (pass==0 ? WGPU_TRIANGLE_DEPTH_READ_ONLY : 0);
+                for (unsigned j=0; j<sizeof(expected); ++j) g_lfb[j] = 0x5a;
+                const uint32_t green = 0xff00ff00u;
+                memcpy(g_lfb+1600, &green, 4);
+                g_lfb[1172] = g_lfb[1173] = 0;
+                memcpy(expected, g_lfb, sizeof(expected));
+                const unsigned completed = c->hw_completions;
+                const unsigned draws = g_mock.exec_3d_count;
+                g_mock.gp107_drop_depth_report = pass==2;
+                const bool ok = bare_gpu_driver_triangle(g_lfb, &zcmd, &tex);
+                if (g_mock.exec_3d_count != draws+1 || g_mock.spec_rejects || g_mock.mmu_faults)
+                    return 420;
+                if (pass==2) {
+                    if (ok || !g_mock.gp107_report_dropped || c->hw_completions != completed ||
+                        !c->quarantined || !c->uses_cpu_fallback || c->hw_ring_armed) return 421;
+                } else {
+                    if (!ok || c->hw_completions != completed+1 || c->quarantined) return 422;
+                    for (unsigned y=2; y<=8; ++y)
+                        for (unsigned x=2; x+y<11; ++x) {
+                            if (x==2 && y==2) continue;
+                            memcpy(expected+64+y*80+x*4, &green, 4);
+                            unsigned z = 1088+y*40+x*2;
+                            if (pass==1) expected[z] = expected[z+1] = 0;
+                        }
+                }
+                for (unsigned j=0; j<sizeof(expected); ++j)
+                    if (g_lfb[j] != expected[j]) return 423;
+            }
+        }
         bare_gpu_driver_teardown();
+        if (gp107 && (g_mock.nv_acr_authenticated || g_mock.nv_acr_unload_count != 1 ||
+            g_mock.nv_wpr1_start || !g_mock.nv_sec2_unloaded || g_mock.nv_pccsr_chan0 ||
+            g_mock.gp107_pmc || g_mock.gp107_fifo || g_mock.spec_rejects ||
+            g_mock.mmu_faults || g_live_allocs != before_probe)) return 416;
     }
     /* P237a/c real-PAK negative tests: same-IP chip swaps (PFP/ME/MES/PSP_SOS/RLC/IMU), RAM tamper on S3 resume & detach! */
     uint8_t *mut_r34 = (uint8_t *)malloc(sz_r34);
@@ -788,6 +877,14 @@ static int run_cold_p227(void) {
     if (bare_gpu_driver_probe(g_lfb, sizeof(g_lfb))->hw_ring_armed) { free(mut_r34); return 414; }
     bare_gpu_driver_teardown();
     free(mut_r34);
+    /* Last because a failed channel self-test must quarantine its backing pages. */
+    reset_mock_base(0x0300u, 0x10deu, 0x1c82u, false);
+    g_mock.nv_fecs_ready = false;
+    g_mock.gp107_corrupt_clear = true;
+    bare_gpu_driver_set_fw_bundle((BareSpan){(uint64_t)(uintptr_t)p_univ, sz_univ});
+    const BareGpuDriverCaps *bad = bare_gpu_driver_probe(g_lfb, sizeof(g_lfb));
+    if (!bad || bad->hw_ring_armed || !bad->uses_cpu_fallback || !bad->quarantined ||
+        g_mock.gp107_clears != 1 || g_mock.spec_rejects || g_mock.mmu_faults) return 417;
     free(p_univ); free(p_r12); free(p_r34); free(p_tur); free(p_lib3);
     return 0;
 }
@@ -811,7 +908,7 @@ void start(void) { ExitProcess((unsigned)run_cold_p227()); }
             prior.run("lld-link.exe", f"-machine:{machine}", "-entry:start", "-subsystem:console",
                       "-nodefaultlib", *opts, f"-out:{cexe}", *objs,
                       prior.SDK / machine / "kernel32.lib")
-            subprocess.run([cexe], cwd=up_dir, check=True, timeout=20)
+            subprocess.run([cexe], cwd=media, check=True, timeout=20)
             cold_p227_verified += cold_case_count
         assert cold_p227_verified == cold_case_count * len(prior.ARCHES), cold_p227_verified
 

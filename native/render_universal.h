@@ -123,6 +123,66 @@ static inline bool bare_gpu_voodoo_route(const BareGpuDriverCaps *caps, bool iso
     return caps->hw_ring_armed && caps->can_3d_triangle;
 }
 
+/* Keep the device match separate from per-API routing and diagnostics. */
+static inline bool bare_cpu_i7_8700(const char *brand)
+{
+    if (!brand)
+        return false;
+    const char model[] = " i7-8700 ";
+    for (; *brand; ++brand) {
+        unsigned i = 0;
+        while (model[i] && model[i] == brand[i])
+            ++i;
+        if (!model[i])
+            return true;
+    }
+    return false;
+}
+
+static inline bool bare_gp107_i7_8700(const BareGpuDriverCaps *caps,
+                                      const char *brand, bool accelerated, bool diagnostic)
+{
+    return accelerated && !diagnostic && caps && caps->backend == BARE_GPU_BACKEND_NVIDIA_NATIVE &&
+           caps->pci_vendor == 0x10de && caps->pci_device == 0x1c82 && bare_cpu_i7_8700(brand);
+}
+
+/* Only the Windows command channel uses these callbacks. Row workers
+ * require a successful CPU and device policy check at startup. Keep singles
+ * with their CPU batches to avoid surface transfers on GP107 and horizontal
+ * bands on UHD 630. This does not change 2D or Voodoo2 submissions. */
+static inline bool bare_wgpu_cpu_single(const BareGpuDriverCaps *caps, unsigned helpers)
+{
+    if (!helpers || !caps)
+        return false;
+    if (caps->backend == BARE_GPU_BACKEND_NVIDIA_NATIVE)
+        return caps->pci_vendor == 0x10de && caps->pci_device == 0x1c82 &&
+               caps->profile.fw_chip == BARE_GPU_FW_CHIP_NV_GP107;
+    return caps->backend == BARE_GPU_BACKEND_INTEL_NATIVE &&
+           caps->pci_vendor == 0x8086 && caps->pci_device == 0x3e92 &&
+           caps->profile.arch == BARE_GPU_INTEL_GEN9_5;
+}
+
+static inline bool bare_uhd630_cpu_batches(const BareGpuDriverCaps *caps, const char *brand,
+                                           bool accelerated, bool diagnostic)
+{
+#if defined(__x86_64__)
+    return accelerated && !diagnostic && caps && caps->backend == BARE_GPU_BACKEND_INTEL_NATIVE &&
+           caps->pci_vendor == 0x8086 && caps->pci_device == 0x3e92 &&
+           caps->profile.arch == BARE_GPU_INTEL_GEN9_5 && caps->gen9_resident_fog &&
+           caps->hw_ring_armed && caps->can_3d_triangle && !caps->quarantined &&
+           bare_cpu_i7_8700(brand);
+#else
+    (void)caps; (void)brand; (void)accelerated; (void)diagnostic;
+    return false;
+#endif
+}
+
+static inline bool bare_v2_cpu_preferred(const BareGpuDriverCaps *caps,
+                                         const char *brand, bool accelerated, bool diagnostic)
+{
+    return bare_gp107_i7_8700(caps, brand, accelerated, diagnostic);
+}
+
 static inline bool bare_gpu_needs_textured_w_workaround(const BareGpuDriverCaps *caps)
 {
     return caps && caps->backend == BARE_GPU_BACKEND_INTEL_NATIVE &&
@@ -130,6 +190,7 @@ static inline bool bare_gpu_needs_textured_w_workaround(const BareGpuDriverCaps 
 }
 
 /* Single public GPU driver entry points for active native/render.c: */
+void bare_gpu_prepare_display_audio(const BareBoot *boot);
 void bare_gpu_driver_set_boot_info(const BareBoot *boot);
 const BareGpuDriverCaps *bare_gpu_driver_probe(uint8_t *lfb, uint32_t lfb_size);
 const BareGpuDriverCaps *bare_gpu_driver_caps(void);
@@ -182,6 +243,7 @@ size_t bare_gpu_driver_encode_tri_textured(const WgpuTriangleCommand *cmd,
 /* Pre-ExitBootServices UEFI hook: maps detected native Intel/AMD/NVIDIA GPU MMIO BAR (including >4 GiB Above-4G)
  * with CACHE_DISABLE into the post-handoff page tables; fails closed on map_mmio() failure. */
 bool bare_gpu_driver_prepare_uefi(bool (*map_mmio)(BareSpan));
+bool bare_gpu_driver_prepare_uefi_for(bool (*map_mmio)(BareSpan), uint32_t owner);
 
 /* Hooks for MMIO & DMA/IOMMU translation (NULL = direct Fenix86 hardware / CR3 / ACPI DMAR). */
 void bare_gpu_driver_set_mmio_hooks(const BareGpuMmioHooks *hooks);

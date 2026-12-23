@@ -576,7 +576,7 @@ static void qualify_worker_clock(Ap *const *workers, unsigned count)
 }
 
 unsigned bare_smp_workers(void (*audio_worker)(void), void (*display_worker)(void),
-                          bool allow_smt_display, void (*render_worker)(void))
+                          bool allow_smt_display, void (*render_worker)(void), BareRenderPool *pool)
 {
     Ap *audio = audio_worker ? find_worker_core(NULL) : NULL;
     Ap *display = display_worker ? find_worker_core(audio) : NULL;
@@ -597,8 +597,10 @@ unsigned bare_smp_workers(void (*audio_worker)(void), void (*display_worker)(voi
     late_audio_core = audio_worker ? NULL : find_worker_core(display);
     /* Leave audio, including a possible late USB handoff, and scanout
      * on their preferred cores. Never borrow an SMT sibling for draws. */
-    Ap *render = NULL;
-    if (render_worker && display && bsp.known) {
+    Ap *render[BARE_RENDER_HELPERS] = {0};
+    unsigned selected = 0;
+    if (pool) pool->assigned = 0;
+    if ((render_worker || pool) && display && bsp.known) {
         for (unsigned i = 0; i < helper_count; ++i) {
             Ap *ap = &helpers[i];
             if (__atomic_load_n(&ap->state, __ATOMIC_ACQUIRE) != AP_ONLINE || !ap->cpu.known)
@@ -608,12 +610,18 @@ unsigned bare_smp_workers(void (*audio_worker)(void), void (*display_worker)(voi
                 (audio && key == audio->cpu.core_key) ||
                 (late_audio_core && key == late_audio_core->cpu.core_key))
                 continue;
-            render = ap;
-            break;
+            unsigned slot = 0;
+            while (slot < selected && render[slot]->cpu.core_key != key)
+                ++slot;
+            if (slot != selected) continue;
+            render[selected++] = ap;
+            if (!pool || selected == BARE_RENDER_HELPERS) break;
         }
     }
     if (audio || display) {
-        Ap *const clock_workers[] = {audio, display, render};
+        Ap *clock_workers[2 + BARE_RENDER_HELPERS] = {audio, display};
+        for (unsigned i = 0; i < selected; ++i)
+            clock_workers[2 + i] = render[i];
         qualify_worker_clock(clock_workers, sizeof(clock_workers) / sizeof(*clock_workers));
     }
     unsigned assigned = 0;
@@ -621,6 +629,9 @@ unsigned bare_smp_workers(void (*audio_worker)(void), void (*display_worker)(voi
         Ap *ap = &helpers[i];
         if (__atomic_load_n(&ap->state, __ATOMIC_ACQUIRE) != AP_ONLINE)
             continue;
+        unsigned slot = 0;
+        while (slot < selected && ap != render[slot])
+            ++slot;
         if (ap == audio) {
             printf("Fenix86: audio output on APIC %u\n", ap->cpu.apic);
             __atomic_store_n(&ap->worker, audio_worker, __ATOMIC_RELEASE);
@@ -634,10 +645,12 @@ unsigned bare_smp_workers(void (*audio_worker)(void), void (*display_worker)(voi
             }
             __atomic_store_n(&ap->worker, display_worker, __ATOMIC_RELEASE);
             assigned |= BARE_WORKER_DISPLAY;
-        } else if (ap == render && bare_timer_fast()) {
+        } else if (slot < selected && bare_timer_fast()) {
             printf("Fenix86: render worker on APIC %u\n", ap->cpu.apic);
-            __atomic_store_n(&ap->worker, render_worker, __ATOMIC_RELEASE);
-            assigned |= BARE_WORKER_RENDER;
+            void (*poll)(void) = pool ? pool->poll[slot] : render_worker;
+            __atomic_store_n(&ap->worker, poll, __ATOMIC_RELEASE);
+            if (pool) ++pool->assigned;
+            if (!pool) assigned |= BARE_WORKER_RENDER;
         } else {
             printf("Fenix86: APIC %u parked\n", ap->cpu.apic);
             __atomic_store_n(&ap->worker, bare_halt, __ATOMIC_RELEASE);

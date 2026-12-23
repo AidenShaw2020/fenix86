@@ -98,6 +98,27 @@ WgpuState *wgpu_init(PCIBus *bus, const WgpuBackend *backend)
     return s;
 }
 
+bool wgpu_select_cpu_batches(WgpuState *s)
+{
+    if (!s || s->opened || s->open_failed || s->resident_active || s->parked_valid ||
+        s->submits || !s->be.isolated_commands || !private_commands(s) ||
+        !s->be.resident_begin || !s->be.texture_batch || s->be.stage_color_copy ||
+        s->be.resident_present || s->be.resident_release)
+        return false;
+    /* CPU batches write the LFB directly. Keep individual triangle callbacks,
+     * but never leave a second, GPU-resident copy of the same surface. */
+    s->be.resident_begin = NULL;
+    s->be.resident_switch = NULL;
+    s->be.resident_draw = NULL;
+    s->be.resident_end = NULL;
+    s->be.resident_flat = NULL;
+    s->be.resident_fill = NULL;
+    s->be.resident_disjoint_fill = NULL;
+    s->be.resident_fog = false;
+    s->be.flat_batch = true;
+    return true;
+}
+
 static bool ensure_open(WgpuState *s)
 {
     if (s->opened) return true;

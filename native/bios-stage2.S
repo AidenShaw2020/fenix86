@@ -111,7 +111,7 @@ image_check:
     jz media_error
     testl $4095, %eax
     jnz media_error
-    cmpl $0x1000000, %eax
+    cmpl $BIOS_RUNTIME_MAX, %eax
     ja media_error
     addl $BIOS_IMAGE, %eax
     movl %eax, BIOS_INFO + BI_PAYLOAD_BASE

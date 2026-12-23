@@ -5,7 +5,7 @@
 #include "payload.h"
 #include <string.h>
 
-enum { CHUNK = 32768, MAX_EFI_BYTES = 16 * 1024 * 1024, MACHINE_IA32 = 0x14c, MACHINE_X64 = 0x8664 };
+enum { CHUNK = 32768, MACHINE_IA32 = 0x14c, MACHINE_X64 = 0x8664 };
 enum { FILE_READ = 1, FILE_WRITE = 2, FILE_DIRECTORY = 16 };
 #define FILE_CREATE (UINT64_C(1) << 63)
 
@@ -89,7 +89,7 @@ static EFI_STATUS fingerprint(EfiInstallFile *root, const CHAR16 *name, unsigned
         return status;
     status = EFI_LOAD_ERROR;
     FileInfo info;
-    if (!file_info(file, &info) || info.bytes < 128 || info.bytes > MAX_EFI_BYTES ||
+    if (!file_info(file, &info) || info.bytes < 128 || info.bytes > UINT32_MAX ||
         !read_bytes(file, buffer, 64) || get16(buffer) != 0x5a4d)
         goto done;
     uint32_t pe = get32(buffer + 60);

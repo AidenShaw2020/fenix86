@@ -66,6 +66,10 @@ KIND_MAP = {
     "nv-acr-unload": 26,
     "amd-rlc": 27,
     "amd-imu": 28,
+    "nv-gr-nonctx": 29,
+    "nv-gr-ctx": 30,
+    "nv-gr-bundle-init": 31,
+    "nv-gr-method-init": 32,
 }
 KIND_NAMES = {v: k for k, v in KIND_MAP.items()}
 
@@ -218,6 +222,9 @@ def validate_vendor_blob(kind_id: int, data: bytes, label: str) -> None:
             raise ValueError(f"{label}: unsupported Intel GuC RSA header (hdr_dw=0x{hdr_dw:x} key_dw={key_dw})")
         if exp_dw != 1 or (size_dw - key_dw - exp_dw) * 4 != size:
             raise ValueError(f"{label}: Intel GuC CSS size mismatch (size_dw={size_dw} file={size})")
+    elif 29 <= kind_id <= 32:
+        if size != (2496, 6000, 7680, 12288)[kind_id - 29]:
+            raise ValueError(f"{label}: invalid GP107 GR table size {size}")
     elif kind_id in (11, 15):
         if size < 256 or size > 4096 or (size & 3):
             raise ValueError(f"{label}: invalid NVIDIA FECS/GPCCS BL size {size}")
@@ -408,6 +415,7 @@ def build_profile_entries(profile: str, upstream_dir: str) -> list[tuple[int, in
                 item["kind"].startswith("nv-gpccs-") or
                 item["kind"].startswith("nv-acr-") or
                 item["kind"].startswith("nv-sec2-") or
+                item["kind"].startswith("nv-gr-") or
                 item["kind"] == "nv-grctx-csdata"
             ))
             if not (is_intel or is_amd_gcn_vega or is_nv_fecs):

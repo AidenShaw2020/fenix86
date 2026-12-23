@@ -254,12 +254,63 @@ static bool guid_equal(const EFI_GUID *a, const EFI_GUID *b)
 typedef struct EfiPciIo {
     uintptr_t before_location[14];
     EFI_STATUS (*location)(struct EfiPciIo *, size_t *, size_t *, size_t *, size_t *);
-    uintptr_t after_location[3];
+    uintptr_t attributes;
+    EFI_STATUS (*get_bar)(struct EfiPciIo *, uint8_t, uint64_t *, void **);
+    uintptr_t set_bar;
     uint64_t rom_size;
     const void *rom_image;
 } EfiPciIo;
 
 _Static_assert(offsetof(EfiPciIo, rom_size) == sizeof(uintptr_t) * 18, "EFI PCI I/O layout");
+
+/* Match the complete GOP scanout to a single display function. The UEFI
+ * PCI I/O protocol reports host ranges without probing BAR sizes by writing
+ * to live hardware. An unknown owner retains the normal discovery order. */
+static uint32_t gop_owner(EFI_BOOT_SERVICES *services)
+{
+    size_t count = 0;
+    EFI_HANDLE *handles = NULL;
+    const BareSpan fb = boot.framebuffer.span;
+    if (!fb.size || !fb.base || fb.size - 1 > UINT64_MAX - fb.base ||
+        EFI_ERROR(services->LocateHandleBuffer(ByProtocol, &pci_io_guid, NULL, &count, &handles)))
+        return 0;
+
+    uint32_t owner = 0;
+    bool ambiguous = false;
+    for (size_t i = 0; i < count; ++i) {
+        EfiPciIo *io = NULL;
+        size_t segment, bus, slot, function;
+        if (EFI_ERROR(services->HandleProtocol(handles[i], &pci_io_guid, (void **)&io)) || !io ||
+            !io->location || !io->get_bar || EFI_ERROR(io->location(io, &segment, &bus, &slot, &function)) ||
+            segment || bus > 255 || slot > 31 || function > 7)
+            continue;
+        BarePci dev = {0x80000000u | (uint32_t)(bus << 16 | slot << 11 | function << 8)};
+        if ((bare_pci_read(dev, 8) >> 24) != 3 || !(bare_pci_read(dev, 4) & 2))
+            continue;
+        for (unsigned j = 0; j < 6; ++j) {
+            void *resource = NULL;
+            if (EFI_ERROR(io->get_bar(io, (uint8_t)j, NULL, &resource)) || !resource)
+                continue;
+            const uint8_t *r = resource;
+            /* ACPI QWord Address Space descriptor, memory, identity mapped. */
+            if (r[0] == 0x8a && r[1] == 43 && !r[2] && !r[3]) {
+                uint64_t base, size, offset;
+                memcpy(&base, r + 14, 8);
+                memcpy(&offset, r + 30, 8);
+                memcpy(&size, r + 38, 8);
+                if (base && !offset && fb.base >= base && size >= fb.size &&
+                    size - 1 <= UINT64_MAX - base && fb.base - base <= size - fb.size) {
+                    if (owner && owner != dev.address)
+                        ambiguous = true;
+                    owner = dev.address;
+                }
+            }
+            services->FreePool(resource);
+        }
+    }
+    services->FreePool(handles);
+    return ambiguous ? 0 : owner;
+}
 
 static void capture_atom_rom(EFI_BOOT_SERVICES *services, const BareDisplayAdapter *adapter)
 {
@@ -391,25 +442,33 @@ static uint64_t *child_table(uint64_t *parent, size_t index)
 }
 
 /* The loader owns these page tables. Split only existing uncached leaves
- * for the visible part of a validated Intel graphics aperture. PAT index 4 is
+ * for the visible part of a validated graphics aperture. PAT index 4 is
  * otherwise unused here. Keep adjacent pages and a partial last page UC. */
-static void prepare_scanout_cache(void)
+static void prepare_scanout_cache(uint32_t owner)
 {
     const BareFramebuffer *fb = &boot.framebuffer;
-    const BarePci gpu = {0x80001000u};
+    /* GP107 BAR1 is a prefetchable VRAM window. Only allow the GOP
+     * owner and the complete visible pages inside its first 128 MiB. */
+    const BarePci output = {owner};
+    const bool gp107 = owner && bare_pci_read(output, 0) == 0x1c8210deu &&
+        (bare_pci_read(output, 8) >> 16) == 0x0300u &&
+        (bare_pci_read(output, 0x10) & 7) == 0 &&
+        (bare_pci_read(output, 0x14) & 15) == 12;
+    const unsigned bar = gp107 ? 0x14 : 0x18;
+    const BarePci gpu = {gp107 ? owner : 0x80001000u};
     const uint32_t id = bare_pci_read(gpu, 0);
     const bool cherryview = (id & 0xfffcffffu) == 0x22b08086u;
     /* Use the existing DDI device list. Restrict newer parts to the low
      * 128 MiB of the prefetchable graphics BAR, never the register BAR. */
     const unsigned limit = cherryview ? 256u << 20 : 128u << 20;
     if (!bare_framebuffer_valid(fb) || (fb->span.base & (PAGE_SIZE - 1)) ||
-        (!cherryview && !bare_display_ddi_id(id)) ||
-        !(bare_pci_read(gpu, 4) & 2) || !(bare_pci_read(gpu, 0x18) & 8))
+        (!gp107 && !cherryview && !bare_display_ddi_id(id)) ||
+        !(bare_pci_read(gpu, 4) & 2) || !(bare_pci_read(gpu, bar) & 8))
         return;
     uint32_t cpu[4];
     cpuid(1, 0, cpu);
     if (!(cpu[3] & (1u << 16))) return;
-    const uintptr_t aperture = bare_pci_mmio32(gpu, 0x18, limit);
+    const uintptr_t aperture = bare_pci_mmio32(gpu, bar, limit);
     const uint64_t start = fb->span.base;
     const uint64_t bytes = (uint64_t)fb->stride_bytes * fb->height;
     if (!aperture || start < aperture || start >= (uint64_t)aperture + limit ||
@@ -787,9 +846,11 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
         }
     }
 
+    uint32_t scanout_owner = 0;
     if (boot.flags & (BARE_RENDER_RECTANGLES | BARE_VOODOO2)) {
         bare_virgl_prepare_uefi(map_virgl_mmio);
-        bare_gpu_driver_prepare_uefi(map_virgl_mmio);
+        scanout_owner = gop_owner(services);
+        bare_gpu_driver_prepare_uefi_for(map_virgl_mmio, scanout_owner);
     }
 
     BareDisplayAdapter adapter = {0};
@@ -848,7 +909,7 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
             if (boot.setup_test || ssp_candidate)
                 bare_info_capture(&boot, ep3, ep2, revision);
 #if UINTPTR_MAX > UINT32_MAX
-            prepare_scanout_cache();
+            prepare_scanout_cache(scanout_owner);
             page_root = finalize_page_root((uint64_t *)(uintptr_t)low_root.base);
 #endif
             bare_enter(&boot, page_root, (uintptr_t)(stack + sizeof(stack)));

@@ -63,7 +63,7 @@ typedef struct HdaController {
     volatile uint32_t *dma_position;
     unsigned last_dma_position, watched_position, watched_lpib;
     bool use_position_hint, refill_pending;
-    unsigned intel_display_codecs, intel_widget_refusals, amd_display_codecs;
+    unsigned intel_display_codecs, intel_widget_refusals, amd_display_codecs, nv_display_codecs;
     Descriptor *list;
     int16_t (*pcm)[FRAMES * 2];
     unsigned pcm_cache_line;
@@ -635,13 +635,17 @@ static bool codec_output(bool digital, bool live, HdaRoute *amd_candidate,
                 command->route.codec == command->codec && command->route.path[0].node == node)
                 continue;
 
+            const bool coffee_hdmi = digital && display.gpu_route.link == BARE_DISPLAY_LINK_HDMI &&
+                display.gpu_route.port == 3 && command->codec_ids[command->codec] == 0x8086280bu;
+            const bool ddi_pin = digital && command == display.intel_display_controller &&
+                (display.gpu_route.link == BARE_DISPLAY_LINK_DP || coffee_hdmi) &&
+                node == display.gpu_route.port + 4;
             HdaDisplay link = HDA_NO_DISPLAY;
             if (digital) {
                 if (!power_d0(group, true) || ((caps & (1u << 10)) && !power_d0(node, true)))
                     continue;
                 link = display_sink(node, pin_caps);
-                if (!link && command->capable && !(display.gpu_route.link == BARE_DISPLAY_LINK_DP &&
-                    node == display.gpu_route.port + 4 && command == display.intel_display_controller))
+                if (!link && command->capable && !ddi_pin)
                     continue;
             } else if (analog_pin_priority(node, pin_caps, preference) != analog_priority) {
                 continue;
@@ -687,13 +691,12 @@ static bool codec_output(bool digital, bool live, HdaRoute *amd_candidate,
             /* Some Skylake firmware leaves the DP audio pin disabled. Use
              * the actual sink EDID only on the matching Intel codec/port,
              * and never override a firmware-provided ELD or S3 handoff. */
-            if (!link && !display.s3_port && display.gpu_route.link == BARE_DISPLAY_LINK_DP &&
-                command == display.intel_display_controller && !display.gpu_route.audio_pci &&
-                command->codec_ids[command->codec] == 0x80862809 && (pin_caps & (1u << 24)) &&
-                node == display.gpu_route.port + 4 && !bare_hda_display_present(verb, node) &&
+            if (!link && !display.s3_port && ddi_pin && !display.gpu_route.audio_pci &&
+                (coffee_hdmi || command->codec_ids[command->codec] == 0x80862809) &&
+                (pin_caps & (1u << (coffee_hdmi ? 7 : 24))) && !bare_hda_display_present(verb, node) &&
                 bare_display_ddi_pcm_start(display.gpu_route.port)) {
                 route.ddi_pcm = true;
-                route.link = link = HDA_DISPLAYPORT;
+                route.link = link = coffee_hdmi ? HDA_HDMI : HDA_DISPLAYPORT;
             }
             if (link && switch_display_route(&route, live))
                 return true;
@@ -862,6 +865,7 @@ static void read_display_codecs(BarePci device)
     command->intel_widget_refusals = 0;
     command->subsystem = bare_pci_read(device, 0x2c);
     command->amd_display_codecs = 0;
+    command->nv_display_codecs = 0;
     const unsigned vendor = (uint16_t)bare_pci_read(device, 0);
     const bool intel = device.address == 0x8000fb00u && vendor == 0x8086u;
     for (unsigned codec = 0; codec < 15; ++codec) {
@@ -879,7 +883,7 @@ static void read_display_codecs(BarePci device)
         if (vendor == 0x1002u && id == 0x1002aa01u && bare_hda_amd_display_codec(id, parameter(0, 2)))
             command->amd_display_codecs |= 1u << codec;
         if (vendor == 0x10deu && (id >> 16) == 0x10deu)
-            command->amd_display_codecs |= 1u << codec;
+            command->nv_display_codecs |= 1u << codec;
     }
 }
 
@@ -1378,7 +1382,7 @@ BareAudioPollResult bare_audio_poll(PC *pc, uint64_t now)
             display.next_eld = now + DISPLAY_ELD_US;
             uint8_t edid[256];
             BareDisplayLink source;
-            if (bare_display_ddi_edid(edid, &source) == 256 && source == BARE_DISPLAY_LINK_DP &&
+            if (bare_display_ddi_edid(edid, &source) == 256 && source == display.gpu_route.link &&
                 bare_hda_cta_stereo(edid + 128) && bare_hda_display_enabled(verb, pin))
                 return BARE_AUDIO_NO_HANDOFF;
         }
@@ -1589,14 +1593,19 @@ static bool analog_dma_advancing(void)
  * PCM rings. Codec programming stays on the bootstrap CPU. */
 static void start_analog_copy(void)
 {
-    if (!output || !output->route.amd || analog_copy || pcm_handoff_uncertain)
+    if (!output || analog_copy || pcm_handoff_uncertain || output->route.link == HDA_NO_DISPLAY)
+        return;
+    if (!output->route.amd && !(output->nv_display_codecs & (1u << output->route.codec)))
         return;
     HdaController *saved = command;
     for (command = controllers; command; command = command->next) {
-        if (command == output || command->command_failed || command->pcm_failed ||
-            command->amd_display_codecs || command->intel_display_codecs)
+        if (command == output || command->command_failed || command->pcm_failed)
             continue;
-        if (!find_codec_output(command->codecs, false, false, analog_preference) ||
+        /* A motherboard controller can host both a display codec and
+         * a separate analog codec. Exclude only the digital addresses. */
+        const unsigned candidates = command->codecs & ~(command->amd_display_codecs |
+            command->intel_display_codecs | command->nv_display_codecs);
+        if (!candidates || !find_codec_output(candidates, false, false, analog_preference) ||
             !configure_pcm())
             continue;
         if (!set_pcm_running(true)) {

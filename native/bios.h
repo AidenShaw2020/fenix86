@@ -4,6 +4,9 @@
 
 #define BIOS_MAGIC 0x30423842
 #define BIOS_IMAGE 0x200000
+/* The identity map switches to device memory at 3 GiB. Keep space
+ * for the maximum heap and the page-rounded payload (0x4060018). */
+#define BIOS_RUNTIME_MAX (0xc0000000 - BIOS_IMAGE - BIOS_HEAP_MAX - 0x4061000)
 #define BIOS_INFO 0x7000
 #define BIOS_E820 0x5000
 #define BIOS_MAX_E820 96

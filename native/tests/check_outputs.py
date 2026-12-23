@@ -334,6 +334,59 @@ uintptr_t bare_scanout_root;
 ''' + section('display_skl.c', 'bool bare_display_ddi_id(', 'static uint32_t read32(') + section('uefi.c', '#define PAGE_SIZE', 'static const EFI_GUID loaded_image_guid') + section(
     'uefi.c', 'static BareBoot boot;', 'static _Alignas(16) uint8_t stack') + section(
     'uefi.c', 'static uint64_t *child_table(', '#else') + r'''
+typedef void *EFI_HANDLE;
+typedef unsigned EFI_STATUS;
+#define EFI_ERROR(s) ((s)!=0)
+#define ByProtocol 2
+static int pci_io_guid;
+typedef struct {
+    unsigned (*LocateHandleBuffer)(int,int*,void*,size_t*,EFI_HANDLE**);
+    unsigned (*HandleProtocol)(EFI_HANDLE,int*,void**);
+    void (*FreePool)(void*);
+} EFI_BOOT_SERVICES;
+#define memcpy __builtin_memcpy
+''' + section('uefi.c', 'typedef struct EfiPciIo {','static void capture_atom_rom(') + r'''
+#undef memcpy
+static EfiPciIo cards[2];
+static EFI_HANDLE handles[2] = {cards, cards+1};
+static uint8_t ranges[2][48];
+static unsigned frees;
+static unsigned locate_cards(int type,int *guid,void *ctx,size_t *n,EFI_HANDLE **out) {
+    CHECK(type==ByProtocol && guid==&pci_io_guid && !ctx); *n=2; *out=handles; return 0;
+}
+static unsigned card_protocol(EFI_HANDLE h,int *guid,void **out) { CHECK(guid==&pci_io_guid); *out=h; return 0; }
+static void release_card(void *p) { CHECK(p); ++frees; }
+static unsigned card_location(EfiPciIo *io,size_t *seg,size_t *bus,size_t *slot,size_t *fn) {
+    *seg=*fn=0; *bus=io==cards+1; *slot=*bus?0:2; return 0;
+}
+static unsigned card_bar(EfiPciIo *io,uint8_t index,uint64_t *attrs,void **out) {
+    CHECK(!attrs);
+    if (index!=1) return 1;
+    *out=ranges[io-cards]; return 0;
+}
+static void check_owner(void) {
+    EFI_BOOT_SERVICES services={locate_cards,card_protocol,release_card};
+    gpu_prefetch=0x03000000;
+    boot.framebuffer.span=(BareSpan){0xc0100000,0x100000};
+    for (unsigned i=0;i<2;++i) {
+        cards[i].location=card_location;
+        cards[i].get_bar=card_bar;
+        ranges[i][0]=0x8a; ranges[i][1]=43;
+        ranges[i][17]=i?0xc0:0xd0;
+        ranges[i][40]=0x20;
+    }
+    CHECK(gop_owner(&services)==0x80010000 && frees==3);
+    ranges[0][17]=0xc0;
+    CHECK(!gop_owner(&services));
+    ranges[1][30]=1;
+    CHECK(gop_owner(&services)==0x80001000);
+    ranges[0][40]=0x1f;
+    CHECK(!gop_owner(&services));
+    ranges[0][40]=0x20;
+    ranges[0][3]=1;
+    CHECK(!gop_owner(&services));
+    gpu_prefetch=8;
+}
 #include "bios_scanout.h"
 static void check_bios_scanout(void) {
     static uint64_t pd[2048];
@@ -358,6 +411,7 @@ static void check_bios_scanout(void) {
     CHECK(pt[1][449] == (base + 961 * 4096 + 0x1b));
 }
 static void check_scanout(void) {
+    check_owner();
     check_bios_scanout();
     const uint64_t base = 0xc0000000;
     boot.framebuffer = (BareFramebuffer){{base + 4096, 2 * LARGE_PAGE}, 1920, 512, 7680, BARE_PIXELS_BGRX};
@@ -365,27 +419,27 @@ static void check_scanout(void) {
     uint64_t *pd = child_table(child_table(tables[0], 0), 3);
     const uint64_t large = base | LARGE_FLAGS | CACHE_DISABLE;
     graphics_id = 0xffffffff;
-    prepare_scanout_cache();
+    prepare_scanout_cache(0x80001000u);
     CHECK(!bare_scanout_root && pd[0] == large);
     graphics_id = 0x19168086u;
     gpu_command = 0;
-    prepare_scanout_cache();
+    prepare_scanout_cache(0x80001000u);
     CHECK(!bare_scanout_root && pd[0] == large);
     gpu_command = 2;
     gpu_prefetch = 0;
-    prepare_scanout_cache();
+    prepare_scanout_cache(0x80001000u);
     CHECK(!bare_scanout_root && pd[0] == large);
     gpu_prefetch = 8;
     boot.framebuffer.span.base += 128u << 20;
-    prepare_scanout_cache();
+    prepare_scanout_cache(0x80001000u);
     CHECK(!bare_scanout_root && pd[0] == large);
     boot.framebuffer.span.base -= 128u << 20;
     pd[1] &= ~CACHE_DISABLE;
-    prepare_scanout_cache();
+    prepare_scanout_cache(0x80001000u);
     CHECK(!bare_scanout_root && pd[0] == large);
     pd[1] |= CACHE_DISABLE;
     boot.framebuffer.height = 511;
-    prepare_scanout_cache();
+    prepare_scanout_cache(0x80001000u);
     CHECK(bare_scanout_root == (uintptr_t)tables[0]);
     const uint64_t end = base + PAGE_SIZE + 511u * 7680u;
     for (unsigned i = 0; i < 1024; ++i) {
@@ -407,7 +461,7 @@ static void check_scanout(void) {
     pd[0] = large;
     pd[1] = large + LARGE_PAGE;
     graphics_id = 0x22b08086u;
-    prepare_scanout_cache();
+    prepare_scanout_cache(0x80001000u);
     CHECK(bare_scanout_root == (uintptr_t)tables[0]);
 }
 #endif
@@ -564,6 +618,40 @@ static unsigned dp_check_lanes(unsigned channel,unsigned lanes,unsigned rate,uns
     CHECK(channel==shared_port && lanes==4 && rate==20 && width==4); return link_good?DP_LANES_READY:0;
 }
 ''' + section('display_skl.c','static bool pair_panel_active(', 'static bool scanout_suspend(') + section('display_skl_pair.h', 'static bool pair_present(', 'void bare_pair_bind(') + r'''
+static bool pace_1080;
+static unsigned pace_time, pace_pipe;
+static BareFramebuffer audio_framebuffer;
+static bool pipe_uses_framebuffer(unsigned pipe) { return pipe == pace_pipe; }
+uint64_t bare_time_us(void) { pace_time += 1000; return pace_time; }
+''' + section('display_skl.c','void bare_display_intel_pace(', 'static BareDisplayAudioRoute read_route_pipe(bool require_ready, unsigned *pipe_out)\n{') + r'''
+static void check_pacing(void) {
+    audio_regs=(uintptr_t)regs;
+    audio_framebuffer=(BareFramebuffer){{0xc0000000, 1920*1080*4},1920,1080,7680,BARE_PIXELS_BGRX};
+    BareFramebuffer fb=audio_framebuffer;
+    pace_pipe=1;
+    const unsigned v=(0x6000c+PIPE_STEP)/4, d=(0x70000+PIPE_STEP)/4;
+    regs[v]=1079u | (1124u << 16);
+    regs[d]=1030;
+    bare_display_intel_pace(&fb);
+    CHECK(!pace_time);
+    pace_1080=true;
+    fb.span.base+=4096;
+    bare_display_intel_pace(&fb);
+    CHECK(!pace_time);
+    fb=audio_framebuffer;
+    regs[v]++;
+    bare_display_intel_pace(&fb);
+    CHECK(!pace_time);
+    regs[v]--;
+    bare_display_intel_pace(&fb);
+    CHECK(pace_time==1000);
+    regs[d]=512;
+    bare_display_intel_pace(&fb);
+    CHECK(pace_time==20000);
+    bare_display_intel_pace(&fb);
+    CHECK(pace_time==20000);
+    regs[v]=regs[d]=0;
+}
 static void check_planes(void) {
     audio_regs=(uintptr_t)regs;
     regs[TRANS_DDI_EDP/4]=0x82210002;
@@ -664,6 +752,7 @@ void start(void) {
     test_sleep_receiver();
     check_capture();
     check_planes();
+    check_pacing();
     check_load();
     test_scale(1280,720,640,480,0);
     test_scale(1280,720,640,480,1);

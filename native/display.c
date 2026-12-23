@@ -68,10 +68,12 @@ static uintptr_t i945_gtt_base(BarePci device, uint64_t registers, uint64_t aper
     return base;
 }
 
-static uintptr_t skl_ggtt(BarePci pci, uint32_t id, uintptr_t regs, uint64_t aperture)
+static uintptr_t intel_ddi_ggtt(BarePci pci, uint32_t id, uintptr_t regs, uint64_t aperture)
 {
-    /* Only the Skylake integrated graphics function has been qualified for S3. */
-    if (pci.address != SKL_BDF || !bare_display_ddi_id(id) || (id & 0xff00ffff) != 0x19008086 ||
+    /* Skylake and UHD 630 (3e92) share the 8 MiB GGTT offset.
+     * Sleep/resume qualification is checked separately in laptop/suspend.c. */
+    if (pci.address != SKL_BDF || !bare_display_ddi_id(id) ||
+        ((id & 0xff00ffff) != 0x19008086 && id != 0x3e928086u) ||
         !(bare_pci_read(pci, 4) & 2) || (bare_pci_read(pci, SKL_PMCAP) & 0xff) != 1 ||
         (bare_pci_read(pci, SKL_PMCSR) & 3) || !(bare_pci_read(pci, SKL_GGC) & 0xc0) ||
         !regs || !aperture ||
@@ -111,7 +113,7 @@ BareDisplayAdapter bare_display_probe(const BareFramebuffer *framebuffer)
                 .registers = regs, .bytes = DDI_DISPLAY_BYTES, .kind = BARE_DISPLAY_INTEL_DDI,
                 .pci_id = id, .pci_address = device.address, .opregion = bare_pci_read(device, I945_ASLS),
                 .framebuffer_offset = (uint32_t)offset,
-                .ddi_ggtt = skl_ggtt(device, id, regs, aperture),
+                .ddi_ggtt = intel_ddi_ggtt(device, id, regs, aperture),
             };
         }
 
@@ -172,7 +174,7 @@ static bool ddi_mapping(const BareBoot *boot, uint32_t id, uint32_t ggc)
     const uint64_t aperture = boot->framebuffer.span.base - boot->display_fb_offset;
     return regs == boot->display_mmio &&
            bare_pci_mmio(pci, 0x18, BARE_DDI_APERTURE_BYTES, true) == aperture &&
-           skl_ggtt(pci, id, regs, aperture) == boot->display_ddi_ggtt;
+           intel_ddi_ggtt(pci, id, regs, aperture) == boot->display_ddi_ggtt;
 }
 
 bool bare_display_ddi_ggtt_retained(const BareBoot *boot)

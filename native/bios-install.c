@@ -6,8 +6,11 @@
 
 /* 32-sector loader, standard updater body, splash planes, updater stage,
  * diagnostic runtime, then the install header and the 512B and optional 4Kn disk layouts. */
-enum { HEADER_LBA = 139264, IMAGE_LBA = HEADER_LBA + 1,
-       UPDATE_LBA = 65536 - 32, LOGO_LBA = UPDATE_LBA - 200 };
+extern const uint32_t install_header_lba, diagnostic_lba;
+#define HEADER_LBA install_header_lba
+#define IMAGE_LBA (HEADER_LBA + 1u)
+#define UPDATE_LBA (diagnostic_lba - 32u)
+#define LOGO_LBA (UPDATE_LBA - 200u)
 typedef struct {
     InstallImage image512, image4k;
     uint64_t image4k_lba;
@@ -70,7 +73,7 @@ void bios_installer_main(unsigned boot)
                  (uint64_t)hdr.image4k.sectors * 8 > params.sectors - hdr.image4k_lba))
         goto bad_image;
     splash(&source, hdr.palette);
-    message("Fenix86    /    BIOS setup", "Finding disks...", 0);
+    message("BIOS setup", "Finding disks...", 0);
     Drive targets[MAX_TARGETS];
     Choice items[MAX_TARGETS];
     unsigned count = 0;
@@ -118,13 +121,13 @@ void bios_installer_main(unsigned boot)
         if (selected != DIAGNOSTICS || host_tests((void *)data, items, count)) {
             if (setup_ftp) {
                 trace("Fenix86 installer: FTP selected\n");
-                message("FTP server", "Starting network services...", 0);
-            } else message(selected == DEBUG_SETUP ? "DEBUG" : "HARDWARE TEST", "Starting the diagnostic PC...", 0);
-            if (!disk_io(&source, 65537, 16, data, EDD_READ) ||
+                message("FTP server", "Starting...", 0);
+            } else message(selected == DEBUG_SETUP ? "DEBUG" : "HARDWARE TEST", "Starting...", 0);
+            if (!disk_io(&source, diagnostic_lba + 1, 16, data, EDD_READ) ||
                 ~install_crc_update(UINT32_MAX, data, 8192) != hdr.diag_crc)
                 goto failed;
             *(volatile uint32_t *)0x7c00 = setup_ftp ? 0x46543842u : selected == DEBUG_SETUP ? 0x44423842u : 0;
-            bios_stage_enter(boot, 65536 + 17);
+            bios_stage_enter(boot, diagnostic_lba + 17);
         }
         splash(&source, hdr.palette);
     }

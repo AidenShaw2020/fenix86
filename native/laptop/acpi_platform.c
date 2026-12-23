@@ -30,7 +30,8 @@ bool bare_laptop_early_ec_mode(void)
 {
     return dell_lid_layout;
 }
-static bool loading_pcr, hp_lid_layout, sampling_lid, lid_mapped;
+static uint32_t loading_pcr;
+static bool hp_lid_layout, sampling_lid, lid_mapped;
 static uint8_t lid_snapshot[255];
 
 /* uACPI can retain the mapping across calls. Refresh the single CLID bit
@@ -70,15 +71,19 @@ void bare_laptop_power_sample(bool start)
     }
 }
 
-static bool pcr_layout(const BareBoot *boot)
+static uint32_t pcr_layout(const BareBoot *boot)
 {
     dell_lid_layout = hp_lid_layout = hp_power_layout = false;
     dell_lid_shadow = 0;
-    if (boot->firmware != BARE_UEFI || bare_pci_read((BarePci){0x80001000u}, 0) != 0x19168086u)
-        return false;
+    if (boot->firmware != BARE_UEFI)
+        return 0;
+    const bool skylake = bare_pci_read((BarePci){0x80001000u}, 0) == 0x19168086u;
+    const bool prodesk_lpc = bare_pci_read((BarePci){0x8000f800u}, 0) == 0xa3088086u;
+    if (!skylake && !prodesk_lpc)
+        return 0;
     uacpi_table table;
     if (uacpi_table_find_by_signature("DSDT", &table) != UACPI_STATUS_OK)
-        return false;
+        return 0;
     static const unsigned char layout[] = {
         0x50,0x43,0x52,0x52,0x0a,0x72,0x79,0x68,0x0a,0x10,0x00,0x69,
         0x60,0x72,0x53,0x42,0x52,0x47,0x60,0x60,0x5b,0x80,0x50,0x43,
@@ -91,11 +96,12 @@ static bool pcr_layout(const BareBoot *boot)
     const uint8_t *p = table.ptr;
     size_t size = table.hdr->length;
     bool found = false;
-    /* Both Skylake layouts use the same PCRR read while resolving TCBS.
+    /* The ProDesk and Skylake AML use the same PCRR code at distinct chipset addresses.
      * The MAIO lid and power GPIO snapshots belong only to the HP layout. */
-    const bool hp = size >= sizeof(*table.hdr) && !memcmp(p + 10, "HPQOEM8079", 10);
-    const bool dell = size >= sizeof(*table.hdr) && !memcmp(p + 10, "DELL  CBX3   ", 14);
-    if ((hp || dell) && size >= sizeof(*table.hdr) + sizeof(layout))
+    const bool prodesk = prodesk_lpc && size >= sizeof(*table.hdr) && !memcmp(p + 10, "HPQOEM83F0", 10);
+    const bool hp = skylake && size >= sizeof(*table.hdr) && !memcmp(p + 10, "HPQOEM8079", 10);
+    const bool dell = skylake && size >= sizeof(*table.hdr) && !memcmp(p + 10, "DELL  CBX3   ", 14);
+    if ((hp || dell || prodesk) && size >= sizeof(*table.hdr) + sizeof(layout))
         for (size_t i = sizeof(*table.hdr); i <= size - sizeof(layout); ++i)
             if (p[i] == 'P' && !memcmp(p + i, layout, sizeof(layout))) {
                 found = true;
@@ -131,7 +137,7 @@ static bool pcr_layout(const BareBoot *boot)
             }
     }
     uacpi_table_unref(&table);
-    return found;
+    return found ? (prodesk ? 0xfd882778u : 0xfdef2778u) : 0;
 }
 
 static uint32_t lps2_snapshot[64];
@@ -171,7 +177,7 @@ bool bare_laptop_acpi_load(const BareBoot *boot)
         loading_pcr = pcr_layout(boot);
         loading_lps2 = known_lps2_layout(boot);
         const uacpi_status loaded = uacpi_namespace_load();
-        loading_pcr = false;
+        loading_pcr = 0;
         loading_lps2 = false;
         if (loaded == UACPI_STATUS_OK)
             return true;
@@ -208,8 +214,8 @@ void *uacpi_kernel_map(uacpi_phys_addr address, uacpi_size size)
         bare_laptop_lid_sample(true);
         return lid_snapshot;
     }
-    if (loading_pcr && address == 0xfdef2778u && size == sizeof(pcr_snapshot)) {
-        pcr_snapshot = *(const volatile uint32_t *)(uintptr_t)0xfdef2778u;
+    if (loading_pcr && address == loading_pcr && size == sizeof(pcr_snapshot)) {
+        pcr_snapshot = *(const volatile uint32_t *)(uintptr_t)loading_pcr;
         return &pcr_snapshot;
     }
     if (loading_lps2 && address == 0x9151a000u && size == sizeof(lps2_snapshot)) {
