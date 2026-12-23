@@ -19,7 +19,7 @@ Debug passed CPU speed, RAM performance and host timer checks. The initial Hardw
 
 The experimental GTX 1050 Ti path completed 3D commands in both Windows versions. Processing triangle batches on four CPU cores gave the fastest results on this configuration. The GTX still drives the display when the CPU renders the triangles.
 
-A separate test on the GTX used a local build based on [d6a5699](https://github.com/AidenShaw2020/fenix86/commit/d6a56998ac1d8c19d120ddd71ef6379f25c9a6e3) with uncommitted changes. The driver completed three draws (RGB565, XRGB8888 and a textured triangle with depth testing), passed pixel checks and released the GPU without a reset. This checks the driver independently of the games below.
+A separate GTX 1050 Ti test used the driver published in [3139039](https://github.com/AidenShaw2020/fenix86/commit/3139039f7371239efb23759c3f269aedefc27b48). The driver completed three draws (RGB565, XRGB8888 and a textured triangle with depth testing), passed pixel checks and released the GPU without a reset. This checks the driver independently of the games below.
 
 ### DOS games
 
